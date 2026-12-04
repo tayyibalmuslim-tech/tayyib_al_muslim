@@ -4132,6 +4132,7 @@ function toggleBuyerType(){
 
 // ---------- populate selects ----------
 function populateSelects(){
+  if(typeof populateSelectLists === 'function') populateSelectLists();   // مصدر البيعة ونوع المحل — من أول فتح للتطبيق
   const oilSelect = document.getElementById('oilSelect');
   oilSelect.innerHTML = '';
   Object.keys(DATA.oils).sort().forEach(name=>{
