@@ -556,6 +556,50 @@
   html.auth-locked, html.auth-locked body{overflow:hidden !important; max-width:100vw;}
   #accountBox{background:#f7f2e9; border-radius:10px; padding:12px 14px; line-height:1.9;}
   #accountBox code{direction:ltr; unicode-bidi:embed; font-size:12px; word-break:break-all;}
+
+  /* ───── 📄 كشف الحساب ───── */
+  #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
+  #stmtModal.open{display:block;}
+  .stmt-dialog{max-width:820px; margin:0 auto; background:#fff; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.3);}
+  .stmt-controls{position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid #eadfcf; border-radius:14px 14px 0 0; padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end;}
+  .stmt-controls label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:#7a6a58; margin:0;}
+  .stmt-controls input[type=date]{height:38px; padding:0 8px; border:1px solid #d9cbb6; border-radius:8px; width:auto;}
+  .stmt-controls .sp{flex:1;}
+  .stmt-quick{display:flex; gap:6px; flex-wrap:wrap;}
+  #stmtSheet{padding:26px 28px; color:#1e1610; font-size:13px; line-height:1.7;}
+  #stmtSheet h1{font-size:20px; margin:0;}
+  #stmtSheet h3{font-size:14px; margin:20px 0 8px; padding-bottom:4px; border-bottom:2px solid #eadfcf; color:#8a5a2b;}
+  #stmtSheet table{width:100%; border-collapse:collapse; margin:0; font-size:12.5px;}
+  #stmtSheet th, #stmtSheet td{border:1px solid #eadfcf; padding:6px 8px; text-align:right; vertical-align:top;}
+  #stmtSheet th{background:#f7f2e9; font-weight:700;}
+  #stmtSheet td.n{direction:ltr; text-align:left; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  #stmtSheet .st-head{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; border-bottom:3px solid #8a5a2b; padding-bottom:12px; margin-bottom:14px;}
+  #stmtSheet .st-brand{font-size:13px; color:#8a5a2b; font-weight:700;}
+  #stmtSheet .st-meta{font-size:12px; color:#7a6a58; text-align:left;}
+  #stmtSheet .st-cards{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  #stmtSheet .st-card{border:1px solid #eadfcf; border-radius:10px; padding:9px 10px; background:#fbf8f3;}
+  #stmtSheet .st-card span{display:block; font-size:11px; color:#7a6a58;}
+  #stmtSheet .st-card b{font-size:16px; direction:ltr; display:inline-block;}
+  #stmtSheet .st-card.good b{color:#1d8348;} #stmtSheet .st-card.bad b{color:#c0392b;} #stmtSheet .st-card.ch{background:#eef7f0; border-color:#cfe6d6;}
+  #stmtSheet .pos{color:#1d8348;} #stmtSheet .neg{color:#c0392b;}
+  #stmtSheet .st-note{font-size:11.5px; color:#7a6a58; margin-top:6px;}
+  #stmtSheet .st-warn{background:#fff3cd; color:#7a5b00; border-radius:8px; padding:8px 10px; font-size:12px; margin:8px 0;}
+  #stmtSheet .st-foot{margin-top:22px; padding-top:10px; border-top:1px solid #eadfcf; font-size:11px; color:#7a6a58;}
+  #stmtSheet tr.tot td{font-weight:700; background:#fbf8f3;}
+  @media (max-width:640px){ #stmtSheet{padding:16px 12px;} #stmtSheet .st-cards{grid-template-columns:repeat(2,1fr);} }
+  @media print{
+    @page{ size:A4; margin:12mm; }
+    html.printing-stmt, html.printing-stmt body{background:#fff !important; overflow:visible !important;}
+    html.printing-stmt body > *{display:none !important;}
+    html.printing-stmt body > #stmtModal{display:block !important; position:static !important; background:none !important; padding:0 !important; overflow:visible !important;}
+    html.printing-stmt .stmt-controls{display:none !important;}
+    html.printing-stmt .stmt-dialog{box-shadow:none !important; max-width:none !important; border-radius:0 !important;}
+    html.printing-stmt #stmtSheet{padding:0 !important;}
+    html.printing-stmt #stmtSheet *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    html.printing-stmt #stmtSheet .st-cards{grid-template-columns:repeat(4,1fr) !important;}
+    html.printing-stmt #stmtSheet table, html.printing-stmt #stmtSheet .st-cards{page-break-inside:auto;}
+    html.printing-stmt #stmtSheet tr{page-break-inside:avoid;}
+  }
 </style>
 </head>
 <body>
@@ -2101,6 +2145,26 @@
     <div id="calcHost"></div>
   </div>
 </main>
+
+<!-- 📄 كشف حساب مساهم -->
+<div id="stmtModal" role="dialog" aria-modal="true">
+  <div class="stmt-dialog">
+    <div class="stmt-controls">
+      <label>من تاريخ <input type="date" id="stmtFrom"></label>
+      <label>لحد تاريخ <input type="date" id="stmtTo"></label>
+      <button class="btn" onclick="renderStatement()">عرض</button>
+      <div class="stmt-quick">
+        <button class="btn secondary small" onclick="stmtQuick('month')">الشهر ده</button>
+        <button class="btn secondary small" onclick="stmtQuick('prev')">الشهر اللي فات</button>
+        <button class="btn secondary small" onclick="stmtQuick('all')">من البداية</button>
+      </div>
+      <div class="sp"></div>
+      <button class="btn" onclick="printStatement()" style="background:#1d8348;">🖨 حفظ PDF</button>
+      <button class="btn secondary" onclick="closeStatement()">✕ إغلاق</button>
+    </div>
+    <div id="stmtSheet"></div>
+  </div>
+</div>
 <template id="calcTemplate">
 <style>
   :host{
@@ -3017,6 +3081,7 @@ function defaultData(){
 
 function migrate(d){
   const def = defaultData();
+  if(d.shareholders && !d.shareholders.movesFixedSince) d.shareholders.movesFixedSince = new Date().toISOString().slice(0,10);   // من النهارده كل تغيير في رأس المال متسجل
   delete d._shareholdersPasswordHash;   // 🔐 باسورد المساهمين اتلغى
   if(!d.debts) d.debts = [];
   if(!d.plannedPurchases) d.plannedPurchases = [];
@@ -6269,10 +6334,10 @@ function addCapitalMove(partner, kind, amount){
   if(!partner) return;
   if(!partner.moves) partner.moves = [];
   partner.moves.push({ date: new Date().toISOString().slice(0,10), kind, amount: Number(amount)||0 });
-  if(partner.moves.length > 30) partner.moves = partner.moves.slice(-30); // نحتفظ بآخر 30 حركة
+  if(partner.moves.length > 500) partner.moves = partner.moves.slice(-500); // سجل كامل (كشف الحساب بيعتمد عليه)
 }
 
-const CAPITAL_IN_KINDS = ['زيادة رأس مال','أرباح مرحّلة','رأس مال افتتاحي','إلغاء/تخفيض سحب','استرجاع بيعة مساهم','استرجاع موازنة من القسم الثاني'];
+const CAPITAL_IN_KINDS = ['زيادة رأس مال','أرباح مرحّلة','رأس مال افتتاحي','إلغاء/تخفيض سحب','استرجاع بيعة مساهم','حذف بيعة مساهم','استرجاع موازنة من القسم الثاني'];
 
 function movesRowHtml(moves, colSpan){
   const last5 = (moves||[]).slice(-5).reverse();
@@ -6380,6 +6445,7 @@ function renderShareholders(){
           <button class="btn small" onclick="quickAddCapital('A','${p.id}')" style="background:#1d8348;">➕ رأس مال</button>
           <button class="btn secondary small" onclick="quickWithdraw('A','${p.id}')">سحب</button>
           <button class="btn secondary small" onclick="startPartnerAEdit('${p.id}')">تعديل</button>
+          ${p._linkedTo === 'owner' ? '' : `<button class="btn small" onclick="openStatement('${p.id}')" style="background:#8a5a2b;">📄 كشف</button>`}
           ${p._linkedTo ? '' : '<button class="btn small danger" onclick="removePartnerA(\''+p.id+'\')">حذف</button>'}
         </td>
       </tr>`;
@@ -6472,7 +6538,7 @@ function renderShareholders(){
       <td>${(_gaveMonth.owner||0) ? `<b style="color:#1d8348;">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
       <td>${sfmt(owner.withdrawn||0)}</td>
       <td style="color:${ownBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(ownBalance)}</td>
-      <td><button class="btn small" onclick="quickAddCapital('B_owner')" style="background:#1d8348;">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_owner')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('owner')">تعديل</button></td>
+      <td><button class="btn small" onclick="quickAddCapital('B_owner')" style="background:#1d8348;">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_owner')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('owner')">تعديل</button> <button class="btn small" onclick="openStatement('owner')" style="background:#8a5a2b;">📄 كشف</button></td>
     </tr>`;
   }
   // سجل حركات الرصيد المحتجز
@@ -6653,6 +6719,288 @@ function stopCharity(){
   renderShareholders();
 }
 
+// ═══════════════════════════════════════════════════════════════
+// 📄 كشف حساب مساهم (بنطاق زمني) — بيتحسب من سجل التوزيعات وسجل حركات رأس المال
+// ═══════════════════════════════════════════════════════════════
+let _stmtWho = null;
+const _stmtToday = () => new Date().toISOString().slice(0,10);
+function _stmtMonthRange(offset){
+  const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + offset);
+  const from = d.toISOString().slice(0,10);
+  const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0,10);
+  return { from, to: offset === 0 ? _stmtToday() : end };
+}
+function _stmtFirstDate(){
+  const ds = (DATA.shareholders.distributions || []).map(x => String(x.date||'')).filter(Boolean).sort();
+  return ds[0] || _stmtToday();
+}
+function openStatement(who){
+  _stmtWho = who;
+  const r = _stmtMonthRange(0);
+  document.getElementById('stmtFrom').value = r.from;
+  document.getElementById('stmtTo').value = r.to;
+  document.getElementById('stmtModal').classList.add('open');
+  document.documentElement.style.overflow = 'hidden';
+  renderStatement();
+}
+function closeStatement(){
+  document.getElementById('stmtModal').classList.remove('open');
+  document.documentElement.style.overflow = '';
+  document.documentElement.classList.remove('printing-stmt');
+}
+function stmtQuick(k){
+  const r = k === 'prev' ? _stmtMonthRange(-1) : k === 'all' ? { from:_stmtFirstDate(), to:_stmtToday() } : _stmtMonthRange(0);
+  document.getElementById('stmtFrom').value = r.from;
+  document.getElementById('stmtTo').value = r.to;
+  renderStatement();
+}
+function _moveSigned(m){ return (CAPITAL_IN_KINDS.includes(m.kind) ? 1 : -1) * (Number(m.amount)||0); }
+function _parkSigned(m){ return (PARKED_IN_KINDS.includes(m.kind) || m.kind === 'إلغاء/تخفيض سحب' ? 1 : -1) * (Number(m.amount)||0); }
+function _n(x){ const v = Number(x)||0; return (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function _cls(x){ return (Number(x)||0) < -0.004 ? 'neg' : (Number(x)||0) > 0.004 ? 'pos' : ''; }
+function _arDate(d){ try{ return new Date(d + 'T00:00:00Z').toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }); }catch(e){ return d; } }
+
+function buildStatementData(who, from, to){
+  const sh = DATA.shareholders;
+  const today = _stmtToday();
+  const isOwner = who === 'owner';
+  const p = isOwner ? sh.sectionA.find(x => x._linkedTo === 'owner') : sh.sectionA.find(x => x.id === who);
+  if(!isOwner && !p) return null;
+  const key = isOwner ? 'owner' : p.id;
+  const ch = charityCfg();
+  const isCharity = !isOwner && ch && ch.partnerId === p.id;
+  const inRange = d => { d = String(d||'').slice(0,10); return d >= from && d <= to; };
+
+  // ── الأرباح من سجل التوزيعات ──
+  const days = {};
+  const R = { sales:0, exp:0, chFixed:0, chB:0, gave:0, ops:0, projSales:0, projExp:0, projCharity:0 };
+  (sh.distributions || []).forEach(d => {
+    if(!inRange(d.date)) return;
+    const isExp = d.sourceType === 'expense';
+    if(isExp) R.projExp += Number(d.totalProfit)||0; else R.projSales += Number(d.totalProfit)||0;
+    if(d.charity) R.projCharity += (Number(d.charity.fixedAmount)||0) + (Number(d.charity.bAmount)||0);
+    let mine = 0, mineCh = 0;
+    (d.entries || []).forEach(e => {
+      if(e.partnerId !== key) return;
+      const a = Number(e.amount)||0;
+      if(e.kind === 'charityFixed'){ R.chFixed += a; mineCh += a; }
+      else if(e.kind === 'charityB'){ R.chB += a; mineCh += a; }
+      else mine += a;
+    });
+    const gave = (d.charity && d.charity.gave && d.charity.gave[key] !== undefined) ? (Number(d.charity.gave[key])||0) : 0;
+    if(!mine && !mineCh && !gave) return;
+    R.ops++;
+    if(isExp) R.exp += mine; else R.sales += mine;
+    R.gave += gave;
+    const day = String(d.date).slice(0,10);
+    if(!days[day]) days[day] = { sales:0, exp:0, ch:0, gave:0, n:0 };
+    if(isExp) days[day].exp += mine; else days[day].sales += mine;
+    days[day].ch += mineCh; days[day].gave += gave; days[day].n++;
+  });
+  const own = R.sales + R.exp;                 // نصيبه العادي (مساهم / القسم الثاني)
+  const net = own + R.chFixed + R.chB;         // كل اللي دخل حسابه
+
+  // ── رأس المال: بداية ونهاية الفترة (بالرجوع من الرصيد الحالي بالحركات) ──
+  const warns = [];
+  let cap = null, moves = [], parkedMoves = [];
+  if(p){
+    const mv = (p.moves || []);
+    const cur = Number(p.contribution)||0;
+    const after = d => mv.filter(m => String(m.date) >= d).reduce((t, m) => t + _moveSigned(m), 0);
+    const afterTo = mv.filter(m => String(m.date) > to).reduce((t, m) => t + _moveSigned(m), 0);
+    const opening = cur - after(from);
+    const closing = to >= today ? cur : cur - afterTo;
+    moves = mv.filter(m => inRange(m.date));
+    const sumBy = f => moves.filter(f).reduce((t, m) => t + _moveSigned(m), 0);
+    cap = {
+      opening, closing, current: cur,
+      carried:  sumBy(m => m.kind === 'أرباح مرحّلة'),
+      added:    sumBy(m => m.kind === 'زيادة رأس مال' || m.kind === 'تخفيض رأس مال' || m.kind === 'رأس مال افتتاحي'),
+      withdrawn:sumBy(m => m.kind === 'سحب' || m.kind === 'إلغاء/تخفيض سحب'),
+      other:    sumBy(m => !['أرباح مرحّلة','زيادة رأس مال','تخفيض رأس مال','رأس مال افتتاحي','سحب','إلغاء/تخفيض سحب'].includes(m.kind)),
+    };
+    if(!isOwner && mv.length >= 30 && mv[0] && String(mv[0].date) > from)
+      warns.push(`سجل الحركات القديم كان بيحتفظ بآخر 30 حركة بس، وأقدم حركة محفوظة بتاريخ ${mv[0].date} — رصيد بداية الفترة ممكن ما يكونش دقيق.`);
+    const fixedSince = sh.movesFixedSince || today;
+    if(!isOwner && from < fixedSince){
+      const risky = (DATA.sales || []).some(x => x.isShareholder && String(x.shareholderId||'').endsWith(':' + p.id) && String(x.date) >= from);
+      if(risky) warns.push(`قبل ${fixedSince} تعديل سعر بيعات المساهم ما كانش بيتسجل في سجل الحركات — رصيد بداية الفترة ممكن يكون فيه فرق بسيط.`);
+    }
+  }
+  if(isOwner) parkedMoves = (sh.sectionB.owner.parkedLog || []).filter(m => inRange(m.date));
+
+  // ── الوضع الحالي ──
+  const split = computeSectionSplit();
+  const chToday = charityActiveFor(today);
+  const totalA = sh.sectionA.reduce((t, x) => t + (x._linkedTo === 'owner' ? 0 : Math.max(Number(x.contribution)||0, 0)), 0);
+  const capPctNow = split.aPct - (chToday ? CHARITY_FIXED_PCT : 0);
+  let ratio = 0, per100 = 0, per100Detail = '';
+  if(isOwner){
+    per100 = split.bPct * (chToday ? 0.5 : 1);
+    per100Detail = chToday ? `نص القسم الثاني (${fmt(split.bPct)}% ÷ 2)` : `القسم الثاني ${fmt(split.bPct)}%`;
+  } else {
+    ratio = totalA > 0 ? Math.max(Number(p.contribution)||0, 0) / totalA : 0;
+    per100 = capPctNow * ratio;
+    per100Detail = `${fmt(ratio * 100)}% من نصيب رأس المال (${fmt(capPctNow)}%)`;
+    if(isCharity && chToday){ per100 += CHARITY_FIXED_PCT + split.bPct / 2; per100Detail += ` + ${CHARITY_FIXED_PCT}% ثابتة + نص القسم الثاني (${fmt(split.bPct / 2)}%)`; }
+  }
+
+  return {
+    who, name: isOwner ? (sh.sectionB.owner.name || 'مازن') : p.name, isOwner, isCharity, from, to, today,
+    R, own, net, days, cap, moves, parkedMoves, warns, split, ratio, per100, per100Detail, chToday: !!chToday,
+    pending: p && !isOwner ? Number(p.earned)||0 : Number(sh.sectionB.owner.earned)||0,
+    owner: isOwner ? { parked: Number(sh.sectionB.owner.parked)||0, linkedContrib: p ? Number(p.contribution)||0 : 0, withdrawnTotal: (Number(sh.sectionB.owner.withdrawn)||0) } : null,
+    withdrawnTotal: p && !isOwner ? Number(p.withdrawn)||0 : 0,
+  };
+}
+
+function statementHTML(S){
+  const card = (label, val, cls='') => `<div class="st-card ${cls}"><span>${label}</span><b>${_n(val)}</b></div>`;
+  const R = S.R;
+  const capPct = S.cap && S.cap.opening > 0 ? (S.own / S.cap.opening * 100) : null;
+  let h = `
+  <div class="st-head">
+    <div>
+      <div class="st-brand">🌿 طيب المسلم</div>
+      <h1>كشف حساب ${S.isOwner ? 'المالك (القسم الثاني)' : (S.isCharity ? 'حساب لله 🤲' : 'مساهم')}: ${escAttr(S.name)}</h1>
+      <div>الفترة: من <b>${_arDate(S.from)}</b> لحد <b>${_arDate(S.to)}</b></div>
+    </div>
+    <div class="st-meta">تاريخ الإصدار<br><b>${_arDate(S.today)}</b><br>كل المبالغ بالجنيه المصري</div>
+  </div>`;
+  S.warns.forEach(w => { h += `<div class="st-warn">⚠️ ${w}</div>`; });
+
+  // ── الملخص ──
+  h += `<h3>الملخص</h3><div class="st-cards">`;
+  if(S.cap){
+    if(!S.isOwner) h += card('رأس المال أول الفترة', S.cap.opening);
+  }
+  h += card(S.isCharity ? 'إجمالي اللي دخل الحساب' : 'صافي ربحك في الفترة', S.net, S.net < 0 ? 'bad' : 'good');
+  if(!S.isCharity) h += card('🤲 صدقتك في الفترة', R.gave, 'ch');
+  else h += card('منها من الـ' + CHARITY_FIXED_PCT + '% + نص القسم الثاني', R.chFixed + R.chB, 'ch');
+  if(S.cap && !S.isOwner) h += card(S.to >= S.today ? 'رأس المال النهارده' : 'رأس المال آخر الفترة', S.cap.closing);
+  if(S.isOwner) h += card('الرصيد المحتجز (النهارده)', S.owner.parked) + card('حسابه في القسم الأول (النهارده)', S.owner.linkedContrib);
+  h += `</div>`;
+  if(capPct !== null && !S.isOwner) h += `<div class="st-note">العائد على رأس المال في الفترة (نصيبك العادي ÷ رأس مال أول الفترة): <b class="${_cls(capPct)}">${fmt(capPct)}%</b></div>`;
+  if(!S.isCharity && (S.own + R.gave) > 0.004 && R.gave > 0.004) h += `<div class="st-note">صدقتك = <b>${fmt(R.gave / (S.own + R.gave) * 100)}%</b> من اللي كنت هتاخده بالتقسيم القديم (${_n(S.own + R.gave)} جنيه).</div>`;
+
+  // ── الأرباح ──
+  h += `<h3>أرباحك في الفترة</h3><table>
+    <tr><th>البند</th><th>المبلغ</th></tr>
+    <tr><td>نصيبك من أرباح المبيعات</td><td class="n ${_cls(R.sales)}">${_n(R.sales)}</td></tr>
+    <tr><td>نصيبك من المصروفات</td><td class="n ${_cls(R.exp)}">${_n(R.exp)}</td></tr>`;
+  if(S.isCharity){
+    h += `<tr><td>🤲 ${CHARITY_FIXED_PCT}% الثابتة من الربح كله</td><td class="n ${_cls(R.chFixed)}">${_n(R.chFixed)}</td></tr>
+          <tr><td>🤲 نص القسم الثاني</td><td class="n ${_cls(R.chB)}">${_n(R.chB)}</td></tr>`;
+  }
+  h += `<tr class="tot"><td>الصافي</td><td class="n ${_cls(S.net)}">${_n(S.net)}</td></tr></table>
+    <div class="st-note">عدد العمليات اللي أثّرت على حسابك: ${S.R.ops}</div>`;
+
+  // ── الصدقة ──
+  if(!S.isCharity){
+    h += `<h3>🤲 الصدقة (حساب لله)</h3>`;
+    h += R.gave || S.chToday ? `<table>
+      <tr><th>البند</th><th>المبلغ</th></tr>
+      <tr><td>اللي كنت هتاخده بالتقسيم القديم</td><td class="n">${_n(S.own + R.gave)}</td></tr>
+      <tr><td>اللي خدته فعلاً</td><td class="n">${_n(S.own)}</td></tr>
+      <tr class="tot"><td>صدقتك (الفرق) — راحت لحساب لله</td><td class="n pos">${_n(R.gave)}</td></tr></table>
+      <div class="st-note">${S.isOwner ? 'نص نصيب القسم الثاني بيروح لحساب لله.' : CHARITY_FIXED_PCT + '% ثابتة من الربح كله بتروح لحساب لله، وده بيقلل نصيب رأس المال بنسبة مساهمتك.'} المصروفات بتقلل الصدقة بنفس النسبة (الحساب بيشيل زي ما بياخد).</div>`
+      : `<div class="st-note">مفيش صدقات متسجلة في الفترة دي (حساب لله مش مفعّل فيها).</div>`;
+  } else {
+    h += `<h3>🤲 مصادر حساب لله</h3><table>
+      <tr><th>المصدر</th><th>المبلغ</th></tr>
+      <tr><td>${CHARITY_FIXED_PCT}% ثابتة من الربح كله</td><td class="n">${_n(R.chFixed)}</td></tr>
+      <tr><td>نص القسم الثاني (من نصيب مازن)</td><td class="n">${_n(R.chB)}</td></tr>
+      <tr><td>نصيبه العادي كمساهم</td><td class="n">${_n(S.own)}</td></tr>
+      <tr class="tot"><td>الإجمالي</td><td class="n">${_n(S.net)}</td></tr></table>
+      <div class="st-note">منها ${_n(R.gave)} كان نصيبه هو من الـ${CHARITY_FIXED_PCT}% الثابتة.</div>`;
+  }
+
+  // ── رأس المال ──
+  if(S.cap && !S.isOwner){
+    h += `<h3>حركة رأس المال</h3><table>
+      <tr><th>البند</th><th>المبلغ</th></tr>
+      <tr><td>رأس المال أول الفترة (${S.from})</td><td class="n">${_n(S.cap.opening)}</td></tr>
+      <tr><td>+ أرباح اترحّلت لرأس المال (إغلاق اليوم)</td><td class="n ${_cls(S.cap.carried)}">${_n(S.cap.carried)}</td></tr>
+      <tr><td>± زيادة / تخفيض رأس مال</td><td class="n ${_cls(S.cap.added)}">${_n(S.cap.added)}</td></tr>
+      <tr><td>− سحوبات</td><td class="n ${_cls(S.cap.withdrawn)}">${_n(S.cap.withdrawn)}</td></tr>
+      ${Math.abs(S.cap.other) > 0.004 ? `<tr><td>± حركات تانية (موازنة / بيعات مساهم)</td><td class="n ${_cls(S.cap.other)}">${_n(S.cap.other)}</td></tr>` : ''}
+      <tr class="tot"><td>رأس المال ${S.to >= S.today ? 'النهارده' : 'آخر الفترة (' + S.to + ')'}</td><td class="n">${_n(S.cap.closing)}</td></tr></table>`;
+    if(S.to >= S.today) h += `<div class="st-note">أرباح لسه ما اترحّلتش لرأس المال: <b class="${_cls(S.pending)}">${_n(S.pending)}</b> — هتتضاف لرأس مالك عند «إغلاق اليوم». إجمالي المسحوب من البداية: ${_n(S.withdrawnTotal)}.</div>`;
+  }
+  if(S.isOwner){
+    h += `<h3>الوضع الحالي لحساب المالك</h3><table>
+      <tr><th>البند</th><th>المبلغ</th></tr>
+      <tr><td>أرباح القسم الثاني لسه ما اترحّلتش</td><td class="n">${_n(S.pending)}</td></tr>
+      <tr><td>الرصيد المحتجز في القسم الثاني</td><td class="n">${_n(S.owner.parked)}</td></tr>
+      <tr><td>حسابه في القسم الأول</td><td class="n">${_n(S.owner.linkedContrib)}</td></tr>
+      <tr class="tot"><td>إجمالي مستحقاته</td><td class="n">${_n(S.pending + S.owner.parked + S.owner.linkedContrib)}</td></tr>
+      <tr><td>إجمالي المسحوب من البداية</td><td class="n">${_n(S.owner.withdrawnTotal)}</td></tr></table>`;
+  }
+
+  // ── سجل الحركات ──
+  const mvRows = (S.moves || []).map(m => ({ d:m.date, k:m.kind, a:_moveSigned(m), src:S.isOwner ? 'القسم الأول' : '' }))
+    .concat((S.parkedMoves || []).map(m => ({ d:m.date, k:m.kind, a:_parkSigned(m), src:'المحتجز' })))
+    .sort((a, b) => String(a.d).localeCompare(String(b.d)));
+  if(mvRows.length){
+    h += `<h3>سجل الحركات في الفترة</h3><table><tr><th>التاريخ</th><th>الحركة</th>${S.isOwner ? '<th>الحساب</th>' : ''}<th>المبلغ</th></tr>` +
+      mvRows.map(m => `<tr><td>${m.d}</td><td>${escAttr(m.k)}</td>${S.isOwner ? `<td>${m.src}</td>` : ''}<td class="n ${_cls(m.a)}">${m.a > 0 ? '+' : ''}${_n(m.a)}</td></tr>`).join('') + `</table>`;
+  }
+
+  // ── تفصيل يومي ──
+  const dk = Object.keys(S.days).sort();
+  if(dk.length){
+    h += `<h3>تفصيل الأرباح يوم بيوم</h3><table><tr><th>التاريخ</th><th>عمليات</th><th>مبيعات</th><th>مصروفات</th>${S.isCharity ? '<th>🤲 وارد لله</th>' : '<th>🤲 صدقة</th>'}<th>الصافي</th></tr>`;
+    dk.forEach(k => { const x = S.days[k]; const dn = x.sales + x.exp + x.ch;
+      h += `<tr><td>${k}</td><td>${x.n}</td><td class="n ${_cls(x.sales)}">${_n(x.sales)}</td><td class="n ${_cls(x.exp)}">${_n(x.exp)}</td><td class="n">${_n(S.isCharity ? x.ch : x.gave)}</td><td class="n ${_cls(dn)}">${_n(dn)}</td></tr>`; });
+    h += `<tr class="tot"><td>الإجمالي</td><td>${S.R.ops}</td><td class="n">${_n(R.sales)}</td><td class="n">${_n(R.exp)}</td><td class="n">${_n(S.isCharity ? R.chFixed + R.chB : R.gave)}</td><td class="n">${_n(S.net)}</td></tr></table>`;
+  } else {
+    h += `<h3>تفصيل الأرباح يوم بيوم</h3><div class="st-note">مفيش أرباح أو مصروفات اتوزعت عليك في الفترة دي.</div>`;
+  }
+
+  // ── المشروع ──
+  const projNet = R.projSales + R.projExp;
+  h += `<h3>المشروع في نفس الفترة</h3><table>
+    <tr><th>البند</th><th>المبلغ</th></tr>
+    <tr><td>أرباح المبيعات (كل المشروع)</td><td class="n">${_n(R.projSales)}</td></tr>
+    <tr><td>المصروفات (كل المشروع)</td><td class="n ${_cls(R.projExp)}">${_n(R.projExp)}</td></tr>
+    <tr class="tot"><td>صافي ربح المشروع</td><td class="n ${_cls(projNet)}">${_n(projNet)}</td></tr>
+    <tr><td>🤲 إجمالي اللي دخل حساب لله</td><td class="n">${_n(R.projCharity)}</td></tr>
+    ${projNet > 0.004 ? `<tr><td>نصيبك من صافي ربح المشروع</td><td class="n">${fmt(S.net / projNet * 100)}%</td></tr>` : ''}
+  </table>
+  <h3>نسبتك الحالية (${_arDate(S.today)})</h3>
+  <div>من كل <b>100 جنيه</b> ربح النهارده بتاخد: <b style="font-size:15px;">${_n(S.per100)}</b> جنيه <span class="st-note">(${S.per100Detail})</span></div>
+  <div class="st-note">التقسيم الحالي: ${S.chToday
+      ? `رأس المال ${fmt(S.split.aPct - CHARITY_FIXED_PCT)}% • حساب لله ${CHARITY_FIXED_PCT}% + ${fmt(S.split.bPct / 2)}% • مازن ${fmt(S.split.bPct / 2)}%`
+      : `القسم الأول ${fmt(S.split.aPct)}% • القسم الثاني ${fmt(S.split.bPct)}%`}. النسبة بتتغير مع رأس المال الفعلي (مخزون + كاش + خشب).</div>`;
+
+  h += `<div class="st-foot">الكشف ده متولّد تلقائياً من نظام طيب المسلم بتاريخ ${S.today}، ومحسوب من سجل توزيع الأرباح وسجل حركات رأس المال. الأرباح بتتوزع لحظة تسجيل كل عملية، وبتتحوّل لرأس مال عند «إغلاق اليوم». لأي استفسار راجع مازن.</div>`;
+  return h;
+}
+
+function renderStatement(){
+  const from = document.getElementById('stmtFrom').value;
+  const to = document.getElementById('stmtTo').value;
+  const box = document.getElementById('stmtSheet');
+  if(!from || !to){ box.innerHTML = '<p class="muted">اختار التاريخين.</p>'; return; }
+  if(from > to){ box.innerHTML = '<p style="color:#c0392b;">«من تاريخ» لازم يكون قبل «لحد تاريخ».</p>'; return; }
+  const S = buildStatementData(_stmtWho, from, to);
+  if(!S){ box.innerHTML = '<p style="color:#c0392b;">المساهم ده مش موجود.</p>'; return; }
+  box.innerHTML = statementHTML(S);
+  box.dataset.title = `كشف حساب - ${S.name} - ${from} الى ${to}`;
+}
+
+function printStatement(){
+  const box = document.getElementById('stmtSheet');
+  if(!box.innerHTML.trim()) renderStatement();
+  const oldTitle = document.title;
+  document.title = box.dataset.title || 'كشف حساب';
+  document.documentElement.classList.add('printing-stmt');
+  const done = () => { document.documentElement.classList.remove('printing-stmt'); document.title = oldTitle; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 50);   // الكلاس بيتشال عند afterprint أو عند الإغلاق
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && document.getElementById('stmtModal').classList.contains('open')) closeStatement(); });
+
 // ──────── تعديل القسم الأول ────────
 function startPartnerAEdit(id){ _editingPartnerA = id; renderShareholders(); }
 function cancelPartnerAEdit(){ _editingPartnerA = null; renderShareholders(); }
@@ -6737,8 +7085,7 @@ function confirmSectionBEdit(who){
         _linkedMsg = `\n• من الرصيد المحتجز: ${fmt(_d.fromParked)} جنيه\n• من حسابه في القسم الأول: ${fmt(_d.fromA)} جنيه`;
       } else {
         person.parked = (Number(person.parked)||0) + Math.abs(withdrawDiff);
-        logParked('إلغاء/تخفيض سحب', Math.abs(withdrawDiff));
-        if(linked) addCapitalMove(linked, 'إلغاء/تخفيض سحب', Math.abs(withdrawDiff));
+        logParked('إلغاء/تخفيض سحب', Math.abs(withdrawDiff));   // رجع للمحتجز، مش لحسابه في القسم الأول
         _linkedMsg = `\n(رجع ${fmt(Math.abs(withdrawDiff))} جنيه للرصيد المحتجز)`;
       }
     }
@@ -7855,7 +8202,10 @@ function saveSaleEdit(){
   const oldPrice = Number(s.salePrice)||0;
   if(newPrice!==oldPrice && s.isShareholder && s.shareholderId){
     const shp = findSaleShareholder(s.shareholderId);
-    if(shp){ shp.ref.contribution = (Number(shp.ref.contribution)||0) - (newPrice - oldPrice); }
+    if(shp){
+      shp.ref.contribution = (Number(shp.ref.contribution)||0) - (newPrice - oldPrice);
+      if(shp.key !== 'investor') addCapitalMove(shp.ref, (newPrice - oldPrice) > 0 ? 'خصم بيعة مساهم' : 'استرجاع بيعة مساهم', Math.abs(newPrice - oldPrice));
+    }
   }
   s.salePrice = newPrice;
   s.profit = newPrice - (Number(s.cost)||0);
@@ -8000,7 +8350,7 @@ function logParked(kind, amount){
   } else {
     owner.parkedLog.push({ date: today, kind, amount: Number(amount)||0 });
   }
-  if(owner.parkedLog.length > 30) owner.parkedLog = owner.parkedLog.slice(-30);
+  if(owner.parkedLog.length > 500) owner.parkedLog = owner.parkedLog.slice(-500);
 }
 
 // حركة رأس مال بتدمج نفس اليوم ونفس النوع (خاصة بالموازنة عشان السجل ما يتزحمش)
@@ -8014,7 +8364,7 @@ function addBalanceMove(partner, kind, amount){
   } else {
     partner.moves.push({ date: today, kind, amount: Number(amount)||0 });
   }
-  if(partner.moves.length > 30) partner.moves = partner.moves.slice(-30);
+  if(partner.moves.length > 500) partner.moves = partner.moves.slice(-500);
 }
 
 // إجمالي مساهمات القسم الأول (شامل مازن) — نفس تعريف computeSectionSplit
@@ -8115,7 +8465,7 @@ function deductOwnerFunds(amount){
     linked.contribution = (Number(linked.contribution)||0) - fromA;
     left = 0;
   }
-  if(linked && (fromParked + fromA) > 0) addCapitalMove(linked, 'سحب', fromParked + fromA);
+  if(linked && fromA > 0) addCapitalMove(linked, 'سحب', fromA);   // الجزء المحتجز متسجل في parkedLog
   return { fromParked, fromA };
 }
 
