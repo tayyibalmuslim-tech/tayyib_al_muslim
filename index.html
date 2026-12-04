@@ -576,7 +576,7 @@
   #stmtSheet .st-head{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; border-bottom:3px solid #8a5a2b; padding-bottom:12px; margin-bottom:14px;}
   #stmtSheet .st-brand{font-size:13px; color:#8a5a2b; font-weight:700;}
   #stmtSheet .st-meta{font-size:12px; color:#7a6a58; text-align:left;}
-  #stmtSheet .st-cards{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  #stmtSheet .st-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px;}
   #stmtSheet .st-card{border:1px solid #eadfcf; border-radius:10px; padding:9px 10px; background:#fbf8f3;}
   #stmtSheet .st-card span{display:block; font-size:11px; color:#7a6a58;}
   #stmtSheet .st-card b{font-size:16px; direction:ltr; display:inline-block;}
@@ -596,7 +596,7 @@
     html.printing-stmt .stmt-dialog{box-shadow:none !important; max-width:none !important; border-radius:0 !important;}
     html.printing-stmt #stmtSheet{padding:0 !important;}
     html.printing-stmt #stmtSheet *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
-    html.printing-stmt #stmtSheet .st-cards{grid-template-columns:repeat(4,1fr) !important;}
+    html.printing-stmt #stmtSheet .st-cards{grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)) !important;}
     html.printing-stmt #stmtSheet table, html.printing-stmt #stmtSheet .st-cards{page-break-inside:auto;}
     html.printing-stmt #stmtSheet tr{page-break-inside:avoid;}
   }
@@ -6883,11 +6883,13 @@ function statementHTML(S){
     if(!S.isOwner) h += card('رأس المال أول الفترة', S.cap.opening);
   }
   h += card(S.isCharity ? 'إجمالي اللي دخل الحساب' : 'صافي ربحك في الفترة', S.net, S.net < 0 ? 'bad' : 'good');
+  h += `<div class="st-card"><span>نسبتك من كل ربح</span><b>${fmt(S.per100)}%</b></div>`;
   if(!S.isCharity) h += card('🤲 صدقتك في الفترة', R.gave, 'ch');
   else h += card('منها من الـ' + CHARITY_FIXED_PCT + '% + نص القسم الثاني', R.chFixed + R.chB, 'ch');
   if(S.cap && !S.isOwner) h += card(S.to >= S.today ? 'رأس المال النهارده' : 'رأس المال آخر الفترة', S.cap.closing);
   if(S.isOwner) h += card('الرصيد المحتجز (النهارده)', S.owner.parked) + card('حسابه في القسم الأول (النهارده)', S.owner.linkedContrib);
   h += `</div>`;
+  h += `<div class="st-note">📌 <b>نسبتك من كل ربح</b> = من كل 100 جنيه ربح بيكسبها المشروع النهارده، نصيبك منها ${_n(S.per100)} جنيه. النسبة دي بتتغير مع الوقت حسب رأس المال${S.isOwner ? '' : ' ومساهمتك'}.</div>`;
   if(capPct !== null && !S.isOwner) h += `<div class="st-note">العائد على رأس المال في الفترة (نصيبك العادي ÷ رأس مال أول الفترة): <b class="${_cls(capPct)}">${fmt(capPct)}%</b></div>`;
   if(!S.isCharity && (S.own + R.gave) > 0.004 && R.gave > 0.004) h += `<div class="st-note">صدقتك = <b>${fmt(R.gave / (S.own + R.gave) * 100)}%</b> من اللي كنت هتاخده بالتقسيم القديم (${_n(S.own + R.gave)} جنيه).</div>`;
 
@@ -6974,12 +6976,7 @@ function statementHTML(S){
     <tr class="tot"><td>صافي ربح المشروع</td><td class="n ${_cls(projNet)}">${_n(projNet)}</td></tr>
     <tr><td>🤲 إجمالي اللي دخل حساب لله</td><td class="n">${_n(R.projCharity)}</td></tr>
     ${projNet > 0.004 ? `<tr><td>نصيبك من صافي ربح المشروع</td><td class="n">${fmt(S.net / projNet * 100)}%</td></tr>` : ''}
-  </table>
-  <h3>نسبتك الحالية (${_arDate(S.today)})</h3>
-  <div>من كل <b>100 جنيه</b> ربح النهارده بتاخد: <b style="font-size:15px;">${_n(S.per100)}</b> جنيه <span class="st-note">(${S.per100Detail})</span></div>
-  <div class="st-note">التقسيم الحالي: ${S.chToday
-      ? `رأس المال ${fmt(S.split.aPct - CHARITY_FIXED_PCT)}% • حساب لله ${CHARITY_FIXED_PCT}% + ${fmt(S.split.bPct / 2)}% • مازن ${fmt(S.split.bPct / 2)}%`
-      : `القسم الأول ${fmt(S.split.aPct)}% • القسم الثاني ${fmt(S.split.bPct)}%`}. النسبة بتتغير مع رأس المال الفعلي (مخزون + كاش + خشب).</div>`;
+  </table>`;
 
   h += `<div class="st-foot">الكشف ده متولّد تلقائياً من نظام طيب المسلم بتاريخ ${S.today}، ومحسوب من سجل توزيع الأرباح وسجل حركات رأس المال. الأرباح بتتوزع لحظة تسجيل كل عملية، وبتتحوّل لرأس مال عند «إغلاق اليوم». لأي استفسار راجع مازن.</div>`;
   return h;
