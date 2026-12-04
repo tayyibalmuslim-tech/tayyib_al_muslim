@@ -1632,43 +1632,8 @@
   <!-- ===== SHAREHOLDERS TAB ===== -->
   <div class="tab" id="tab-shareholders">
 
-    <!-- بوابة الباسورد -->
-    <div id="shPasswordGate" style="display:none;">
-      <div class="card" style="max-width:400px; margin:60px auto; text-align:center;">
-        <h2>🔒 تبويب محمي</h2>
-        <p class="muted">أدخل الباسورد لعرض بيانات المساهمين</p>
-        <div class="field" style="margin:16px 0;">
-          <input type="password" id="shPasswordInput" placeholder="الباسورد" style="text-align:center; font-size:18px;" onkeydown="if(event.key==='Enter') unlockShareholders()">
-        </div>
-        <button class="btn" onclick="unlockShareholders()">دخول</button>
-        <p id="shPasswordError" style="color:var(--bad); margin-top:8px; display:none;">باسورد غير صحيح</p>
-      </div>
-    </div>
-
-    <!-- إعداد الباسورد لأول مرة -->
-    <div id="shPasswordSetup" style="display:none;">
-      <div class="card" style="max-width:400px; margin:60px auto; text-align:center;">
-        <h2>🔐 تعيين باسورد المساهمين</h2>
-        <p class="muted">عيّن باسورد لحماية بيانات المساهمين والأرباح</p>
-        <div class="field" style="margin:12px 0;">
-          <label>الباسورد</label>
-          <input type="password" id="shNewPassword" placeholder="اكتب الباسورد" style="text-align:center; font-size:18px;">
-        </div>
-        <div class="field" style="margin:12px 0;">
-          <label>تأكيد الباسورد</label>
-          <input type="password" id="shConfirmPassword" placeholder="اكتب الباسورد تاني" style="text-align:center; font-size:18px;" onkeydown="if(event.key==='Enter') setShareholdersPassword()">
-        </div>
-        <button class="btn" onclick="setShareholdersPassword()">تعيين الباسورد</button>
-      </div>
-    </div>
-
-    <!-- المحتوى الفعلي (مخفي لحد ما يدخل الباسورد) -->
-    <div id="shContent" style="display:none;">
-
-    <div class="card" style="text-align:left;">
-      <button class="btn secondary small" onclick="changeShareholdersPassword()" style="font-size:12px;">🔑 تغيير الباسورد</button>
-      <button class="btn secondary small" onclick="lockShareholders()" style="font-size:12px; margin-right:8px;">🔒 قفل</button>
-    </div>
+    <!-- 🔐 باسورد المساهمين اتلغى — الحماية بقت بتسجيل الدخول وقواعد Firestore -->
+    <div id="shContent">
 
     <div class="card" style="border:2px solid var(--accent2);">
       <h2>⚖️ نسبة توزيع الأرباح الحالية</h2>
@@ -1952,18 +1917,12 @@
   <div class="tab" id="tab-sync">
     <div class="card">
       <h2>المزامنة الآمنة بين الأجهزة ☁</h2>
-      <p class="muted">اكتب <b>نفس رمز المزامنة</b> على الموبايل والكمبيوتر. أي تعديل في أي جهاز بيوصل للتاني تلقائياً.<br>
-      🛡️ <b>من النسخة دي:</b> مفيش جهاز يقدر يكتب فوق تعديلات جهاز تاني. لو اتعدّل في الجهازين في نفس الوقت (أو واحد فيهم كان من غير نت) — التطبيق <b>بيدمج</b> التعديلات بدل ما يمسح، وبياخد نسخة احتياطية قبل أي تغيير جاي من السحابة.</p>
+      <p class="muted">المزامنة بقت <b>تلقائية مع حسابك</b> — سجّل دخول على أي جهاز (موبايل أو كمبيوتر) وبياناتك هتوصل لوحدها، من غير أي رمز.<br>
+      🛡️ مفيش جهاز يقدر يكتب فوق تعديلات جهاز تاني. لو اتعدّل في الجهازين في نفس الوقت (أو واحد فيهم كان من غير نت) — التطبيق <b>بيدمج الاتنين</b> وبياخد نسخة احتياطية الأول.</p>
       <div class="grandTotal" id="syncStatus" style="margin-bottom:12px;">—</div>
       <p class="muted" style="margin-bottom:8px;">الجهاز ده: <b id="syncDeviceName">—</b> <button class="btn secondary small" onclick="renameDevice()">✏️ غيّر الاسم</button></p>
-      <div class="field" style="margin-bottom:10px;">
-        <label>رمز المزامنة</label>
-        <input type="text" id="syncCodeInput" placeholder="مثال: mazen-stock-2026">
-      </div>
       <div class="row">
-        <button class="btn" onclick="applySyncCode()">☁ بدء / تحديث المزامنة</button>
         <button class="btn secondary" onclick="pushToCloud()">⟳ زامن دلوقتي</button>
-        <button class="btn secondary" id="disconnectSyncBtn" onclick="disconnectSync()" style="display:none;">✕ فصل المزامنة من الجهاز ده</button>
       </div>
       <details style="margin-top:12px;">
         <summary style="cursor:pointer;font-weight:bold;color:var(--accent);">🧰 أدوات حل المشاكل (استخدمها بس لو الأرقام مش متطابقة بين الجهازين)</summary>
@@ -2412,6 +2371,7 @@ function defaultData(){
 
 function migrate(d){
   const def = defaultData();
+  delete d._shareholdersPasswordHash;   // 🔐 باسورد المساهمين اتلغى
   if(!d.debts) d.debts = [];
   if(!d.plannedPurchases) d.plannedPurchases = [];
   if(d.woodBalance === undefined) d.woodBalance = 0;
@@ -2738,14 +2698,7 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
     if(btn.dataset.tab==='customers') renderCustomers();
     if(btn.dataset.tab==='debts') renderDebts();
     if(btn.dataset.tab==='shareholders'){
-      if(_shUnlocked){
-        document.getElementById('shPasswordGate').style.display = 'none';
-        document.getElementById('shPasswordSetup').style.display = 'none';
-        document.getElementById('shContent').style.display = 'block';
-        renderShareholders();
-      } else {
-        showShareholdersGate();
-      }
+      renderShareholders();
     }
     if(btn.dataset.tab==='purchases'){ renderPurchases(); renderPlannedPurchases(); }
     if(btn.dataset.tab==='cash') renderCash();
@@ -5652,73 +5605,11 @@ function getInventoryGrandTotal(){
   return bottlesTotal + oilsTotal + materialsTotal + glassTotal + contentTotal + baliTotal + equipmentTotal + suppliesTotal + baliMixesTotal + baliBatchesTotal + standBatchesTotal + readyPerfumesTotal;
 }
 
-// ──────── حماية تبويب المساهمين بباسورد ────────
-let _shUnlocked = false;
-
-function simpleHash(str){
-  let h = 0;
-  for(let i = 0; i < str.length; i++){ h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
-  return 'h_' + Math.abs(h).toString(36);
-}
-
-function showShareholdersGate(){
-  const hash = DATA._shareholdersPasswordHash;
-  document.getElementById('shContent').style.display = 'none';
-  document.getElementById('shPasswordError').style.display = 'none';
-  if(!hash){
-    // أول مرة — تعيين باسورد
-    document.getElementById('shPasswordGate').style.display = 'none';
-    document.getElementById('shPasswordSetup').style.display = 'block';
-  } else {
-    document.getElementById('shPasswordSetup').style.display = 'none';
-    document.getElementById('shPasswordGate').style.display = 'block';
-    document.getElementById('shPasswordInput').value = '';
-    setTimeout(()=> document.getElementById('shPasswordInput').focus(), 100);
-  }
-}
-
-function setShareholdersPassword(){
-  const pw = document.getElementById('shNewPassword').value;
-  const confirm = document.getElementById('shConfirmPassword').value;
-  if(!pw || pw.length < 3){ alert('الباسورد لازم يكون 3 حروف على الأقل'); return; }
-  if(pw !== confirm){ alert('الباسورد غير متطابق'); return; }
-  DATA._shareholdersPasswordHash = simpleHash(pw);
-  saveData(DATA);
-  _shUnlocked = true;
-  document.getElementById('shPasswordSetup').style.display = 'none';
-  document.getElementById('shPasswordGate').style.display = 'none';
-  document.getElementById('shContent').style.display = 'block';
-  renderShareholders();
-  alert('✅ تم تعيين الباسورد');
-}
-
-function unlockShareholders(){
-  const pw = document.getElementById('shPasswordInput').value;
-  if(simpleHash(pw) === DATA._shareholdersPasswordHash){
-    _shUnlocked = true;
-    document.getElementById('shPasswordGate').style.display = 'none';
-    document.getElementById('shContent').style.display = 'block';
-    renderShareholders();
-  } else {
-    document.getElementById('shPasswordError').style.display = 'block';
-  }
-}
-
-function lockShareholders(){
-  _shUnlocked = false;
-  showShareholdersGate();
-}
-
-function changeShareholdersPassword(){
-  const old = prompt('اكتب الباسورد الحالي:');
-  if(!old) return;
-  if(simpleHash(old) !== DATA._shareholdersPasswordHash){ alert('باسورد غير صحيح'); return; }
-  const newPw = prompt('اكتب الباسورد الجديد (3 حروف على الأقل):');
-  if(!newPw || newPw.length < 3){ alert('الباسورد لازم يكون 3 حروف على الأقل'); return; }
-  DATA._shareholdersPasswordHash = simpleHash(newPw);
-  saveData(DATA);
-  alert('✅ تم تغيير الباسورد');
-}
+// ──────── تبويب المساهمين ────────
+// 🔐 الباسورد القديم اتلغى: كان قفل شكلي على الشاشة بس (البيانات كلها كانت متحمّلة أصلاً).
+// الحماية الحقيقية دلوقتي: تسجيل الدخول + قواعد Firestore.
+const _shUnlocked = true;   // sfmt() بتعرض الأرقام دايماً
+function showShareholdersGate(){ const c = document.getElementById('shContent'); if(c) c.style.display = 'block'; if(typeof renderShareholders === 'function') renderShareholders(); }
 
 let _editingPartnerA = null;
 let _editingSectionB = null;
@@ -10039,10 +9930,10 @@ function setSyncStatus(state, extra){
   const el = document.getElementById('syncStatus');
   if(el){
     const who = (_lastRemoteMeta && _lastRemoteMeta.deviceName) ? ` • آخر تعديل في السحابة من: ${_lastRemoteMeta.deviceName}${_lastRemoteMeta.updatedAtStr?(' ('+_lastRemoteMeta.updatedAtStr+')'):''}` : '';
-    if(state==='off')          el.innerHTML = '◌ المزامنة متوقفة — اكتب رمز وابدأ.';
+    if(state==='off')          el.innerHTML = '◌ المزامنة متوقفة — سجّل دخول عشان تبدأ تلقائي.';
     else if(state==='syncing') el.innerHTML = '⟳ جاري المزامنة...';
     else if(state==='pending') el.innerHTML = '⏳ فيه تعديلات على الجهاز ده لسه متطلعتش للسحابة — محفوظة عندك وهتترفع وتندمج أول ما النت يرجع.' + (extra?(' • '+extra):'');
-    else if(state==='synced')  el.innerHTML = '✅ متزامن'+(syncCode?(' • رمز: <b>'+syncCode+'</b>'):'')+(extra?(' • '+extra):'') + who;
+    else if(state==='synced')  el.innerHTML = '✅ متزامن مع حسابك'+(extra?(' • '+extra):'') + who;
     else if(state==='error')   el.innerHTML = '⚠️ خطأ في المزامنة' + (extra ? (': '+extra) : ' — اتأكد من النت وإن Firestore مفعّل.') + '<br><span style="font-weight:normal;font-size:13px;">بياناتك على الجهاز ده محفوظة ومش هتتمسح — هتترفع وتندمج أول ما المشكلة تتحل.</span>';
   }
   const dBtn = document.getElementById('disconnectSyncBtn');
@@ -10513,6 +10404,64 @@ async function authCheckAccess(){
   catch(e){ return String((e && e.code) || '').includes('permission-denied') ? 'denied' : 'offline'; }
 }
 
+// ──────── 🔄 المزامنة التلقائية (من غير رمز) ────────
+// مستند «tayyib_sync/_config» بيحدد أنهي مستند فيه البيانات (activeCode).
+// أول مرة: بنعتمد رمز الجهاز ده لو موجود، أو بندوّر على مستند البيانات في السحابة.
+const SYNC_CONFIG_ID = '_config';
+async function resolveSyncCode(){
+  const col = fbInit().collection('tayyib_sync');
+  const cfgSnap = await col.doc(SYNC_CONFIG_ID).get();
+  const cfg = cfgSnap.exists ? (cfgSnap.data() || {}) : {};
+  if(cfg.activeCode) return String(cfg.activeCode);
+
+  let code = syncCode || '';
+  if(!code){
+    const qs = await col.get();
+    const cands = [];
+    qs.docs.forEach(d=>{
+      if(d.id.startsWith('_')) return;
+      const x = d.data() || {};
+      if(typeof x.json !== 'string') return;
+      let sales = 0; try{ sales = (JSON.parse(x.json).sales || []).length; }catch(e){}
+      const t = (x.updatedAt && typeof x.updatedAt.toMillis === 'function') ? x.updatedAt.toMillis() : 0;
+      cands.push({ id:d.id, rev:Number(x.rev)||0, t, when:x.updatedAtStr||'', dev:x.deviceName||'', sales });
+    });
+    cands.sort((a,b)=> (b.t - a.t) || (b.rev - a.rev) || (b.sales - a.sales));
+    if(!cands.length) code = 'main';                 // أول استخدام خالص
+    else if(cands.length === 1) code = cands[0].id;
+    else {
+      const ans = prompt('☁ لقيت أكتر من نسخة بيانات في السحابة.\nاختار رقم النسخة الأساسية (هتتثبت لكل الأجهزة):\n\n' +
+        cands.map((c,i)=>`${i+1} = ${c.sales} بيعة • آخر تعديل: ${c.when||'غير معروف'}${c.dev?(' • من '+c.dev):''}`).join('\n') +
+        '\n\n(رقم 1 هو الأحدث)', '1');
+      const k = Math.min(cands.length, Math.max(1, parseInt(ans, 10) || 1));
+      code = cands[k-1].id;
+    }
+  }
+  try{ await col.doc(SYNC_CONFIG_ID).set({ activeCode: code, setAt: Date.now(), setBy: getDeviceName() }); }
+  catch(e){ console.warn('مش قادر أحفظ إعداد المزامنة:', e); }
+  return code;
+}
+
+let _ensuringSync = false;
+async function authEnsureSync(){
+  if(!_authAllowed || _ensuringSync) return;
+  _ensuringSync = true;
+  try{
+    let code = null;
+    try{ code = await resolveSyncCode(); }
+    catch(e){ console.warn('تحديد مستند المزامنة:', e); code = syncCode || null; }   // من غير نت: نكمل بالرمز المحفوظ
+    if(!_authAllowed) return;
+    if(code && code !== syncCode){
+      clearSyncBase();                 // مستند جديد → أول تواصل بياخد نسخة احتياطية ويسأل لو فيه اختلاف
+      syncCode = code;
+      localStorage.setItem('tayyib_sync_code', syncCode);
+    }
+    if(syncCode) startSyncListener();
+    else setSyncStatus('pending', 'مفيش اتصال بالسحابة دلوقتي — المزامنة هتبدأ أول ما النت يرجع');
+  } finally { _ensuringSync = false; }
+}
+window.addEventListener('online', ()=>{ if(_authAllowed && !syncCode) authEnsureSync(); });
+
 function authInit(){
   if(_authStarted) return; _authStarted = true;
   if(typeof firebase === 'undefined' || !firebase.auth || !fbInit()){ authShow('authOffline'); return; }
@@ -10536,7 +10485,7 @@ function authInit(){
     _authAllowed = true;
     renderAccountBox();
     authHide();
-    if(syncCode) startSyncListener();
+    await authEnsureSync();
     if(res === 'offline') setSyncStatus('pending', 'مفيش اتصال بالسحابة دلوقتي — هتتزامن أول ما النت يرجع');
   });
 }
