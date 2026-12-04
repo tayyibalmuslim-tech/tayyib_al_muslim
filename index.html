@@ -9203,7 +9203,8 @@ function renderSalesLog(){
         <td style="color:${s.profit>=0?'var(--good)':'var(--bad)'}">${sfmt(s.profit)}</td>
         <td><select class="statusPill status-${s.status}" onchange="updateSaleStatus('${s.id}', this.value)" ${cancelled?'disabled':''}>${statusOptions(s.status)}</select></td>
         <td><select class="statusPill" onchange="updateOrderStatus('${s.id}', this.value)">${orderStatusOptions(s.orderStatus||'تم التأكيد')}</select></td>
-        <td><button class="btn secondary small" onclick="openSaleEdit('${s.id}')">تعديل</button>
+        <td><button class="btn small" onclick="copyOrderInfo('${s.id}')" title="نسخ معلومات الطلبية (العميل، العنوان، الرقم، المبالغ، الملاحظات، الأصناف)" style="background:#1d5fa8;">📋 نسخ</button>
+        <button class="btn secondary small" onclick="openSaleEdit('${s.id}')">تعديل</button>
         <button class="btn secondary small" onclick="editRecordDate('sales','${s.id}','date','renderSalesLog')">تاريخ</button>
         ${s.mode==='multi' && Array.isArray(s.items) ? `<button class="btn secondary small" onclick="toggleMultiSaleDetails('${s.id}')">🧺 الأصناف</button>` : ''}
         ${s.mode==='bali' && s.orderStatus!=='ملغي' ? `<button class="btn small" onclick="openExchangeModal('${s.id}')">استبدال</button>` : ''}
@@ -9219,6 +9220,97 @@ function renderSalesLog(){
                  : (filter==='all' ? 'لا توجد مبيعات مسجلة بعد.' : `لا توجد عمليات بحالة "${filter}".`);
   const hasRows = dates.length > 0;
   document.getElementById('salesTable').outerHTML = `<div id="salesTable">${hasRows ? out : (out + `<p class="muted">${emptyMsg}</p>`)}</div>`;
+}
+
+// ──────── 📋 نسخ معلومات الطلبية ────────
+function _ordMoney(n){ return (Number(n)||0).toLocaleString('en-US', { maximumFractionDigits:2 }) + ' جنيه'; }
+function _ordStandLine(sa){
+  if(!sa || !sa.standType) return null;
+  const n = Number(sa.standCount)||1;
+  return `• استند: ${sa.standType} × ${n}`;
+}
+// سطر (أو أكتر) لكل صنف حسب نوعه
+function _ordItemLines(it){
+  const qty = Number(it.qty)||1;
+  const pct = Number(it.percent) ? ` (تركيز ${Number(it.percent)}%)` : '';
+  const lines = [];
+  switch(it.mode){
+    case 'bali':   lines.push(`• بلي ${it.bottle || it.oil || ''} × ${qty}`); break;
+    case 'scratch':lines.push(`• عطر ${it.oil || ''} — زجاجة ${it.bottle || '—'}${pct} × ${qty}${it.isMix ? ' (خلطة)' : ''}`); break;
+    case 'aged':   lines.push(`• عطر ${it.oil || ''} (تعتيق) — زجاجة ${it.bottle || '—'}${pct} × ${qty}`); break;
+    case 'ready':  lines.push(`• عطر جاهز ${it.oil || ''} — زجاجة ${it.bottle || '—'}${pct} × ${qty}`); break;
+    case 'stand':  lines.push(`• استند جاهز: ${it.oil || ''} × ${qty}`); break;
+    case 'exchange': lines.push(`• استبدال: ${it.oil || ''}`); break;
+    default:       lines.push(`• ${it.label || [it.oil, it.bottle].filter(Boolean).join(' — ')} × ${qty}`);
+  }
+  const st = _ordStandLine(it.standAddon);
+  if(st) lines.push(st);
+  return lines;
+}
+function buildOrderInfoText(s){
+  const cust = (DATA.customers || []).find(c => c.name === s.customer) || null;
+  const addr = cust ? [cust.area, cust.street].map(x => String(x||'').trim()).filter(Boolean).join(' — ') : '';
+  const phone = cust ? String(cust.phone||'').trim() : '';
+  const custNote = cust ? String(cust.notes||'').trim() : '';
+
+  // الأصناف
+  let items = [];
+  if(s.mode === 'multi' && Array.isArray(s.items)) s.items.forEach(it => { items = items.concat(_ordItemLines(it)); });
+  else items = _ordItemLines(s);
+
+  // المبالغ: المدفوع = الدفعات الفعلية المسجلة على البيعة (عربون / جزء / تحصيل دين / تحصيل كامل)
+  const total = Number(s.salePrice)||0;
+  let paid;
+  if(s.isShareholder) paid = total;   // بيعة مساهم: اتخصمت من رأس ماله
+  else paid = (DATA.paymentEvents || []).filter(e => e.saleId === s.id).reduce((t, e) => t + (Number(e.amount)||0), 0);
+  paid = Math.min(Math.max(paid, 0), total);
+  const remaining = Math.max(total - paid, 0);
+  const shipPaid = Number(s.shippingPaid)||0;
+
+  const L = [];
+  L.push('🧾 طلبية — طيب المسلم');
+  L.push(`📅 التاريخ: ${s.date || '—'}`);
+  L.push(`👤 العميل: ${s.customer || '—'}`);
+  L.push(`📍 العنوان: ${addr || '—'}`);
+  L.push(`📞 الرقم: ${phone || '—'}`);
+  L.push('━━━━━━━━━━━━');
+  L.push('📦 تفاصيل الطلبية:');
+  items.forEach(x => L.push(x));
+  L.push('━━━━━━━━━━━━');
+  L.push(`💰 إجمالي الأوردر: ${_ordMoney(total)}${shipPaid > 0.004 ? ` (شامل شحن ${_ordMoney(shipPaid)})` : ''}`);
+  L.push(`✅ المدفوع: ${_ordMoney(paid)}${s.isShareholder ? ' (اتخصم من رأس مال المساهم)' : ''}`);
+  L.push(`⏳ المتبقي: ${_ordMoney(remaining)}`);
+  L.push('━━━━━━━━━━━━');
+  L.push(`📝 ملاحظة العميل: ${custNote || '—'}`);
+  L.push(`📝 ملاحظة البيعة: ${String(s.notes||'').trim() || '—'}`);
+  if(s.orderStatus === 'ملغي') L.push('⚠️ الطلب ده ملغي' + (s.cancelReason ? ` (${s.cancelReason})` : ''));
+  return L.join('\n');
+}
+function _ordToast(msg){
+  let t = document.getElementById('ordToast');
+  if(!t){
+    t = document.createElement('div'); t.id = 'ordToast';
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9500;background:#1e1610;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2600);
+}
+function copyOrderInfo(id){
+  const s = (DATA.sales || []).find(x => x.id === id);
+  if(!s){ alert('البيعة دي مش موجودة.'); return; }
+  const text = buildOrderInfoText(s);
+  const done = () => _ordToast('✅ اتنسخت معلومات الطلبية — الصقها في أي شات');
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0;';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    if(ok) done(); else prompt('انسخ معلومات الطلبية:', text);
+  };
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
 }
 
 // v35.1: شارة العربون في سجل المبيعات
