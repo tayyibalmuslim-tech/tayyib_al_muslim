@@ -135,7 +135,7 @@
   .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;}
   .field{display:flex; flex-direction:column; gap:4px;}
   label{font-size:12px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:.2px;}
-  input, select{
+  input, select, textarea{
     width:100%;
     padding:8px 11px;
     border:1px solid var(--border);
@@ -147,7 +147,7 @@
     transition:border-color .15s, box-shadow .15s;
     -webkit-appearance:none;
   }
-  input:focus, select:focus{
+  input:focus, select:focus, textarea:focus{
     outline:none;
     border-color:var(--accent2);
     box-shadow:0 0 0 3px rgba(201,160,99,.15);
@@ -1051,6 +1051,12 @@
             </select>
           </div>
         </div>
+      </div>
+
+      <!-- 📝 ملاحظات البيعة -->
+      <div class="field" style="margin-bottom:14px;">
+        <label for="saleNotes">📝 ملاحظات البيعة <span class="muted" style="font-weight:normal;">(اختياري)</span></label>
+        <textarea id="saleNotes" rows="2" placeholder="أي ملاحظة تخص البيعة دي..." style="width:100%; resize:vertical; font-family:inherit;"></textarea>
       </div>
 
       <!-- ⑤ سلة البيع (v33.5) -->
@@ -5516,6 +5522,7 @@ function buildLineRev(c, cf, saleQty){
 
 // v33.5: تسجيل البيعة في الداتا + الديون + أحداث الدفع + توزيع الأرباح + خصم المساهم
 function registerSaleRecord(newSale, o){
+  { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
   DATA.sales.push(newSale);
   if(o.pp.isPartial){
     const cid = o.buyerIsShareholder ? null : document.getElementById('customerSelect').value;
@@ -5614,6 +5621,7 @@ function depositMsg(dp){
 
 // v33.5: تفريغ فورم البيع بعد التأكيد
 function resetSaleFormAfterConfirm(){
+  { const _n = document.getElementById('saleNotes'); if(_n) _n.value = ''; }   // 📝
   document.getElementById('previewBox').style.display='none';
   document.getElementById('confirmBtn').disabled = true;
   if(isDepositOn()){ setFancyCheck('depositToggle','depositWrap',false); toggleDepositField(); }   // v35.1
