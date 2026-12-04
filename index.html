@@ -1298,7 +1298,8 @@
     <div class="card">
       <h2>البلي المصنّع الجاهز — ملخص حسب النوع</h2>
       <table id="baliSummaryByTypeTable"></table>
-      <p class="muted">كل نوع بلي له إجمالي عدد ومتوسط تكلفة. عند البيع يتم الخصم تلقائياً.</p>
+      <p class="muted">كل نوع بلي له إجمالي عدد ومتوسط تكلفة. عند البيع يتم الخصم تلقائياً. زرار "تعديل المتوسط" بيغيّر تكلفة كل الدفعات المتاحة من النوع بنفس النسبة.</p>
+      <div id="baliCostAdjustLog" style="margin-top:8px;"></div>
     </div>
 
     <div class="card">
@@ -7675,9 +7676,9 @@ function renderBaliSummaryByType(){
   const el = document.getElementById('baliSummaryByTypeTable');
   if(!el) return;
   const grouped = getBaliGrouped();
-  let h = '<tr><th>نوع البلي</th><th>الإجمالي المتاح</th><th>متوسط التكلفة</th><th>القيمة الإجمالية</th></tr>';
+  let h = '<tr><th>نوع البلي</th><th>الإجمالي المتاح</th><th>متوسط التكلفة</th><th>القيمة الإجمالية</th><th></th></tr>';
   if(Object.keys(grouped).length === 0){
-    h += '<tr><td colspan="4" class="muted">لا يوجد بلي مصنّع حالياً</td></tr>';
+    h += '<tr><td colspan="5" class="muted">لا يوجد بلي مصنّع حالياً</td></tr>';
   } else {
     Object.entries(grouped).forEach(([type, info])=>{
       h += `<tr>
@@ -7685,10 +7686,97 @@ function renderBaliSummaryByType(){
         <td class="${info.totalCount<10?'low':''}">${info.totalCount} قطعة</td>
         <td>${sfmt(info.avgCost)} جنيه</td>
         <td>${sfmt(info.totalCount * info.avgCost)} جنيه</td>
+        <td><button class="btn secondary small" onclick="editBaliAvgCost(${JSON.stringify(type).replace(/"/g,'&quot;')})">✏️ تعديل المتوسط</button></td>
       </tr>`;
     });
   }
   el.innerHTML = h;
+  renderBaliCostAdjustLog();
+}
+
+// تعديل متوسط تكلفة نوع بلي يدوياً — كل الدفعات المتاحة من النوع ده بتتعدل بنفس النسبة
+function editBaliAvgCost(type){
+  const info = getBaliGrouped()[type];
+  if(!info){ alert('النوع ده مش موجود في المخزون'); return; }
+  const oldAvg = Number(info.avgCost)||0;
+  const input = prompt(
+    `نوع البلي: ${type}\n` +
+    `المتوسط الحالي: ${fmt(oldAvg)} جنيه/قطعة (${info.totalCount} قطعة)\n\n` +
+    `اكتب متوسط التكلفة الجديد (جنيه):`, String(Math.round(oldAvg*100)/100));
+  if(input===null) return;
+  const newAvg = parseFloat(String(input).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,،\s]/g,'').replace('٫','.'));
+  if(isNaN(newAvg) || newAvg<0){ alert('اكتب رقم صحيح (صفر أو أكبر)'); return; }
+  if(Math.abs(newAvg-oldAvg) < 0.0001) return;
+
+  const batches = info.batches;
+  let factor = null;
+  if(oldAvg > 0){
+    factor = newAvg / oldAvg;
+  }
+  const pct = factor!==null ? ((factor-1)*100) : null;
+  const ok = confirm(
+    `تأكيد تعديل متوسط التكلفة لـ "${type}"\n\n` +
+    `من ${fmt(oldAvg)} ← إلى ${fmt(newAvg)} جنيه/قطعة\n` +
+    (factor!==null
+      ? `كل الدفعات المتاحة (${batches.length} دفعة) هتتعدل بنسبة ${pct>=0?'+':''}${fmt(pct)}%\n`
+      : `المتوسط الحالي صفر، فكل الدفعات المتاحة (${batches.length}) هتاخد تكلفة ${fmt(newAvg)} جنيه/قطعة\n`) +
+    `قيمة المخزون: ${fmt(info.totalCount*oldAvg)} ← ${fmt(info.totalCount*newAvg)} جنيه\n\n` +
+    `⚠️ ده بيأثر على قيمة المخزون وعلى الربح المحسوب في المبيعات الجاية بس (المبيعات القديمة مش هتتغير).`
+  );
+  if(!ok) return;
+
+  const details = [];
+  batches.forEach(b=>{
+    const before = Number(b.costPerUnit)||0;
+    const after = factor!==null ? before*factor : newAvg;
+    b.costPerUnit = after;
+    details.push({ batchId:b.id, oilName:b.oilName, before, after });
+  });
+
+  if(!Array.isArray(DATA.baliCostAdjustments)) DATA.baliCostAdjustments = [];
+  DATA.baliCostAdjustments.push({
+    id: uid(), date: new Date().toISOString().slice(0,10), type,
+    oldAvg, newAvg, factor, count: info.totalCount, details
+  });
+
+  saveData(DATA);
+  renderBaliMaking();
+  if(typeof renderInventory==='function') renderInventory();
+  alert(`✅ تم تعديل متوسط تكلفة "${type}" إلى ${fmt(newAvg)} جنيه/قطعة` +
+    (factor!==null ? `\nكل دفعة اتعدلت بنسبة ${pct>=0?'+':''}${fmt(pct)}%` : ''));
+}
+
+// سجل تعديلات متوسط التكلفة + تراجع عن آخر تعديل
+function renderBaliCostAdjustLog(){
+  const el = document.getElementById('baliCostAdjustLog');
+  if(!el) return;
+  const log = Array.isArray(DATA.baliCostAdjustments) ? DATA.baliCostAdjustments : [];
+  if(log.length===0){ el.innerHTML=''; return; }
+  const last = log.slice(-5).reverse();
+  let h = '<details><summary class="muted" style="cursor:pointer;">سجل تعديلات المتوسط (آخر 5)</summary><table><tr><th>التاريخ</th><th>النوع</th><th>من</th><th>إلى</th><th>القطع</th><th></th></tr>';
+  last.forEach((a,i)=>{
+    h += `<tr><td>${a.date}</td><td>${a.type}</td><td>${sfmt(a.oldAvg)}</td><td>${sfmt(a.newAvg)}</td><td>${a.count}</td>
+      <td>${i===0?`<button class="btn danger small" onclick="undoLastBaliCostAdjust()">↩ تراجع</button>`:''}</td></tr>`;
+  });
+  h += '</table></details>';
+  el.innerHTML = h;
+}
+
+function undoLastBaliCostAdjust(){
+  const log = DATA.baliCostAdjustments;
+  if(!Array.isArray(log) || log.length===0) return;
+  const a = log[log.length-1];
+  if(!confirm(`التراجع عن تعديل "${a.type}" (${fmt(a.oldAvg)} ← ${fmt(a.newAvg)})؟\nكل دفعة هترجع لتكلفتها القديمة.`)) return;
+  let missing = 0;
+  (a.details||[]).forEach(d=>{
+    const b = DATA.baliBatches.find(x=>x.id===d.batchId);
+    if(b) b.costPerUnit = d.before; else missing++;
+  });
+  log.pop();
+  saveData(DATA);
+  renderBaliMaking();
+  if(typeof renderInventory==='function') renderInventory();
+  alert('✅ تم التراجع' + (missing?`\n⚠️ ${missing} دفعة اتحذفت قبل كده ومقدرتش أرجّعها`:''));
 }
 
 function renderMonthlyReconcile(){
