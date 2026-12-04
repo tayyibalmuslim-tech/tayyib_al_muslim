@@ -964,9 +964,9 @@
         </div>
       </div>
 
-      <!-- ── مجموعة 3: السعر والشحن ── -->
+      <!-- ── مجموعة 3: السعر (العربون والشحن اتنقلوا للقسم ⑥ — v35.4) ── -->
       <div class="sale-section">
-        <div class="sale-section-label">③ السعر والشحن</div>
+        <div class="sale-section-label">③ السعر</div>
         <div class="grid">
           <div class="field">
             <label id="salePriceLabel">سعر البيع الإجمالي (جنيه)</label>
@@ -986,37 +986,6 @@
           <div class="field" id="remainingDebtRow" style="display:none;">
             <label>المتبقي كدين على العميل</label>
             <span id="remainingDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fdf0f0;color:var(--bad);font-weight:bold;">0 جنيه</span>
-          </div>
-          <!-- v35.1: العربون — دفعة مقدمة بتدخل الخزنة فوراً، والباقي بيتحصّل عند التسليم -->
-          <div class="field">
-            <label class="fancy-check-wrap" id="depositWrap" onclick="toggleFancyCheck('depositToggle','depositWrap',event); toggleDepositField();">
-              <input type="checkbox" id="depositToggle">
-              <span class="fancy-check-box">✓</span>
-              <span style="font-weight:600;color:var(--accent);">💵 العميل دفع عربون (بيدخل الخزنة فوراً)</span>
-            </label>
-          </div>
-          <div class="field" id="depositAmountRow" style="display:none;">
-            <label>مبلغ العربون (جنيه)</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="depositAmount" placeholder="0" min="0" oninput="updateDepositDisplay()" style="flex:1;">
-              <button type="button" class="btn secondary small" onclick="fillDepositFull()" title="العميل دفع المبلغ كله مقدم">المبلغ كامل</button>
-            </div>
-          </div>
-          <div class="field" id="depositRemainingRow" style="display:none;">
-            <label>الباقي يتحصّل عند التسليم</label>
-            <span id="depositRemainingDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#eef7f0;color:var(--good);font-weight:bold;">0 جنيه</span>
-          </div>
-          <div class="field">
-            <label>تكلفة الشحن الكاملة (جنيه)</label>
-            <input type="number" id="shippingCostTotal" placeholder="0" value="0" oninput="updateShippingNet()">
-          </div>
-          <div class="field">
-            <label>ما دفعه العميل للشحن (جنيه)</label>
-            <input type="number" id="shippingPaidByCustomer" placeholder="0" value="0" oninput="updateShippingNet()">
-          </div>
-          <div class="field">
-            <label>صافي تكلفة الشحن عليك</label>
-            <span id="shippingNetDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fffdfa;color:var(--bad);font-weight:bold;">0 جنيه</span>
           </div>
           <div class="field" id="mfgCostRow">
             <label>تكلفة التصنيع للوحدة (جنيه)</label>
@@ -1062,12 +1031,51 @@
       <!-- ⑤ سلة البيع (v33.5) -->
       <div class="sale-section" id="saleCartSection">
         <div class="sale-section-label">⑤ سلة البيع — أصناف متعددة في نفس البيعة</div>
-        <p class="muted" style="margin-bottom:8px;">جهّز الصنف فوق (النوع + الكمية + سعره) واضغط «➕ أضف الصنف للسلة»، وبعدين غيّر الوضع وضيف صنف تاني — ومفيش حد للعدد.<br>الشحن والدفع الجزئي وحالة الطلب بيتحسبوا مرة واحدة على السلة كلها، والنتيجة بيعة واحدة في السجل.</p>
+        <p class="muted" style="margin-bottom:8px;">جهّز الصنف فوق (النوع + الكمية + سعره) واضغط «➕ أضف الصنف للسلة»، وبعدين غيّر الوضع وضيف صنف تاني — ومفيش حد للعدد.<br>الشحن والعربون (في القسم ⑥ تحت) والدفع الجزئي وحالة الطلب بيتحسبوا مرة واحدة على السلة كلها، والنتيجة بيعة واحدة في السجل.</p>
         <div class="row">
           <button class="btn secondary" onclick="addCurrentLineToCart()">➕ أضف الصنف للسلة</button>
           <button class="btn secondary small" onclick="clearSaleCart()">🗑 تفريغ السلة</button>
         </div>
         <div id="saleCartBox" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- ⑥ العربون والشحن (v35.4: اتنقلوا هنا عشان بيتحسبوا على البيعة كلها — صنف واحد أو سلة) -->
+      <div class="sale-section" id="saleDepositShippingSection">
+        <div class="sale-section-label">⑥ العربون والشحن — على البيعة كلها</div>
+        <p class="muted" style="margin-bottom:8px;">بيتحسبوا مرة واحدة على إجمالي البيعة (الصنف الحالي أو السلة كلها) — املاهم بعد ما تخلّص الأصناف.</p>
+        <div class="grid">
+          <!-- v35.1: العربون — دفعة مقدمة بتدخل الخزنة فوراً، والباقي بيتحصّل عند التسليم -->
+          <div class="field">
+            <label class="fancy-check-wrap" id="depositWrap" onclick="toggleFancyCheck('depositToggle','depositWrap',event); toggleDepositField();">
+              <input type="checkbox" id="depositToggle">
+              <span class="fancy-check-box">✓</span>
+              <span style="font-weight:600;color:var(--accent);">💵 العميل دفع عربون (بيدخل الخزنة فوراً)</span>
+            </label>
+          </div>
+          <div class="field" id="depositAmountRow" style="display:none;">
+            <label>مبلغ العربون (جنيه)</label>
+            <div style="display:flex;gap:6px;">
+              <input type="number" id="depositAmount" placeholder="0" min="0" oninput="updateDepositDisplay()" style="flex:1;">
+              <button type="button" class="btn secondary small" onclick="fillDepositFull()" title="العميل دفع المبلغ كله مقدم">المبلغ كامل</button>
+            </div>
+          </div>
+          <div class="field" id="depositRemainingRow" style="display:none;">
+            <label>الباقي يتحصّل عند التسليم</label>
+            <span id="depositRemainingDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#eef7f0;color:var(--good);font-weight:bold;">0 جنيه</span>
+          </div>
+          <div class="field">
+            <label>تكلفة الشحن الكاملة (جنيه)</label>
+            <input type="number" id="shippingCostTotal" placeholder="0" value="0" oninput="updateShippingNet()">
+          </div>
+          <div class="field">
+            <label>ما دفعه العميل للشحن (جنيه)</label>
+            <input type="number" id="shippingPaidByCustomer" placeholder="0" value="0" oninput="updateShippingNet()">
+          </div>
+          <div class="field">
+            <label>صافي تكلفة الشحن عليك</label>
+            <span id="shippingNetDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fffdfa;color:var(--bad);font-weight:bold;">0 جنيه</span>
+          </div>
+        </div>
       </div>
 
       <!-- أزرار التأكيد -->
