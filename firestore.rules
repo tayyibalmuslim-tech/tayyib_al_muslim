@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // 🔐 صاحب البيانات (OWNER_UIDS)
+    // حط الـ UID بتاع حسابك مكان PASTE_YOUR_UID_HERE
+    // (بيظهر في التطبيق بعد تسجيل الدخول، أو في Firebase Console → Authentication → Users)
+    // ولو عايز تضيف شريك: ['UID_الأول', 'UID_التاني']
+    // ==========================================
+    function isOwner() {
+      return request.auth != null
+        && request.auth.uid in ['PASTE_YOUR_UID_HERE'];
+    }
+
+    // ==========================================
+    // مصحف التدبر — تسجيل دخول حقيقي
+    // ==========================================
+    match /tadabbur_users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ==========================================
+    // 🆕 منهجي في طلب العلم (Albinaa_Almanhaji)
+    // ==========================================
+    match /manhaj_users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /manhaj_highlights/{docId} {
+      allow read, write: if request.auth != null
+                         && docId.split('_')[0] == request.auth.uid;
+    }
+
+    // ==========================================
+    // 🏋️ دفتر التمرين (gym)
+    // ==========================================
+    match /gym_users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /gym_plans/{docId} {
+      allow read, write: if request.auth != null
+                         && docId.matches(request.auth.uid + '_[0-9]+');
+    }
+
+    // ==========================================
+    // يومي — تسجيل دخول حقيقي
+    // ==========================================
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    // ⚠️ الاتنين دول مسموحين لأي حساب مسجّل (مش ليك بس).
+    //    لو «يومي» بتدخله بنفس حسابك، الأأمن تغيّرهم لـ: if isOwner();
+    match /mazen_daylog/{docId} {
+      allow read, write: if request.auth != null;
+    }
+    match /mazen_sync/{docId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // ==========================================
+    // 🌿 طيب المسلم — مقفول على صاحب الحساب بس
+    // (المخزون والمبيعات + حاسبة التكلفة + أي بيانات قديمة)
+    // {document=**} بتغطي المستند وكل اللي تحته (زي سجل النسخ history)
+    // ==========================================
+    match /tayyib/{document=**} {
+      allow read, write: if isOwner();
+    }
+    match /tayyib_sync/{document=**} {
+      allow read, write: if isOwner();
+    }
+    match /perfume_calc/{document=**} {
+      allow read, write: if isOwner();
+    }
+
+    // ==========================================
+    // ⚠️ أنظمة كود بدون Firebase Auth — لسه مفتوحة للجميع
+    // ==========================================
+    match /tasmee_assignments/{docId} {
+      allow read, write: if true;
+    }
+    match /tasmee_sync/{docId} {
+      allow read, write: if true;
+    }
+  }
+}

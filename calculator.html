@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>حاسبة تكلفة العطور — طيب المسلم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F5F2;
+    --surface:#FFFFFF;
+    --surface-2:#FAFAF8;
+    --border:#E4E2DC;
+    --border-strong:#D3D0C8;
+    --text:#1C1F23;
+    --muted:#667085;
+    --faint:#98A2B3;
+    --accent:#0E7C70;
+    --accent-hover:#0B6A60;
+    --accent-soft:#E7F3F1;
+    --accent-ring:rgba(14,124,112,.18);
+    --danger:#C0392B;
+    --danger-soft:#FDECEA;
+    --warn:#A75A0C;
+    --warn-soft:#FEF4E6;
+    --pos:#11795A;
+    --pos-soft:#E8F5EF;
+    --c-oil:#D9A441;
+    --c-fix:#A8674A;
+    --c-alc:#4F9BB8;
+    --c-sticker:#8A8FA8;
+    --c-mfg:#8E7CC3;
+    --c-bottle:#7FA08F;
+    --radius:14px;
+    --radius-sm:10px;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+    --header-h:112px;
+  }
+
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size:15px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  input, select, button, textarea{font:inherit; color:inherit;}
+  .num{font-variant-numeric:tabular-nums;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  /* ---------- Header ---------- */
+  .app-header{
+    position:sticky; top:0; z-index:40;
+    background:rgba(245,245,242,.94);
+    backdrop-filter:saturate(1.4) blur(8px);
+    -webkit-backdrop-filter:saturate(1.4) blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar{
+    max-width:1240px; margin:0 auto;
+    padding:12px 20px 10px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; flex:1; min-width:0;}
+  .brand-mark{
+    width:38px; height:38px; border-radius:11px;
+    background:var(--accent); color:#fff;
+    display:grid; place-items:center; font-size:19px; flex-shrink:0;
+  }
+  .brand h1{font-size:17px; margin:0; font-weight:700; line-height:1.25;}
+  .brand small{display:block; color:var(--muted); font-size:12.5px; line-height:1.3;}
+
+  .sync{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12.5px; color:var(--muted);
+    background:var(--surface); border:1px solid var(--border);
+    padding:5px 12px; border-radius:999px; white-space:nowrap;
+  }
+  .sync-dot{width:8px; height:8px; border-radius:50%; background:#D9A441; animation:pulse 1.4s ease-in-out infinite;}
+  .sync-dot.connected{background:var(--pos); animation:none;}
+  .sync-dot.error{background:var(--danger); animation:none;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .menu{position:relative;}
+  .menu > summary{list-style:none;}
+  .menu > summary::-webkit-details-marker{display:none;}
+  .menu-pop{
+    position:absolute; top:calc(100% + 6px); left:0;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; box-shadow:0 10px 28px rgba(16,24,40,.14);
+    padding:6px; min-width:240px; z-index:60;
+  }
+  .menu-pop button{
+    display:flex; align-items:center; gap:10px; width:100%;
+    padding:10px 12px; border:0; background:transparent;
+    border-radius:8px; cursor:pointer; text-align:right; font-size:14px;
+  }
+  .menu-pop button:hover{background:var(--surface-2);}
+  .menu-pop .menu-note{font-size:12px; color:var(--faint); padding:6px 12px 4px;}
+
+  .tabs-wrap{max-width:1240px; margin:0 auto; padding:0 20px 12px;}
+  .tabs{
+    display:inline-flex; gap:4px; padding:4px;
+    background:#EAE8E3; border-radius:12px;
+    max-width:100%; overflow-x:auto;
+  }
+  .tab-btn{
+    border:0; background:transparent; cursor:pointer;
+    padding:8px 18px; border-radius:9px;
+    color:var(--muted); font-weight:600; font-size:14.5px;
+    display:flex; align-items:center; gap:8px; white-space:nowrap;
+    transition:background .15s, color .15s;
+  }
+  .tab-btn:hover{color:var(--text);}
+  .tab-btn.active{background:var(--surface); color:var(--text); box-shadow:var(--shadow);}
+  .count{
+    display:inline-block; min-width:22px; padding:0 7px;
+    border-radius:999px; font-size:12px; line-height:20px; text-align:center;
+    background:rgba(0,0,0,.06); color:var(--muted); font-weight:600;
+  }
+  .tab-btn.active .count{background:var(--accent-soft); color:var(--accent);}
+
+  /* ---------- Layout ---------- */
+  main{max-width:1240px; margin:0 auto; padding:20px;}
+  .panel{display:none;}
+  .panel.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);}to{opacity:1; transform:none;}}
+
+  .workspace{display:grid; gap:20px; grid-template-columns:1fr;}
+  @media (min-width:980px){
+    .workspace{grid-template-columns:400px 1fr; align-items:start;}
+    .workspace.wide{grid-template-columns:470px 1fr;}
+    .form-card{
+      position:sticky; top:calc(var(--header-h) + 16px);
+      max-height:calc(100vh - var(--header-h) - 32px);
+      overflow:auto;
+    }
+  }
+
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);}
+
+  /* ---------- Forms ---------- */
+  .form-card{padding:20px; scroll-margin-top:calc(var(--header-h) + 12px); transition:border-color .2s, box-shadow .2s;}
+  .form-card.editing{border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-ring);}
+  .form-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;}
+  .form-head h2{font-size:17px; margin:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .form-card.editing .form-head h2{color:var(--accent);}
+
+  fieldset{border:0; padding:0; margin:0 0 18px; min-width:0;}
+  legend{font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:10px; padding:0;}
+  legend em, .field-label em{font-style:normal; color:var(--faint); font-weight:400; font-size:12px;}
+  .help{font-size:13px; color:var(--muted); margin:0 0 10px; line-height:1.7;}
+
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .span-2{grid-column:1 / -1;}
+
+  .field{display:flex; flex-direction:column; gap:6px; min-width:0;}
+  .field-label{font-size:13.5px; font-weight:500;}
+  .input-wrap{
+    display:flex; align-items:stretch;
+    background:var(--surface); border:1px solid var(--border-strong);
+    border-radius:var(--radius-sm); overflow:hidden;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .input-wrap:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring);}
+  .input-wrap input{
+    flex:1; min-width:0; border:0; outline:0; background:transparent;
+    padding:0 12px; height:44px; font-size:15px; font-variant-numeric:tabular-nums;
+  }
+  .input-wrap input::placeholder{color:#B4B9C2;}
+  .suffix{
+    display:flex; align-items:center; padding:0 11px;
+    color:var(--muted); font-size:12.5px; white-space:nowrap;
+    background:var(--surface-2); border-inline-start:1px solid var(--border);
+  }
+  input[type=number]{-moz-appearance:textfield; appearance:textfield;}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+
+  .field.invalid .input-wrap{border-color:var(--danger); box-shadow:0 0 0 3px rgba(192,57,43,.12);}
+  .field.invalid::after{content:attr(data-error); color:var(--danger); font-size:12.5px; margin-top:-2px;}
+
+  select{
+    width:100%; height:44px; padding:0 12px;
+    border:1px solid var(--border-strong); border-radius:var(--radius-sm);
+    background:var(--surface); outline:0; cursor:pointer; min-width:0;
+  }
+  select:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring);}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    height:42px; padding:0 18px; border-radius:var(--radius-sm);
+    border:1px solid transparent; font-weight:600; font-size:14.5px;
+    cursor:pointer; white-space:nowrap; text-decoration:none;
+    transition:background .15s, border-color .15s, color .15s;
+  }
+  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-primary:hover{background:var(--accent-hover);}
+  .btn-secondary{background:var(--surface); border-color:var(--border-strong);}
+  .btn-secondary:hover{background:var(--surface-2); border-color:var(--faint);}
+  .btn-ghost{background:transparent; color:var(--muted);}
+  .btn-ghost:hover{background:#ECEAE5; color:var(--text);}
+  .btn-ghost.danger:hover{background:var(--danger-soft); color:var(--danger);}
+  .btn-sm{height:34px; padding:0 12px; font-size:13.5px; border-radius:9px;}
+  .btn-block{width:100%;}
+  .btn-dashed{
+    width:100%; background:transparent; color:var(--muted);
+    border:1.5px dashed var(--border-strong); font-weight:500;
+  }
+  .btn-dashed:hover{border-color:var(--accent); color:var(--accent); background:var(--accent-soft);}
+  .icon-btn{
+    width:36px; height:36px; flex-shrink:0;
+    display:grid; place-items:center;
+    border:1px solid var(--border); border-radius:9px;
+    background:var(--surface); color:var(--muted); cursor:pointer; font-size:14px;
+  }
+  .icon-btn:hover{border-color:var(--danger); color:var(--danger); background:var(--danger-soft);}
+
+  .kbd-hint{font-size:12px; color:var(--faint); text-align:center; margin-top:8px;}
+  @media (hover:none){ .kbd-hint{display:none;} }
+
+  .formula{margin-top:14px; font-size:13px; color:var(--muted); border-top:1px solid var(--border); padding-top:12px;}
+  .formula summary{cursor:pointer; font-weight:500;}
+  .formula p{margin:8px 0 0; line-height:1.9;}
+
+  /* ---------- Live preview ---------- */
+  .preview{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px;}
+  .pv-empty{color:var(--muted); font-size:13.5px; text-align:center;}
+  .pv-warn{color:var(--warn); font-size:13.5px; text-align:center;}
+  .pv-total{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px;}
+  .pv-total span{color:var(--muted); font-size:13.5px;}
+  .pv-total b{font-size:24px; color:var(--accent); line-height:1.2;}
+
+  /* ---------- Breakdown ---------- */
+  .bar{display:flex; gap:2px; height:8px; border-radius:999px; overflow:hidden; background:#EEECE7; margin-bottom:10px;}
+  .bar i{display:block; height:100%; min-width:3px;}
+  .rows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;}
+  .rows li{display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:10px; font-size:13.5px;}
+  .rows li.zero{opacity:.45;}
+  .rows .dot{width:9px; height:9px; border-radius:3px;}
+  .rows .lbl small{color:var(--faint); margin-inline-start:6px; font-size:12px;}
+  .rows .pct{color:var(--faint); font-size:12.5px; min-width:34px; text-align:left;}
+  .rows .val{font-weight:600; min-width:72px; text-align:left;}
+
+  /* ---------- Lists ---------- */
+  .list-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; min-height:40px;}
+  .list-head h2{font-size:17px; margin:0; display:flex; align-items:center; gap:8px;}
+  .list-tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .search{width:220px;}
+  .search .input-wrap input{height:38px; font-size:14px;}
+
+  .cards{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr));}
+  .cards.single{grid-template-columns:1fr;}
+  .item-card{padding:18px; display:flex; flex-direction:column; gap:14px; transition:border-color .2s, box-shadow .2s;}
+  .item-card.is-editing{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring);}
+  .item-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px;}
+  .item-head h3{font-size:16px; margin:0 0 2px; font-weight:700; word-break:break-word;}
+  .meta{color:var(--muted); font-size:13px;}
+  .item-total{text-align:left; white-space:nowrap;}
+  .item-total b{display:block; font-size:22px; line-height:1.15;}
+  .item-total small{color:var(--muted); font-size:12px;}
+  .item-actions{display:flex; gap:8px; border-top:1px solid var(--border); padding-top:12px; margin-top:auto;}
+
+  .empty{
+    border:1.5px dashed var(--border-strong); border-radius:var(--radius);
+    padding:44px 20px; text-align:center; color:var(--muted);
+    background:var(--surface-2); line-height:1.8;
+  }
+  .empty .em-icon{display:block; font-size:30px; margin-bottom:6px;}
+  .empty b{color:var(--text);}
+  .inline-empty{font-size:13.5px; color:var(--muted); padding:12px; text-align:center; background:var(--surface-2); border-radius:10px; border:1px dashed var(--border);}
+
+  /* ---------- Stands form ---------- */
+  .stack{display:flex; flex-direction:column; gap:10px;}
+  .piece-row{
+    display:grid; grid-template-columns:1fr auto auto;
+    grid-template-areas:"sel qty del" "cost cost cost";
+    gap:8px 8px; padding:10px; align-items:center;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:12px;
+  }
+  .piece-row select{grid-area:sel;}
+  .piece-row .qty{grid-area:qty;}
+  .piece-row .icon-btn{grid-area:del;}
+  .piece-cost{grid-area:cost; font-size:12.5px; color:var(--muted);}
+  .piece-cost b{color:var(--text);}
+  .qty{display:flex; align-items:stretch; height:44px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); overflow:hidden; background:var(--surface);}
+  .qty button{width:34px; border:0; background:transparent; cursor:pointer; font-size:18px; color:var(--muted);}
+  .qty button:hover{background:var(--surface-2); color:var(--text);}
+  .qty input{width:46px; border:0; outline:0; text-align:center; background:transparent; font-variant-numeric:tabular-nums;}
+
+  .summary{background:var(--accent-soft); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:4px; font-size:13.5px;}
+  .summary div{display:flex; justify-content:space-between; gap:10px;}
+  .summary span{color:var(--muted);}
+  .summary .sum-total{border-top:1px dashed rgba(14,124,112,.35); margin-top:4px; padding-top:7px; font-weight:700; font-size:15px;}
+  .summary .sum-total span, .summary .sum-total b{color:var(--accent);}
+
+  .tier-edit{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;}
+  .tier-edit-head{display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:13.5px;}
+  .tier-edit .input-wrap input{height:40px; font-size:14px;}
+  .tier-preview{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px;}
+  .tier-preview.empty-pv{display:block; color:var(--muted); font-size:13px; text-align:center;}
+
+  .stat{min-width:0;}
+  .stat span{display:block; color:var(--muted); font-size:12px;}
+  .stat b{font-size:14.5px;}
+  .stat small{display:block; color:var(--faint); font-size:11.5px;}
+  .pos{color:var(--pos);}
+  .neg{color:var(--danger);}
+
+  /* ---------- Stand cards ---------- */
+  .lines{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; font-size:13.5px;}
+  .lines li{display:flex; justify-content:space-between; gap:10px;}
+  .lines li:first-child{color:var(--muted);}
+  .lines .q{color:var(--muted);}
+  .notice{
+    display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    background:var(--warn-soft); color:var(--warn); border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.7;
+  }
+  .tiers{display:flex; flex-direction:column; gap:8px;}
+  .tiers-title{font-size:13px; color:var(--muted); font-weight:600;}
+  .tier-view{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px;}
+  .tv-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;}
+  .tv-qty{font-weight:700;}
+  .tv-profit{font-weight:700; font-size:14px; padding:2px 10px; border-radius:999px;}
+  .tv-profit small{font-weight:500;}
+  .tv-profit.pos{background:var(--pos-soft);}
+  .tv-profit.neg{background:var(--danger-soft);}
+  .tv-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;}
+  .tv-retail{margin-top:10px; padding-top:8px; border-top:1px dashed var(--border); font-size:12.5px; color:var(--muted);}
+
+  .flash{animation:flash .9s ease;}
+  @keyframes flash{0%,100%{box-shadow:none;}30%{box-shadow:0 0 0 3px rgba(192,57,43,.35); border-radius:12px;}}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translate(-50%, 16px);
+    background:#1C1F23; color:#fff; padding:11px 16px; border-radius:12px;
+    display:flex; align-items:center; gap:16px; font-size:14px;
+    box-shadow:0 10px 28px rgba(0,0,0,.2); max-width:calc(100vw - 32px);
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:100;
+  }
+  .toast.show{opacity:1; transform:translate(-50%, 0); pointer-events:auto;}
+  .toast.error{background:var(--danger);}
+  .toast button{border:0; background:transparent; color:#7FE0D3; font-weight:700; cursor:pointer; padding:0;}
+  .toast.error button{color:#fff; text-decoration:underline;}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:979px){
+    .search{width:100%;}
+    .list-tools{width:100%;}
+  }
+  @media (max-width:640px){
+    .topbar{padding:10px 14px 8px;}
+    .tabs-wrap{padding:0 14px 10px;}
+    main{padding:14px;}
+    .brand small{display:none;}
+    .brand h1{font-size:15.5px;}
+    .sync-label{display:none;}
+    .sync{padding:8px;}
+    .tabs{display:flex; width:100%;}
+    .tab-btn{flex:1; justify-content:center; padding:8px 10px; font-size:14px;}
+    .tv-grid{grid-template-columns:repeat(2, 1fr);}
+    .tier-preview{grid-template-columns:repeat(2, 1fr);}
+    .cards{grid-template-columns:1fr;}
+  }
+  @media (max-width:380px){
+    .grid-2{grid-template-columns:1fr;}
+  }
+
+  /* ---------- 🔐 Auth gate ---------- */
+  #authGate{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:20px; overflow:auto;}
+  #authGate .auth-card{width:100%; max-width:380px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px 22px; box-shadow:0 10px 40px rgba(16,24,40,.10);}
+  #authGate h2{margin:0 0 4px; font-size:19px;}
+  #authGate .auth-sub{margin:0 0 16px; color:var(--muted); font-size:13.5px; line-height:1.7;}
+  #authGate .field{margin-top:12px;}
+  #authGate .input-wrap input{direction:ltr; text-align:left;}
+  #authGate .btn{margin-top:16px;}
+  #authGate .btn + .btn{margin-top:10px;}
+  #authGate .auth-link{background:none; border:0; color:var(--accent); cursor:pointer; font-size:13px; margin-top:12px; padding:0; text-decoration:underline;}
+  #authGate .auth-msg{min-height:20px; margin-top:12px; font-size:13.5px; color:var(--danger); line-height:1.7;}
+  #authGate .auth-uid{direction:ltr; text-align:left; font-family:ui-monospace, monospace; font-size:12.5px; background:var(--surface-2); border:1px solid var(--border); padding:8px 10px; border-radius:8px; word-break:break-all; margin:6px 0;}
+  #authGate .auth-spin{width:34px; height:34px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; margin:6px auto 14px; animation:authspin 1s linear infinite;}
+  @keyframes authspin{to{transform:rotate(360deg);}}
+  .menu-pop .acct{font-size:12.5px; color:var(--muted); padding:8px 12px 4px; border-top:1px solid var(--border); margin-top:4px; word-break:break-all;}
+</style>
+</head>
+<body>
+<!-- 🔐 بوابة تسجيل الدخول: البيانات مقفولة على حساب صاحب التطبيق بقواعد Firestore -->
+<div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div id="authLoading" style="text-align:center;">
+      <div class="auth-spin"></div>
+      <div id="authLoadingMsg" style="color:var(--muted);">بيتأكد من تسجيل الدخول...</div>
+    </div>
+
+    <form id="authLogin" hidden onsubmit="return authLogin(event)">
+      <h2 id="authTitle">🔐 تسجيل الدخول</h2>
+      <p class="auth-sub">حاسبة تكلفة العطور — طيب المسلم<br>ادخل بنفس الحساب اللي بتستخدمه في تطبيقاتك التانية.</p>
+      <label class="field"><span class="field-label">الإيميل</span>
+        <span class="input-wrap"><input type="email" id="authEmail" autocomplete="username" inputmode="email" required></span></label>
+      <label class="field"><span class="field-label">الباسورد</span>
+        <span class="input-wrap"><input type="password" id="authPassword" autocomplete="current-password" required></span></label>
+      <button type="submit" class="btn btn-primary btn-block" id="authLoginBtn">دخول</button>
+      <button type="button" class="auth-link" onclick="authResetPassword()">نسيت الباسورد؟</button>
+      <div class="auth-msg" id="authLoginMsg" role="alert"></div>
+    </form>
+
+    <div id="authDenied" hidden>
+      <h2>⛔ الحساب ده مش مسموح له</h2>
+      <p class="auth-sub">دخلت بنجاح، لكن قواعد Firestore مش سامحة للحساب ده يشوف البيانات.</p>
+      <div id="authDeniedInfo"></div>
+      <p class="auth-sub" style="margin-top:12px;">لو ده حسابك: انسخ الـ UID وحطه في قواعد Firestore (السطر <code>OWNER_UIDS</code>) واضغط Publish، وبعدين اعمل تحديث للصفحة.</p>
+      <button type="button" class="btn btn-primary btn-block" onclick="authCopyUid()">📋 نسخ الـ UID</button>
+      <button type="button" class="btn btn-secondary btn-block" onclick="authLogout()">تسجيل خروج</button>
+      <div class="auth-msg" id="authDeniedMsg"></div>
+    </div>
+
+    <div id="authOffline" hidden>
+      <h2>📡 مش قادر يوصل لقاعدة البيانات</h2>
+      <p class="auth-sub">اتأكد من النت وجرب تاني. الحاسبة بتحفظ كل حاجة على السحابة، فمحتاجة نت عشان تشتغل.</p>
+      <button type="button" class="btn btn-primary btn-block" onclick="location.reload()">↻ حاول تاني</button>
+    </div>
+  </div>
+</div>
+
+<header class="app-header" id="app-header">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">💧</div>
+      <div>
+        <h1>حاسبة تكلفة العطور</h1>
+        <small>طيب المسلم · اعرف تكلفة كل قطرة قبل ما تنزل السوق</small>
+      </div>
+    </div>
+    <div class="sync" title="حالة المزامنة">
+      <span class="sync-dot" id="sync-dot"></span>
+      <span class="sync-label" id="sync-text">بيتصل بقاعدة البيانات...</span>
+    </div>
+    <details class="menu" id="export-menu">
+      <summary class="btn btn-secondary btn-sm">⬇ تصدير · 👤</summary>
+      <div class="menu-pop">
+        <div class="menu-note">كل البيانات (بالي + سبراي + استندات)</div>
+        <button type="button" onclick="copyExport()">📋 نسخ كل البيانات كنص</button>
+        <button type="button" onclick="downloadExport()">⬇️ تنزيل ملف نصي شامل</button>
+        <div class="acct" id="acct-info">مش مسجّل دخول</div>
+        <button type="button" onclick="authCopyUid()">📋 نسخ الـ UID بتاع حسابي</button>
+        <button type="button" onclick="authLogout()">⎋ تسجيل خروج</button>
+      </div>
+    </details>
+  </div>
+  <div class="tabs-wrap">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="rollon" role="tab">🧴 بالي <span class="count num" id="tab-count-rollon">0</span></button>
+      <button class="tab-btn" data-tab="spray" role="tab">💨 سبراي <span class="count num" id="tab-count-spray">0</span></button>
+      <button class="tab-btn" data-tab="stands" role="tab">📦 استندات <span class="count num" id="tab-count-stand">0</span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ========== ROLL-ON ========== -->
+  <section class="panel active" id="panel-rollon">
+    <div class="workspace">
+      <aside class="card form-card" id="ro-form">
+        <div class="form-head">
+          <h2 id="ro-form-title">إضافة بلية جديدة</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="ro-cancel" hidden onclick="cancelEdit('rollon')">إلغاء التعديل</button>
+        </div>
+
+        <fieldset>
+          <legend>الأساسيات</legend>
+          <div class="grid-2">
+            <label class="field span-2">
+              <span class="field-label">نوع الزجاجة / اسم المنتج</span>
+              <span class="input-wrap"><input type="text" id="ro-name" placeholder="مثال: زجاجة كروية 3 مل" autocomplete="off"></span>
+            </label>
+            <label class="field">
+              <span class="field-label">حجم البلية</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-size" step="0.1" min="0" placeholder="3"><span class="suffix">مل</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">نسبة المثبت</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-fixpct" step="1" min="0" max="100" placeholder="30"><span class="suffix">%</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>الخامات</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-label">سعر جرام الزيت <em>(متوسط)</em></span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-oilprice" step="0.01" min="0" placeholder="3.5"><span class="suffix">ج/جم</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">سعر جرام المثبت</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-fixprice" step="0.01" min="0" placeholder="0.8"><span class="suffix">ج/جم</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>التغليف والتصنيع</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-label">سعر الاستيكر</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-sticker" step="0.01" min="0" placeholder="0.5"><span class="suffix">ج</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">الزجاجة <em>(اختياري)</em></span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-bottlecost" step="0.01" min="0" placeholder="1"><span class="suffix">ج</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">التصنيع <em>(اختياري)</em></span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-manufacturing" step="0.01" min="0" placeholder="0.3"><span class="suffix">ج</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="preview" id="ro-preview"></div>
+        <button type="button" class="btn btn-primary btn-block" id="ro-submit-btn" onclick="addRollOn()">+ إضافة البلية</button>
+        <div class="kbd-hint">Enter للحفظ · Esc لإلغاء التعديل</div>
+
+        <details class="formula">
+          <summary>إزاي التكلفة بتتحسب؟</summary>
+          <p>جرامات الزيت = الحجم × (100% − نسبة المثبت) ÷ 100<br>
+          جرامات المثبت = الحجم × نسبة المثبت ÷ 100<br>
+          التكلفة = (جرامات الزيت × سعر جرام الزيت) + (جرامات المثبت × سعر جرام المثبت) + الاستيكر + التصنيع + الزجاجة</p>
+        </details>
+      </aside>
+
+      <div class="list-area">
+        <div class="list-head">
+          <h2>البلي المسجلة <span class="count num" id="rollon-count">0</span></h2>
+          <div class="list-tools">
+            <label class="search" id="ro-search-wrap"><span class="input-wrap"><input type="search" id="ro-search" placeholder="🔍 دوّر بالاسم"></span></label>
+          </div>
+        </div>
+        <div class="cards" id="rollon-cards"></div>
+        <div class="empty" id="rollon-empty"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== SPRAY ========== -->
+  <section class="panel" id="panel-spray">
+    <div class="workspace">
+      <aside class="card form-card" id="sp-form">
+        <div class="form-head">
+          <h2 id="sp-form-title">إضافة سبراي جديد</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="sp-cancel" hidden onclick="cancelEdit('spray')">إلغاء التعديل</button>
+        </div>
+
+        <fieldset>
+          <legend>الأساسيات</legend>
+          <div class="grid-2">
+            <label class="field span-2">
+              <span class="field-label">نوع الزجاجة / اسم المنتج</span>
+              <span class="input-wrap"><input type="text" id="sp-name" placeholder="مثال: زجاجة سبراي 30 مل" autocomplete="off"></span>
+            </label>
+            <label class="field">
+              <span class="field-label">حجم الزجاجة</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-size" step="0.1" min="0" placeholder="30"><span class="suffix">مل</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">نسبة الزيت</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-oilpct" step="1" min="0" max="100" placeholder="15"><span class="suffix">%</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>الخامات</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-label">سعر جرام الزيت <em>(متوسط)</em></span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-oilprice" step="0.01" min="0" placeholder="3.5"><span class="suffix">ج/جم</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">سعر جرام الكحول</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-alcprice" step="0.01" min="0" placeholder="0.6"><span class="suffix">ج/جم</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>التغليف والتصنيع</legend>
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-label">سعر الاستيكر</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-sticker" step="0.01" min="0" placeholder="0.5"><span class="suffix">ج</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">الزجاجة <em>(اختياري)</em></span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-bottlecost" step="0.01" min="0" placeholder="1.5"><span class="suffix">ج</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">التصنيع <em>(اختياري)</em></span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-manufacturing" step="0.01" min="0" placeholder="0.3"><span class="suffix">ج</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="preview" id="sp-preview"></div>
+        <button type="button" class="btn btn-primary btn-block" id="sp-submit-btn" onclick="addSpray()">+ إضافة السبراي</button>
+        <div class="kbd-hint">Enter للحفظ · Esc لإلغاء التعديل</div>
+
+        <details class="formula">
+          <summary>إزاي التكلفة بتتحسب؟</summary>
+          <p>جرامات الزيت = الحجم × نسبة الزيت ÷ 100<br>
+          جرامات الكحول = (الحجم − جرامات الزيت) × 0.8 (معامل كثافة الكحول)<br>
+          التكلفة = (جرامات الزيت × سعر جرام الزيت) + (جرامات الكحول × سعر جرام الكحول) + الاستيكر + التصنيع + الزجاجة</p>
+        </details>
+      </aside>
+
+      <div class="list-area">
+        <div class="list-head">
+          <h2>السبراي المسجل <span class="count num" id="spray-count">0</span></h2>
+          <div class="list-tools">
+            <label class="search" id="sp-search-wrap"><span class="input-wrap"><input type="search" id="sp-search" placeholder="🔍 دوّر بالاسم"></span></label>
+          </div>
+        </div>
+        <div class="cards" id="spray-cards"></div>
+        <div class="empty" id="spray-empty"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== STANDS ========== -->
+  <section class="panel" id="panel-stands">
+    <div class="workspace wide">
+      <aside class="card form-card" id="stand-form">
+        <div class="form-head">
+          <h2 id="stand-form-title">إضافة استند جديد</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="stand-cancel" hidden onclick="cancelEdit('stand')">إلغاء التعديل</button>
+        </div>
+
+        <fieldset>
+          <legend>الأساسيات</legend>
+          <div class="grid-2">
+            <label class="field span-2">
+              <span class="field-label">اسم الاستند</span>
+              <span class="input-wrap"><input type="text" id="stand-name" placeholder="مثال: استاند 12 بلية مشكل" autocomplete="off"></span>
+            </label>
+            <label class="field span-2">
+              <span class="field-label">تكلفة الاستند الفارغ (الخشب)</span>
+              <span class="input-wrap"><input type="number" inputmode="decimal" id="stand-empty-cost" step="0.01" min="0" placeholder="25"><span class="suffix">ج</span></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>القطع اللي جوه الاستند</legend>
+          <div class="stack">
+            <div class="stack" id="new-stand-pieces"></div>
+            <button type="button" class="btn btn-dashed" id="btn-add-piece" onclick="addPieceRow()">+ إضافة نوع قطعة</button>
+            <div class="summary num" id="stand-summary"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>أسعار البيع حسب الكمية <em>(اختياري)</em></legend>
+          <p class="help">لكل مستوى اكتب عدد الاستندات و<b>إجمالي</b> المبلغ اللي هتاخده من التاجر عن الكمية كلها، وصافي الربح هيتحسب لوحده.</p>
+          <div class="stack">
+            <div class="stack" id="new-stand-tiers"></div>
+            <button type="button" class="btn btn-dashed" onclick="addTierRow()">+ إضافة مستوى سعر</button>
+          </div>
+        </fieldset>
+
+        <button type="button" class="btn btn-primary btn-block" id="stand-submit-btn" onclick="addStand()">حفظ الاستند</button>
+
+        <details class="formula">
+          <summary>إزاي التكلفة والربح بيتحسبوا؟</summary>
+          <p>تكلفة كل قطعة بتتاخد تلقائي من التكلفة المحسوبة في تبويب البالي أو السبراي.<br>
+          تكلفة الاستند = الخشب الفارغ + مجموع تكلفة القطع<br>
+          شحنك = إجمالي تكلفة الشحن − اللي التاجر دفعه منه<br>
+          صافي ربحك = سعرك للتاجر (للكمية كلها) − تكلفة الاستند × عدد الاستندات − شحنك</p>
+        </details>
+      </aside>
+
+      <div class="list-area">
+        <div class="list-head">
+          <h2>الاستندات المسجلة <span class="count num" id="stand-count">0</span></h2>
+          <div class="list-tools" id="stands-export">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="copyStandsExport()">📋 نسخ الاستندات</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="downloadStandsExport()">⬇️ تنزيل ملف الاستندات</button>
+          </div>
+        </div>
+        <div class="cards single" id="stands-cards"></div>
+        <div class="empty" id="stands-empty"><span class="em-icon">📦</span><b>لسه مفيش استندات متسجلة</b><br>اختار القطع من الفورم وهتشوف تكلفة الاستند وربحك قبل ما تحفظ.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+// ================= Firebase =================
+const firebaseConfig = {
+  apiKey: "AIzaSyD8jxpVrvicStETloL8tk5s865dmNatIqE",
+  authDomain: "mazen-productivity-bab1c.firebaseapp.com",
+  projectId: "mazen-productivity-bab1c",
+  storageBucket: "mazen-productivity-bab1c.firebasestorage.app",
+  messagingSenderId: "388570583199",
+  appId: "1:388570583199:web:73a6c3b22202ae922252aa",
+  measurementId: "G-V8PLFTLP0X"
+};
+const FB_APP_URL = "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+const FB_FS_URL  = "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+const FB_AUTH_URL = "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+
+// ================= State =================
+const ALCOHOL_DENSITY_FACTOR = 0.8;
+let rollOns = [];
+let sprays = [];
+let stands = [];
+let newStandPieces = [];
+let newStandTiers = [];
+let pieceRowId = 0;
+let tierRowId = 0;
+const editing = {rollon:null, spray:null, stand:null};
+
+let fb = null;                 // {setDoc, ref, auth, authMod, allowed, unsub}
+let authUser = null;
+let isApplyingRemoteUpdate = false;
+let saveDebounceTimer = null;
+
+// ================= Helpers =================
+const $ = id => document.getElementById(id);
+const fmt = n => (Number(n) || 0).toFixed(2);
+const clean = x => Math.round(x * 10000) / 10000;
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str == null ? '' : String(str);
+  return div.innerHTML;
+}
+function countWord(n){
+  if(n === 1) return 'حقل واحد';
+  if(n === 2) return 'حقلين';
+  return `${n} حقول`;
+}
+function getArr(type){ return type === 'rollon' ? rollOns : type === 'spray' ? sprays : stands; }
+
+// ================= Sync =================
+function setSyncStatus(state, text){
+  $('sync-dot').className = 'sync-dot' + (state ? ' ' + state : '');
+  $('sync-text').textContent = text;
+  $('sync-dot').parentElement.title = text;
+}
+
+function saveAllData(){
+  if(isApplyingRemoteUpdate) return;
+  if(!fb || !fb.allowed){
+    setSyncStatus('error', 'مش متصل أو مش مسجّل دخول — التغييرات مش بتتحفظ');
+    return;
+  }
+  clearTimeout(saveDebounceTimer);
+  setSyncStatus('', 'بيتحفظ...');
+  saveDebounceTimer = setTimeout(async ()=>{
+    try{
+      await fb.setDoc(fb.ref, { rollOns, sprays, stands, updatedAt: new Date().toISOString() });
+      setSyncStatus('connected', 'متزامن ✓');
+    }catch(e){
+      console.error('Firestore save error:', e);
+      setSyncStatus('error', 'فشل الحفظ — راجع Firestore Rules');
+      showToast('فشل الحفظ على قاعدة البيانات', {type:'error'});
+    }
+  }, 600);
+}
+
+// ================= 🔐 Auth gate =================
+function authShow(view, msg){
+  $('authGate').hidden = false;
+  $('authGate').style.display = 'flex';
+  ['authLoading','authLogin','authDenied','authOffline'].forEach(id => { $(id).hidden = (id !== view); });
+  if(msg !== undefined && $(view + 'Msg')) $(view + 'Msg').textContent = msg;
+  if(view === 'authLogin') setTimeout(()=>{ if(!$('authEmail').value) $('authEmail').focus(); }, 50);
+}
+function authHide(){ $('authGate').style.display = 'none'; }
+function authErrText(e){
+  const c = String((e && e.code) || '');
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return 'الإيميل أو الباسورد غلط.';
+  if(c.includes('invalid-email')) return 'الإيميل مكتوب غلط.';
+  if(c.includes('too-many-requests')) return 'محاولات غلط كتير — استنى شوية وجرّب تاني.';
+  if(c.includes('network-request-failed')) return 'مفيش نت — اتأكد من الاتصال.';
+  if(c.includes('api-key')) return 'إعدادات Firebase فيها مشكلة (apiKey).';
+  if(c.includes('operation-not-allowed')) return 'الدخول بالإيميل والباسورد مش مفعّل في Firebase Authentication.';
+  if(c.includes('user-disabled')) return 'الحساب ده متوقف.';
+  return (e && e.message) ? e.message : 'حصل خطأ غير معروف';
+}
+async function authLogin(ev){
+  if(ev) ev.preventDefault();
+  const email = $('authEmail').value.trim(), pw = $('authPassword').value;
+  if(!email || !pw){ $('authLoginMsg').textContent = 'اكتب الإيميل والباسورد.'; return false; }
+  if(!fb){ $('authLoginMsg').textContent = 'لسه بيتصل — استنى ثانية وجرب تاني.'; return false; }
+  $('authLoginBtn').disabled = true; $('authLoginMsg').textContent = '';
+  try{ await fb.authMod.signInWithEmailAndPassword(fb.auth, email, pw); $('authPassword').value = ''; }
+  catch(e){ $('authLoginMsg').textContent = authErrText(e); }
+  finally{ $('authLoginBtn').disabled = false; }
+  return false;
+}
+async function authResetPassword(){
+  const email = $('authEmail').value.trim();
+  if(!email){ $('authLoginMsg').textContent = 'اكتب إيميلك الأول، وبعدين دوس «نسيت الباسورد».'; return; }
+  try{ await fb.authMod.sendPasswordResetEmail(fb.auth, email); $('authLoginMsg').style.color = 'var(--pos)'; $('authLoginMsg').textContent = '✅ لو الإيميل ده عليه حساب، هيوصلك لينك تغيير الباسورد.'; }
+  catch(e){ $('authLoginMsg').style.color = ''; $('authLoginMsg').textContent = authErrText(e); }
+}
+async function authLogout(){
+  closeMenu();
+  if(!fb) return;
+  clearTimeout(saveDebounceTimer);
+  try{ await fb.authMod.signOut(fb.auth); }catch(e){ console.warn(e); }
+}
+function authCopyUid(){
+  closeMenu();
+  if(!authUser){ showToast('مش مسجّل دخول', {type:'error'}); return; }
+  copyText(authUser.uid);
+}
+function renderAccount(){
+  const el = $('acct-info'); if(!el) return;
+  el.textContent = authUser ? `👤 ${authUser.email || '—'} ${fb && fb.allowed ? '✓' : ''}` : 'مش مسجّل دخول';
+}
+function showDenied(user){
+  $('authDeniedInfo').innerHTML = `<div>الإيميل: <b>${escapeHtml(user.email || '—')}</b></div><div class="auth-uid">${escapeHtml(user.uid)}</div>`;
+  $('authDeniedMsg').textContent = '';
+  authShow('authDenied');
+}
+
+async function initFirebase(){
+  authShow('authLoading', 'بيتأكد من تسجيل الدخول...');
+  try{
+    const [{ initializeApp }, { getFirestore, doc, setDoc, onSnapshot }, authMod] =
+      await Promise.all([import(FB_APP_URL), import(FB_FS_URL), import(FB_AUTH_URL)]);
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const ref = doc(db, "perfume_calc", "main-data");
+    const auth = authMod.getAuth(app);
+    fb = { setDoc, ref, auth, authMod, allowed:false, unsub:null };
+    let slowTimer = null;
+
+    authMod.onAuthStateChanged(auth, (user)=>{
+      authUser = user || null;
+      if(fb.unsub){ fb.unsub(); fb.unsub = null; }
+      clearTimeout(slowTimer);
+      fb.allowed = false;
+      renderAccount();
+
+      if(!user){
+        // خروج: نفضّي الشاشة عشان محدش يشوف الأرقام
+        clearTimeout(saveDebounceTimer);
+        rollOns = []; sprays = []; stands = [];
+        ['rollon','spray','stand'].forEach(t => { if(editing[t] !== null) cancelEdit(t); });
+        renderAll();
+        setSyncStatus('error', 'مش مسجّل دخول');
+        authShow('authLogin');
+        return;
+      }
+
+      authShow('authLoading', 'بيتأكد من صلاحية الحساب...');
+      setSyncStatus('', 'بيتصل بقاعدة البيانات...');
+      slowTimer = setTimeout(()=>{ if(!fb.allowed) $('authLoadingMsg').textContent = 'الاتصال بطيء أو مفيش نت... لسه بيحاول.'; }, 12000);
+
+      fb.unsub = onSnapshot(ref, (snap)=>{
+        if(!fb.allowed){ fb.allowed = true; clearTimeout(slowTimer); renderAccount(); authHide(); }
+        if(!snap.exists()){
+          setSyncStatus('connected', 'متصل — لسه مفيش بيانات محفوظة');
+          return;
+        }
+        const data = snap.data();
+        isApplyingRemoteUpdate = true;
+        rollOns = data.rollOns || [];
+        sprays  = data.sprays  || [];
+        stands  = data.stands  || [];
+        ['rollon','spray','stand'].forEach(t=>{
+          if(editing[t] !== null && editing[t] >= getArr(t).length) cancelEdit(t);
+        });
+        renderAll();
+        isApplyingRemoteUpdate = false;
+        setSyncStatus('connected', 'متزامن ✓');
+      }, (error)=>{
+        console.error('Firestore listen error:', error);
+        clearTimeout(slowTimer);
+        fb.allowed = false;
+        renderAccount();
+        if(String(error && error.code).includes('permission-denied')){
+          setSyncStatus('error', 'الحساب ده مش مسموح له في قواعد Firestore');
+          showDenied(user);
+        } else {
+          setSyncStatus('error', 'فشل الاتصال بقاعدة البيانات — اتأكد من النت');
+          authShow('authOffline');
+        }
+      });
+    });
+  }catch(e){
+    console.error('Firebase load error:', e);
+    setSyncStatus('error', 'مش قادر يوصل لقاعدة البيانات — اتأكد من النت');
+    authShow('authOffline');
+  }
+}
+
+// ================= Toast =================
+let toastTimer = null;
+function showToast(msg, opts = {}){
+  const t = $('toast');
+  t.className = 'toast show' + (opts.type ? ' ' + opts.type : '');
+  t.innerHTML = `<span>${escapeHtml(msg)}</span>` + (opts.action ? `<button type="button" id="toast-action">${escapeHtml(opts.action)}</button>` : '');
+  if(opts.action){
+    $('toast-action').onclick = ()=>{ t.classList.remove('show'); opts.onAction(); };
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), opts.duration || (opts.action ? 6000 : 2600));
+}
+
+// ================= Product forms (Roll-on / Spray) =================
+const FORMS = {
+  rollon: {
+    prefix:'ro', listId:'rollon-cards', emptyId:'rollon-empty',
+    fields:{name:'ro-name', size:'ro-size', oilPrice:'ro-oilprice', fixPct:'ro-fixpct', fixPrice:'ro-fixprice', sticker:'ro-sticker', manufacturing:'ro-manufacturing', bottleCost:'ro-bottlecost'},
+    required:['name','size','oilPrice','fixPct','fixPrice','sticker'],
+    pctKey:'fixPct',
+    title:'إضافة بلية جديدة', btn:'+ إضافة البلية',
+    unitLbl:'للبلية', previewLbl:'التكلفة المتوقعة للبلية',
+    addedMsg:'اتضافت البلية ✓',
+    emptyHtml:'<span class="em-icon">🧴</span><b>لسه مفيش بلي متسجلة</b><br>املا البيانات في الفورم وهتشوف التكلفة لحظياً قبل ما تحفظ.'
+  },
+  spray: {
+    prefix:'sp', listId:'spray-cards', emptyId:'spray-empty',
+    fields:{name:'sp-name', size:'sp-size', oilPrice:'sp-oilprice', oilPct:'sp-oilpct', alcPrice:'sp-alcprice', sticker:'sp-sticker', manufacturing:'sp-manufacturing', bottleCost:'sp-bottlecost'},
+    required:['name','size','oilPrice','oilPct','alcPrice','sticker'],
+    pctKey:'oilPct',
+    title:'إضافة سبراي جديد', btn:'+ إضافة السبراي',
+    unitLbl:'للزجاجة', previewLbl:'التكلفة المتوقعة للزجاجة',
+    addedMsg:'اتضاف السبراي ✓',
+    emptyHtml:'<span class="em-icon">💨</span><b>لسه مفيش سبراي متسجل</b><br>املا البيانات في الفورم وهتشوف التكلفة لحظياً قبل ما تحفظ.'
+  }
+};
+const PREFIX = {rollon:'ro', spray:'sp', stand:'stand'};
+const TITLES = {rollon:FORMS.rollon.title, spray:FORMS.spray.title, stand:'إضافة استند جديد'};
+const BTNS   = {rollon:FORMS.rollon.btn,   spray:FORMS.spray.btn,   stand:'حفظ الاستند'};
+
+function calcRollOn(v){
+  const manufacturing = isNaN(v.manufacturing) ? 0 : v.manufacturing;
+  const bottleCost = isNaN(v.bottleCost) ? 0 : v.bottleCost;
+  const oilGrams = v.size * (100 - v.fixPct) / 100;
+  const fixGrams = v.size * v.fixPct / 100;
+  const oilCost = oilGrams * v.oilPrice;
+  const fixCost = fixGrams * v.fixPrice;
+  const total = oilCost + fixCost + v.sticker + manufacturing + bottleCost;
+  return {name:v.name, size:v.size, fixPct:v.fixPct, oilPrice:v.oilPrice, fixPrice:v.fixPrice,
+          oilGrams, fixGrams, oilCost, fixCost, sticker:v.sticker, manufacturing, bottleCost, total};
+}
+
+function calcSpray(v){
+  const manufacturing = isNaN(v.manufacturing) ? 0 : v.manufacturing;
+  const bottleCost = isNaN(v.bottleCost) ? 0 : v.bottleCost;
+  const oilGrams = v.size * v.oilPct / 100;
+  const remainingMl = v.size - oilGrams;
+  const alcGrams = remainingMl * ALCOHOL_DENSITY_FACTOR;
+  const oilCost = oilGrams * v.oilPrice;
+  const alcCost = alcGrams * v.alcPrice;
+  const total = oilCost + alcCost + v.sticker + manufacturing + bottleCost;
+  return {name:v.name, size:v.size, oilPct:v.oilPct, oilPrice:v.oilPrice, alcPrice:v.alcPrice,
+          oilGrams, alcGrams, oilCost, alcCost, sticker:v.sticker, manufacturing, bottleCost, total};
+}
+
+const SEGS = {
+  rollon: r => [
+    {label:'زيت',    sub:`${fmt(r.oilGrams)} جم`, cost:r.oilCost||0, color:'var(--c-oil)'},
+    {label:'مثبت',   sub:`${fmt(r.fixGrams)} جم`, cost:r.fixCost||0, color:'var(--c-fix)'},
+    {label:'استيكر', cost:r.sticker||0,       color:'var(--c-sticker)'},
+    {label:'تصنيع',  cost:r.manufacturing||0, color:'var(--c-mfg)'},
+    {label:'زجاجة',  cost:r.bottleCost||0,    color:'var(--c-bottle)'}
+  ],
+  spray: s => [
+    {label:'زيت',    sub:`${fmt(s.oilGrams)} جم`, cost:s.oilCost||0, color:'var(--c-oil)'},
+    {label:'كحول',   sub:`${fmt(s.alcGrams)} جم`, cost:s.alcCost||0, color:'var(--c-alc)'},
+    {label:'استيكر', cost:s.sticker||0,       color:'var(--c-sticker)'},
+    {label:'تصنيع',  cost:s.manufacturing||0, color:'var(--c-mfg)'},
+    {label:'زجاجة',  cost:s.bottleCost||0,    color:'var(--c-bottle)'}
+  ]
+};
+const CALC = {rollon:calcRollOn, spray:calcSpray};
+
+function readForm(fields){
+  const v = {};
+  for(const [k, id] of Object.entries(fields)){
+    const raw = $(id).value;
+    v[k] = k === 'name' ? raw.trim() : (raw.trim() === '' ? NaN : parseFloat(raw));
+  }
+  return v;
+}
+
+function validateProduct(type, v){
+  const cfg = FORMS[type];
+  const e = {};
+  cfg.required.forEach(k=>{
+    if(k === 'name' ? !v.name : isNaN(v[k])) e[k] = 'مطلوب';
+  });
+  if(!e.size && v.size <= 0) e.size = 'لازم يكون أكبر من صفر';
+  const pk = cfg.pctKey;
+  if(!e[pk] && (v[pk] < 0 || v[pk] > 100)) e[pk] = 'من 0 لـ 100';
+  Object.keys(v).forEach(k=>{
+    if(k !== 'name' && k !== 'size' && k !== pk && !e[k] && !isNaN(v[k]) && v[k] < 0) e[k] = 'مينفعش بالسالب';
+  });
+  return e;
+}
+
+function setFieldError(fieldEl, msg){
+  if(!fieldEl) return;
+  if(msg){ fieldEl.classList.add('invalid'); fieldEl.dataset.error = msg; }
+  else { fieldEl.classList.remove('invalid'); delete fieldEl.dataset.error; }
+}
+function showErrors(fields, errs){
+  Object.entries(fields).forEach(([k, id])=> setFieldError($(id).closest('.field'), errs[k]));
+}
+
+function breakdownHTML(segs, total){
+  const bar = segs.filter(s=>s.cost > 0)
+    .map(s=>`<i style="flex:${s.cost} 1 0; background:${s.color}"></i>`).join('');
+  const rows = segs.map(s=>`
+    <li class="${s.cost > 0 ? '' : 'zero'}">
+      <span class="dot" style="background:${s.color}"></span>
+      <span class="lbl">${s.label}${s.sub ? `<small class="num">${s.sub}</small>` : ''}</span>
+      <span class="pct num">${total > 0 ? Math.round(s.cost / total * 100) : 0}%</span>
+      <span class="val num">${fmt(s.cost)} ج</span>
+    </li>`).join('');
+  return `<div class="bar">${bar}</div><ul class="rows">${rows}</ul>`;
+}
+
+function updatePreview(type){
+  const cfg = FORMS[type];
+  const el = $(cfg.prefix + '-preview');
+  const v = readForm(cfg.fields);
+  const missing = cfg.required.filter(k => k !== 'name' && isNaN(v[k]));
+  if(missing.length){
+    el.innerHTML = `<div class="pv-empty">التكلفة هتظهر هنا وانت بتكتب · فاضل ${countWord(missing.length)}</div>`;
+    return;
+  }
+  const errs = validateProduct(type, v);
+  const issues = Object.entries(errs).filter(([k, m]) => k !== 'name' && m !== 'مطلوب');
+  if(issues.length){
+    el.innerHTML = `<div class="pv-warn">⚠ في قيمة مش منطقية — راجع الحقول المعلّمة</div>`;
+    showErrors(cfg.fields, Object.fromEntries(issues));
+    return;
+  }
+  const e = CALC[type]({...v, name:v.name || ''});
+  el.innerHTML = `<div class="pv-total"><span>${cfg.previewLbl}</span><b class="num">${fmt(e.total)} ج</b></div>` + breakdownHTML(SEGS[type](e), e.total);
+}
+
+function setFormMode(type, editName){
+  const p = PREFIX[type];
+  const on = editName != null;
+  $(p + '-form').classList.toggle('editing', on);
+  $(p + '-form-title').textContent = on ? `تعديل: ${editName}` : TITLES[type];
+  $(p + '-submit-btn').textContent = on ? '✓ حفظ التعديل' : BTNS[type];
+  $(p + '-cancel').hidden = !on;
+}
+
+function focusForm(formId, inputId){
+  const narrow = window.matchMedia('(max-width: 979px)').matches;
+  if(narrow) $(formId).scrollIntoView({behavior:'smooth', block:'start'});
+  else $(formId).scrollTop = 0;
+  setTimeout(()=> $(inputId).focus({preventScroll:true}), narrow ? 350 : 0);
+}
+
+function submitProduct(type){
+  const cfg = FORMS[type];
+  const v = readForm(cfg.fields);
+  const errs = validateProduct(type, v);
+  showErrors(cfg.fields, errs);
+  const bad = Object.keys(errs);
+  if(bad.length){
+    showToast('كمّل أو صحّح الحقول المعلّمة بالأحمر', {type:'error'});
+    $(cfg.fields[bad[0]]).focus();
+    return;
+  }
+  const entry = CALC[type](v);
+  const arr = getArr(type);
+  const wasEditing = editing[type] !== null;
+  if(wasEditing) arr[editing[type]] = entry;
+  else arr.push(entry);
+
+  editing[type] = null;
+  Object.values(cfg.fields).forEach(id => $(id).value = '');
+  showErrors(cfg.fields, {});
+  setFormMode(type, null);
+  updatePreview(type);
+  afterChange(type);
+  showToast(wasEditing ? 'اتحفظ التعديل ✓' : cfg.addedMsg);
+  $(cfg.fields.name).focus({preventScroll:true});
+}
+
+function editProduct(type, i){
+  const cfg = FORMS[type];
+  const it = getArr(type)[i];
+  if(!it) return;
+  const priceOf = (stored, cost, grams) => stored ?? (grams > 0 ? clean(cost / grams) : 0);
+  const vals = type === 'rollon'
+    ? {name:it.name, size:it.size, oilPrice:priceOf(it.oilPrice, it.oilCost, it.oilGrams), fixPct:it.fixPct,
+       fixPrice:priceOf(it.fixPrice, it.fixCost, it.fixGrams), sticker:it.sticker, manufacturing:it.manufacturing, bottleCost:it.bottleCost}
+    : {name:it.name, size:it.size, oilPrice:priceOf(it.oilPrice, it.oilCost, it.oilGrams), oilPct:it.oilPct,
+       alcPrice:priceOf(it.alcPrice, it.alcCost, it.alcGrams), sticker:it.sticker, manufacturing:it.manufacturing, bottleCost:it.bottleCost};
+  Object.entries(vals).forEach(([k, val]) => $(cfg.fields[k]).value = (val ?? ''));
+  editing[type] = i;
+  setFormMode(type, it.name);
+  showErrors(cfg.fields, {});
+  updatePreview(type);
+  renderList(type);
+  focusForm(cfg.prefix + '-form', cfg.fields.name);
+}
+
+function cancelEdit(type){
+  editing[type] = null;
+  if(type === 'stand'){
+    resetStandForm();
+    setFormMode('stand', null);
+    renderStands();
+    return;
+  }
+  const cfg = FORMS[type];
+  Object.values(cfg.fields).forEach(id => $(id).value = '');
+  showErrors(cfg.fields, {});
+  setFormMode(type, null);
+  updatePreview(type);
+  renderList(type);
+}
+
+function deleteItem(type, i){
+  const arr = getArr(type);
+  const item = arr[i];
+  if(!item) return;
+  arr.splice(i, 1);
+  if(editing[type] === i) cancelEdit(type);
+  else if(editing[type] !== null && editing[type] > i) editing[type]--;
+  afterChange(type);
+  showToast(`اتحذف «${item.name}»`, {
+    action:'تراجع',
+    onAction:()=>{
+      const a = getArr(type);
+      const at = Math.min(i, a.length);
+      a.splice(at, 0, item);
+      if(editing[type] !== null && editing[type] >= at) editing[type]++;
+      afterChange(type);
+      showToast('رجع تاني ✓');
+    }
+  });
+}
+
+function afterChange(type){
+  if(type !== 'stand'){
+    renderList(type);
+    renderPieceOptions();
+  }
+  renderStands();
+  updateCounts();
+  saveAllData();
+}
+
+function renderList(type){
+  const cfg = FORMS[type];
+  const arr = getArr(type);
+  const wrap = $(cfg.listId), empty = $(cfg.emptyId);
+  const q = $(cfg.prefix + '-search').value.trim().toLowerCase();
+  $(cfg.prefix + '-search-wrap').hidden = arr.length < 4 && !q;
+
+  if(!arr.length){
+    wrap.innerHTML = '';
+    empty.innerHTML = cfg.emptyHtml;
+    empty.hidden = false;
+    return;
+  }
+  const items = arr.map((it, i)=>({it, i})).filter(({it}) => !q || (it.name || '').toLowerCase().includes(q));
+  if(!items.length){
+    wrap.innerHTML = '';
+    empty.innerHTML = `<span class="em-icon">🔍</span>مفيش نتايج لـ «${escapeHtml(q)}»`;
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  wrap.innerHTML = items.map(({it, i}) => productCard(type, it, i)).join('');
+}
+
+function productCard(type, it, i){
+  const cfg = FORMS[type];
+  const meta = type === 'rollon' ? `${it.size} مل · مثبت ${it.fixPct}%` : `${it.size} مل · زيت ${it.oilPct}%`;
+  return `
+    <article class="card item-card ${editing[type] === i ? 'is-editing' : ''}">
+      <div class="item-head">
+        <div>
+          <h3>${escapeHtml(it.name)}</h3>
+          <div class="meta num">${meta}</div>
+        </div>
+        <div class="item-total num"><b>${fmt(it.total)}</b><small>ج ${cfg.unitLbl}</small></div>
+      </div>
+      ${breakdownHTML(SEGS[type](it), it.total)}
+      <div class="item-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="editItem('${type}', ${i})">✎ تعديل</button>
+        <button type="button" class="btn btn-ghost btn-sm danger" onclick="deleteItem('${type}', ${i})">حذف</button>
+      </div>
+    </article>`;
+}
+
+// ================= Stands =================
+function allProducts(){
+  return [
+    ...rollOns.map((r, i)=>({key:'ro-' + i, label:`🧴 ${r.name} (بالي ${r.size}مل)`, type:'rollon', size:r.size, name:r.name, unitCost:r.total})),
+    ...sprays.map((s, i)=>({key:'sp-' + i, label:`💨 ${s.name} (سبراي ${s.size}مل)`, type:'spray', size:s.size, name:s.name, unitCost:s.total}))
+  ];
+}
+const findProduct = (products, p) => products.find(pr => pr.name === p.name && pr.size === p.size && pr.type === p.type);
+
+function addPieceRow(){
+  pieceRowId++;
+  newStandPieces.push({id:pieceRowId, productKey:'', qty:1});
+  renderPieceOptions();
+}
+function removePieceRow(id){
+  newStandPieces = newStandPieces.filter(p => p.id !== id);
+  renderPieceOptions();
+  refreshAllTierPreviews();
+}
+function updatePieceRow(id, field, value){
+  const row = newStandPieces.find(p => p.id === id);
+  if(row) row[field] = field === 'qty' ? (parseInt(value) || 1) : value;
+  onPiecesChanged();
+}
+function stepPiece(id, d){
+  const row = newStandPieces.find(p => p.id === id);
+  if(!row) return;
+  row.qty = Math.max(1, (parseInt(row.qty) || 1) + d);
+  const inp = document.querySelector(`.piece-row[data-id="${id}"] .qty input`);
+  if(inp) inp.value = row.qty;
+  onPiecesChanged();
+}
+function onPiecesChanged(){
+  updatePieceCosts();
+  updateStandSummary();
+  refreshAllTierPreviews();
+}
+
+function renderPieceOptions(){
+  const wrap = $('new-stand-pieces');
+  const products = allProducts();
+  if(products.length === 0){
+    wrap.innerHTML = '<div class="inline-empty">ضيف بلية أو سبراي الأول من التبويبات التانية عشان تقدر تختارهم هنا.</div>';
+    $('btn-add-piece').hidden = true;
+    updateStandSummary();
+    return;
+  }
+  $('btn-add-piece').hidden = false;
+  if(newStandPieces.length === 0){
+    pieceRowId++;
+    newStandPieces.push({id:pieceRowId, productKey:'', qty:1});
+  }
+  wrap.innerHTML = newStandPieces.map(row=>{
+    const options = products.map(p => `<option value="${p.key}" ${row.productKey === p.key ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('');
+    return `
+      <div class="piece-row" data-id="${row.id}">
+        <select onchange="updatePieceRow(${row.id}, 'productKey', this.value)">
+          <option value="">اختار منتج...</option>
+          ${options}
+        </select>
+        <div class="qty">
+          <button type="button" onclick="stepPiece(${row.id}, 1)" aria-label="زيادة">+</button>
+          <input type="number" min="1" inputmode="numeric" value="${row.qty}" oninput="updatePieceRow(${row.id}, 'qty', this.value)" aria-label="العدد">
+          <button type="button" onclick="stepPiece(${row.id}, -1)" aria-label="نقص">−</button>
+        </div>
+        <button type="button" class="icon-btn" onclick="removePieceRow(${row.id})" aria-label="حذف القطعة">✕</button>
+        <div class="piece-cost num" id="piece-cost-${row.id}"></div>
+      </div>`;
+  }).join('');
+  updatePieceCosts();
+  updateStandSummary();
+}
+
+function updatePieceCosts(){
+  const products = allProducts();
+  newStandPieces.forEach(row=>{
+    const el = $('piece-cost-' + row.id);
+    if(!el) return;
+    const prod = products.find(p => p.key === row.productKey);
+    const qty = parseInt(row.qty) || 1;
+    el.innerHTML = prod
+      ? `${fmt(prod.unitCost)} ج للقطعة × ${qty} قطعة = <b>${fmt(prod.unitCost * qty)} ج</b>`
+      : 'اختار المنتج عشان تظهر تكلفته';
+  });
+}
+
+function currentStandParts(){
+  const emptyStandCost = parseFloat($('stand-empty-cost').value) || 0;
+  const products = allProducts();
+  let piecesCost = 0, count = 0;
+  newStandPieces.forEach(p=>{
+    const prod = products.find(pr => pr.key === p.productKey);
+    if(!prod) return;
+    const qty = parseInt(p.qty) || 0;
+    piecesCost += prod.unitCost * qty;
+    count += qty;
+  });
+  return {emptyStandCost, piecesCost, count, total: emptyStandCost + piecesCost};
+}
+function computeCurrentStandTotalCost(){ return currentStandParts().total; }
+
+function updateStandSummary(){
+  const s = currentStandParts();
+  $('stand-summary').innerHTML = `
+    <div><span>الخشب الفارغ</span><b>${fmt(s.emptyStandCost)} ج</b></div>
+    <div><span>القطع (${s.count} قطعة)</span><b>${fmt(s.piecesCost)} ج</b></div>
+    <div class="sum-total"><span>تكلفة الاستند الواحد</span><b>${fmt(s.total)} ج</b></div>`;
+}
+
+function addTierRow(){
+  tierRowId++;
+  newStandTiers.push({id:tierRowId, qty:'', price:'', totalShipping:'', traderShipping:'', maxRetail:'', minRetail:''});
+  renderTierRows();
+}
+function removeTierRow(id){
+  newStandTiers = newStandTiers.filter(t => t.id !== id);
+  renderTierRows();
+}
+function updateTierRow(id, field, value){
+  const row = newStandTiers.find(t => t.id === id);
+  if(row) row[field] = value;
+  updateTierPreview(id);
+}
+
+function tierCalc(t, totalCost){
+  const qty = parseInt(t.qty) || 0;
+  const price = parseFloat(t.price) || 0;
+  const totalShipping = parseFloat(t.totalShipping) || 0;
+  const traderShipping = parseFloat(t.traderShipping) || 0;
+  const myShippingShare = totalShipping - traderShipping;
+  const minRetail = parseFloat(t.minRetail) || null;
+  const maxRetail = parseFloat(t.maxRetail) || null;
+  const costForQty = totalCost * qty;
+  const netProfit = price - costForQty - myShippingShare;
+  return {qty, price, totalShipping, traderShipping, myShippingShare, costForQty, netProfit, minRetail, maxRetail};
+}
+
+function stat(label, val, sub = '', cls = ''){
+  return `<div class="stat"><span>${label}</span><b class="num ${cls}">${val}</b>${sub ? `<small class="num">${sub}</small>` : ''}</div>`;
+}
+
+function tierField(row, key, label, unit, step = '0.01', hint = ''){
+  return `
+    <label class="field">
+      <span class="field-label">${label}${hint ? ` <em>${hint}</em>` : ''}</span>
+      <span class="input-wrap"><input type="number" inputmode="decimal" step="${step}" min="0" value="${row[key] ?? ''}" oninput="updateTierRow(${row.id}, '${key}', this.value)"><span class="suffix">${unit}</span></span>
+    </label>`;
+}
+
+function renderTierRows(){
+  const wrap = $('new-stand-tiers');
+  if(!newStandTiers.length){
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.innerHTML = newStandTiers.map((row, idx)=>`
+    <div class="tier-edit">
+      <div class="tier-edit-head"><span>مستوى ${idx + 1}</span><button type="button" class="icon-btn" onclick="removeTierRow(${row.id})" aria-label="حذف المستوى">✕</button></div>
+      <div class="grid-2">
+        ${tierField(row, 'qty', 'عدد الاستندات', 'استند', '1')}
+        ${tierField(row, 'price', 'سعرك للتاجر', 'ج', '0.01', '(للكمية كلها)')}
+        ${tierField(row, 'totalShipping', 'إجمالي تكلفة الشحن', 'ج')}
+        ${tierField(row, 'traderShipping', 'التاجر بيدفع من الشحن', 'ج')}
+        ${tierField(row, 'minRetail', 'التاجر هيبيع من', 'ج', '0.01', '(اختياري)')}
+        ${tierField(row, 'maxRetail', 'لحد', 'ج', '0.01', '(اختياري)')}
+      </div>
+      <div class="tier-preview" id="tier-preview-${row.id}"></div>
+    </div>`).join('');
+  refreshAllTierPreviews();
+}
+
+function updateTierPreview(id){
+  const row = newStandTiers.find(t => t.id === id);
+  const el = $('tier-preview-' + id);
+  if(!row || !el) return;
+  const c = tierCalc(row, computeCurrentStandTotalCost());
+  if(c.qty > 0 && c.price > 0){
+    const pct = c.netProfit / c.price * 100;
+    const cls = c.netProfit >= 0 ? 'pos' : 'neg';
+    el.className = 'tier-preview';
+    el.innerHTML =
+      stat('سعر الاستند الواحد', fmt(c.price / c.qty)) +
+      stat('تكلفة الكمية', fmt(c.costForQty)) +
+      stat('شحنك', fmt(c.myShippingShare)) +
+      stat('صافي الربح', fmt(c.netProfit), '', cls) +
+      stat('نسبة الربح', pct.toFixed(1) + '%', '', cls) +
+      stat('ربح الاستند الواحد', fmt(c.netProfit / c.qty), '', cls);
+  } else {
+    el.className = 'tier-preview empty-pv';
+    el.textContent = 'اكتب عدد الاستندات وسعرك عشان يتحسب الربح';
+  }
+}
+function refreshAllTierPreviews(){ newStandTiers.forEach(row => updateTierPreview(row.id)); }
+
+function resetStandForm(){
+  $('stand-name').value = '';
+  $('stand-empty-cost').value = '';
+  setFieldError($('stand-name').closest('.field'), null);
+  newStandPieces = [];
+  newStandTiers = [];
+  pieceRowId = 0;
+  tierRowId = 0;
+  renderPieceOptions();
+  renderTierRows();
+}
+
+function addStand(){
+  const name = $('stand-name').value.trim();
+  const emptyStandCost = parseFloat($('stand-empty-cost').value) || 0;
+  const products = allProducts();
+
+  if(!name){
+    setFieldError($('stand-name').closest('.field'), 'مطلوب');
+    showToast('اكتب اسم الاستند', {type:'error'});
+    $('stand-name').focus();
+    return;
+  }
+  const validPieces = newStandPieces.filter(p => p.productKey && products.find(pr => pr.key === p.productKey));
+  if(validPieces.length === 0){
+    const el = $('new-stand-pieces');
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    showToast('اختار قطعة واحدة على الأقل للاستند', {type:'error'});
+    return;
+  }
+
+  const piecesDetail = validPieces.map(p=>{
+    const prod = products.find(pr => pr.key === p.productKey);
+    const qty = parseInt(p.qty) || 1;
+    return {name:prod.name, size:prod.size, type:prod.type, qty, unitCost:prod.unitCost, lineTotal:prod.unitCost * qty};
+  });
+  const totalPieces = piecesDetail.reduce((s, p) => s + p.qty, 0);
+  const piecesCost = piecesDetail.reduce((s, p) => s + p.lineTotal, 0);
+  const totalCost = piecesCost + emptyStandCost;
+
+  const filled = t => [t.qty, t.price, t.totalShipping, t.traderShipping, t.minRetail, t.maxRetail].some(x => String(x ?? '').trim() !== '');
+  const dropped = newStandTiers.filter(t => filled(t) && !(t.qty && t.price)).length;
+  const priceTiers = newStandTiers.filter(t => t.qty && t.price).map(t => tierCalc(t, totalCost));
+
+  const entry = {name, pieces:piecesDetail, totalPieces, emptyStandCost, piecesCost, totalCost, priceTiers};
+  const wasEditing = editing.stand !== null;
+  if(wasEditing) stands[editing.stand] = entry;
+  else stands.push(entry);
+
+  editing.stand = null;
+  setFormMode('stand', null);
+  resetStandForm();
+  renderStands();
+  updateCounts();
+  saveAllData();
+  let msg = wasEditing ? 'اتحفظ التعديل ✓' : 'اتضاف الاستند ✓';
+  if(dropped) msg += ` · اتشال ${dropped === 1 ? 'مستوى سعر ناقص' : dropped + ' مستويات ناقصة'} عدد أو سعر`;
+  showToast(msg);
+}
+
+function editStand(i){
+  const s = stands[i];
+  if(!s) return;
+  $('stand-name').value = s.name;
+  $('stand-empty-cost').value = s.emptyStandCost || '';
+  setFieldError($('stand-name').closest('.field'), null);
+
+  const products = allProducts();
+  let unmatched = 0;
+  pieceRowId = 0; tierRowId = 0;
+  newStandPieces = (s.pieces || []).map(p=>{
+    const match = findProduct(products, p);
+    if(!match) unmatched++;
+    pieceRowId++;
+    return {id:pieceRowId, productKey: match ? match.key : '', qty:p.qty};
+  });
+  newStandTiers = (s.priceTiers || []).map(t=>{
+    tierRowId++;
+    return {id:tierRowId, qty:t.qty, price:t.price, totalShipping:t.totalShipping ?? t.shipping ?? '',
+            traderShipping:t.traderShipping || '', minRetail:t.minRetail || '', maxRetail:t.maxRetail || ''};
+  });
+
+  editing.stand = i;
+  setFormMode('stand', s.name);
+  renderPieceOptions();
+  renderTierRows();
+  renderStands();
+  focusForm('stand-form', 'stand-name');
+  if(unmatched) showToast(`في ${unmatched === 1 ? 'قطعة' : unmatched + ' قطع'} مش لاقيها في البالي/السبراي — اختارها تاني`, {type:'error', duration:4500});
+}
+
+function standStaleInfo(s){
+  const products = allProducts();
+  let changed = false, missing = 0, newPieces = 0;
+  (s.pieces || []).forEach(p=>{
+    const m = findProduct(products, p);
+    if(!m){ missing++; newPieces += p.lineTotal || 0; return; }
+    newPieces += m.unitCost * p.qty;
+    if(Math.abs(m.unitCost - (p.unitCost || 0)) > 0.005) changed = true;
+  });
+  return {changed, missing, newTotal: newPieces + (s.emptyStandCost || 0)};
+}
+
+function refreshStandCosts(i){
+  const s = stands[i];
+  if(!s) return;
+  const products = allProducts();
+  const pieces = (s.pieces || []).map(p=>{
+    const m = findProduct(products, p);
+    const unitCost = m ? m.unitCost : (p.unitCost || 0);
+    return {...p, unitCost, lineTotal: unitCost * p.qty};
+  });
+  const piecesCost = pieces.reduce((a, p) => a + p.lineTotal, 0);
+  const totalCost = piecesCost + (s.emptyStandCost || 0);
+  const priceTiers = (s.priceTiers || []).map(t => tierCalc({...t, totalShipping: t.totalShipping ?? t.shipping ?? 0}, totalCost));
+  stands[i] = {...s, pieces, piecesCost, totalCost, priceTiers};
+  renderStands();
+  saveAllData();
+  showToast('اتحدثت تكلفة الاستند والأرباح ✓');
+}
+
+function tierView(t){
+  const totalShipping = t.totalShipping ?? t.shipping ?? 0;
+  const traderShipping = t.traderShipping ?? 0;
+  const my = t.myShippingShare ?? (totalShipping - traderShipping);
+  const net = t.netProfit ?? 0;
+  const qty = t.qty || 0;
+  const price = t.price || 0;
+  const pct = price > 0 ? net / price * 100 : 0;
+  const cls = net >= 0 ? 'pos' : 'neg';
+  const retail = (t.minRetail || t.maxRetail)
+    ? `التاجر هيبيع من <b class="num">${t.minRetail ? fmt(t.minRetail) : '—'}</b> لحد <b class="num">${t.maxRetail ? fmt(t.maxRetail) : '—'}</b> ج`
+    : '';
+  return `
+    <div class="tier-view">
+      <div class="tv-head">
+        <span class="tv-qty num">${qty} استند</span>
+        <span class="tv-profit ${cls} num">${net >= 0 ? '+' : ''}${fmt(net)} ج <small>(${pct.toFixed(1)}%)</small></span>
+      </div>
+      <div class="tv-grid">
+        ${stat('سعرك للتاجر', fmt(price), qty ? `${fmt(price / qty)} للاستند` : '')}
+        ${stat('التكلفة', fmt(t.costForQty))}
+        ${stat('شحنك', fmt(my), `من ${fmt(totalShipping)} · التاجر ${fmt(traderShipping)}`)}
+        ${stat('ربح الاستند', fmt(qty ? net / qty : 0), '', cls)}
+      </div>
+      ${retail ? `<div class="tv-retail">${retail}</div>` : ''}
+    </div>`;
+}
+
+function standCard(s, i){
+  const st = standStaleInfo(s);
+  const lines =
+    `<li><span>الاستند الفارغ (الخشب)</span><span class="num">${fmt(s.emptyStandCost)} ج</span></li>` +
+    (s.pieces || []).map(p => `
+      <li>
+        <span>${escapeHtml(p.name)} <span class="q num">· ${p.type === 'rollon' ? 'بالي' : 'سبراي'} ${p.size}مل × ${p.qty}</span></span>
+        <span class="num">${fmt(p.lineTotal)} ج</span>
+      </li>`).join('');
+
+  let notice = '';
+  if(st.changed || st.missing){
+    const parts = [];
+    if(st.changed) parts.push(`أسعار بعض القطع اتغيرت من وقت الحفظ — التكلفة بالأسعار الحالية: <b class="num">${fmt(st.newTotal)} ج</b>`);
+    if(st.missing) parts.push(`${st.missing === 1 ? 'قطعة واحدة' : st.missing + ' قطع'} مش لاقيها في البالي/السبراي (اتمسحت أو اتغير اسمها)`);
+    notice = `<div class="notice"><span>⚠ ${parts.join(' · ')}</span>${st.changed ? `<button type="button" class="btn btn-secondary btn-sm" onclick="refreshStandCosts(${i})">تحديث التكلفة</button>` : ''}</div>`;
+  }
+
+  const tiers = (s.priceTiers || []).length
+    ? `<div class="tiers"><div class="tiers-title">مستويات البيع</div>${s.priceTiers.map(tierView).join('')}</div>`
+    : '';
+
+  return `
+    <article class="card item-card ${editing.stand === i ? 'is-editing' : ''}">
+      <div class="item-head">
+        <div>
+          <h3>${escapeHtml(s.name)}</h3>
+          <div class="meta num">${s.totalPieces || 0} قطعة</div>
+        </div>
+        <div class="item-total num"><b>${fmt(s.totalCost)}</b><small>ج للاستند</small></div>
+      </div>
+      ${notice}
+      <ul class="lines">${lines}</ul>
+      ${tiers}
+      <div class="item-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="editItem('stand', ${i})">✎ تعديل</button>
+        <button type="button" class="btn btn-ghost btn-sm danger" onclick="deleteItem('stand', ${i})">حذف</button>
+      </div>
+    </article>`;
+}
+
+function renderStands(){
+  const wrap = $('stands-cards'), empty = $('stands-empty');
+  $('stands-export').hidden = !stands.length;
+  if(!stands.length){
+    wrap.innerHTML = '';
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  wrap.innerHTML = stands.map((s, i) => standCard(s, i)).join('');
+}
+
+function updateCounts(){
+  $('tab-count-rollon').textContent = rollOns.length;
+  $('tab-count-spray').textContent = sprays.length;
+  $('tab-count-stand').textContent = stands.length;
+  $('rollon-count').textContent = rollOns.length;
+  $('spray-count').textContent = sprays.length;
+  $('stand-count').textContent = stands.length;
+}
+
+function renderAll(){
+  renderList('rollon');
+  renderList('spray');
+  renderPieceOptions();
+  refreshAllTierPreviews();
+  renderStands();
+  updateCounts();
+}
+
+// ================= Export =================
+function buildExportText(){
+  const lines = [];
+  const today = new Date().toLocaleDateString('ar-EG');
+  lines.push('===================================');
+  lines.push('بيانات تكلفة العطور — طيب المسلم');
+  lines.push('تاريخ التصدير: ' + today);
+  lines.push('===================================');
+  lines.push('');
+
+  lines.push('--- 1) البالي (Roll-on) ---');
+  if(rollOns.length === 0){
+    lines.push('(لا توجد بيانات)');
+  } else {
+    rollOns.forEach((r, i)=>{
+      lines.push(`${i + 1}. نوع الزجاجة: ${r.name}`);
+      lines.push(`   حجم البلية: ${r.size} مل | نسبة المثبت: ${r.fixPct}%`);
+      lines.push(`   زيت: ${fmt(r.oilGrams)} جم = ${fmt(r.oilCost)} ج`);
+      lines.push(`   مثبت: ${fmt(r.fixGrams)} جم = ${fmt(r.fixCost)} ج`);
+      lines.push(`   استيكر: ${fmt(r.sticker)} ج`);
+      lines.push(`   تكلفة تصنيع: ${fmt(r.manufacturing)} ج`);
+      lines.push(`   تكلفة زجاجة البلية: ${fmt(r.bottleCost)} ج`);
+      lines.push(`   الإجمالي لكل بلية: ${fmt(r.total)} ج`);
+      lines.push('');
+    });
+  }
+
+  lines.push('--- 2) السبراي ---');
+  if(sprays.length === 0){
+    lines.push('(لا توجد بيانات)');
+  } else {
+    sprays.forEach((s, i)=>{
+      lines.push(`${i + 1}. نوع الزجاجة: ${s.name}`);
+      lines.push(`   حجم الزجاجة: ${s.size} مل | نسبة الزيت: ${s.oilPct}%`);
+      lines.push(`   زيت: ${fmt(s.oilGrams)} جم = ${fmt(s.oilCost)} ج`);
+      lines.push(`   كحول (بعد معامل الكثافة 0.8): ${fmt(s.alcGrams)} جم = ${fmt(s.alcCost)} ج`);
+      lines.push(`   استيكر: ${fmt(s.sticker)} ج`);
+      lines.push(`   تكلفة تصنيع: ${fmt(s.manufacturing)} ج`);
+      lines.push(`   سعر زجاجة السبراي: ${fmt(s.bottleCost)} ج`);
+      lines.push(`   الإجمالي لكل زجاجة: ${fmt(s.total)} ج`);
+      lines.push('');
+    });
+  }
+
+  lines.push('--- 3) الاستندات ---');
+  lines.push(...buildStandsLines());
+  lines.push('===================================');
+  lines.push('ملحوظة: معامل كثافة الكحول المستخدم = 0.8');
+  lines.push('===================================');
+  return lines.join('\n');
+}
+
+function buildStandsLines(){
+  const lines = [];
+  if(stands.length === 0){
+    lines.push('(لا توجد بيانات)');
+    return lines;
+  }
+  stands.forEach((st, i)=>{
+    lines.push(`${i + 1}. ${st.name}`);
+    lines.push(`   تكلفة الاستند الفارغ (الخشب): ${fmt(st.emptyStandCost)} ج`);
+    (st.pieces || []).forEach(p=>{
+      lines.push(`   - ${p.name} (${p.type === 'rollon' ? 'بالي' : 'سبراي'} ${p.size}مل) × ${p.qty} = ${fmt(p.lineTotal)} ج (سعر القطعة ${fmt(p.unitCost)} ج)`);
+    });
+    lines.push(`   عدد القطع الكلي: ${st.totalPieces || 0}`);
+    lines.push(`   تكلفة الاستند الواحد الكلي (خشب + قطع): ${fmt(st.totalCost)} ج`);
+    if(st.priceTiers && st.priceTiers.length > 0){
+      lines.push('   مستويات البيع:');
+      st.priceTiers.forEach(t=>{
+        const totalShipping = t.totalShipping ?? t.shipping ?? 0;
+        const traderShipping = t.traderShipping ?? 0;
+        const myShippingShare = t.myShippingShare ?? (totalShipping - traderShipping);
+        const retailRange = (t.minRetail || t.maxRetail)
+          ? `${t.minRetail ? fmt(t.minRetail) : '—'} إلى ${t.maxRetail ? fmt(t.maxRetail) : '—'} ج`
+          : 'غير محدد';
+        lines.push(`     • ${t.qty} استند بسعر ${fmt(t.price)} ج | إجمالي الشحن ${fmt(totalShipping)} ج | شحن التاجر ${fmt(traderShipping)} ج | شحنك ${fmt(myShippingShare)} ج | التكلفة ${fmt(t.costForQty)} ج | صافي الربح ${fmt(t.netProfit)} ج | نطاق بيع التاجر: ${retailRange}`);
+      });
+    }
+    lines.push('');
+  });
+  return lines;
+}
+
+function buildStandsExportText(){
+  const today = new Date().toLocaleDateString('ar-EG');
+  return [
+    '===================================',
+    'بيانات الاستندات — طيب المسلم',
+    'تاريخ التصدير: ' + today,
+    '===================================',
+    '',
+    ...buildStandsLines(),
+    '==================================='
+  ].join('\n');
+}
+
+function copyText(text){
+  const done = ()=> showToast('✓ اتنسخ — الصقه في أي شات');
+  const fallback = ()=>{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    done();
+  };
+  if(navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
+}
+function downloadText(text, base){
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${base}-${new Date().toISOString().slice(0, 10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('✓ اتنزل الملف');
+}
+function closeMenu(){ $('export-menu').removeAttribute('open'); }
+function copyExport(){ closeMenu(); copyText(buildExportText()); }
+function downloadExport(){ closeMenu(); downloadText(buildExportText(), 'بيانات-تكلفة-العطور'); }
+function copyStandsExport(){ copyText(buildStandsExportText()); }
+function downloadStandsExport(){ downloadText(buildStandsExportText(), 'بيانات-الاستندات'); }
+
+// ================= Wiring =================
+function activateTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  try{ localStorage.setItem('perfume-calc-tab', name); }catch(e){}
+}
+document.querySelectorAll('.tab-btn').forEach(b=>{
+  b.addEventListener('click', ()=>{ activateTab(b.dataset.tab); window.scrollTo({top:0, behavior:'smooth'}); });
+});
+try{
+  const saved = localStorage.getItem('perfume-calc-tab');
+  if(saved && $('panel-' + saved)) activateTab(saved);
+}catch(e){}
+
+['rollon', 'spray'].forEach(type=>{
+  const cfg = FORMS[type];
+  const form = $(cfg.prefix + '-form');
+  form.addEventListener('input', e=>{
+    setFieldError(e.target.closest('.field'), null);
+    updatePreview(type);
+  });
+  form.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); submitProduct(type); }
+    if(e.key === 'Escape' && editing[type] !== null) cancelEdit(type);
+  });
+  $(cfg.prefix + '-search').addEventListener('input', ()=> renderList(type));
+});
+$('stand-form').addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && editing.stand !== null) cancelEdit('stand');
+});
+$('stand-name').addEventListener('input', ()=> setFieldError($('stand-name').closest('.field'), null));
+$('stand-empty-cost').addEventListener('input', ()=>{ updateStandSummary(); refreshAllTierPreviews(); });
+
+// عجلة الماوس متغيرش الأرقام بالغلط
+document.addEventListener('wheel', e=>{
+  const a = document.activeElement;
+  if(a && a.type === 'number' && e.target === a) a.blur();
+}, {passive:true});
+
+// قفل قائمة التصدير لما تدوس برة
+document.addEventListener('click', e=>{
+  const m = $('export-menu');
+  if(m.open && !m.contains(e.target)) closeMenu();
+});
+
+// ارتفاع الهيدر عشان الفورم الثابت
+function setHeaderH(){ document.documentElement.style.setProperty('--header-h', $('app-header').offsetHeight + 'px'); }
+window.addEventListener('resize', setHeaderH);
+setHeaderH();
+
+// دوال الـ onclick في الـ HTML (لأن الكود جوه module)
+Object.assign(window, {
+  addRollOn: ()=> submitProduct('rollon'),
+  addSpray:  ()=> submitProduct('spray'),
+  editItem:  (t, i)=> t === 'stand' ? editStand(i) : editProduct(t, i),
+  cancelEdit, deleteItem,
+  addPieceRow, removePieceRow, updatePieceRow, stepPiece,
+  addTierRow, removeTierRow, updateTierRow, refreshAllTierPreviews,
+  addStand, refreshStandCosts,
+  copyExport, downloadExport, copyStandsExport, downloadStandsExport,
+  authLogin, authResetPassword, authLogout, authCopyUid
+});
+
+// init
+updatePreview('rollon');
+updatePreview('spray');
+renderTierRows();
+renderAll();
+initFirebase();
+</script>
+
+</body>
+</html>

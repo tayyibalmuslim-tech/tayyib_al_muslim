@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>طيب المسلم — لوحة التطبيقات</title>
+<style>
+  :root{
+    --bg:#f5f2ed; --card:#fff; --text:#1e1610; --muted:#7a6a58;
+    --accent:#8a5a2b; --accent-soft:#fdf6ec; --border:#eadfcf;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+    font-family:system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  main{width:100%; max-width:560px;}
+  header{text-align:center; margin-bottom:26px;}
+  .mark{width:58px; height:58px; border-radius:16px; background:var(--accent); color:#fff;
+    display:grid; place-items:center; font-size:28px; margin:0 auto 12px;}
+  h1{margin:0; font-size:23px;}
+  header p{margin:6px 0 0; color:var(--muted); font-size:14px;}
+  .apps{display:grid; gap:14px;}
+  a.app{
+    display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit;
+    background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px;
+    transition:border-color .15s, box-shadow .15s, transform .15s;
+  }
+  a.app:hover, a.app:focus-visible{border-color:var(--accent); box-shadow:0 6px 22px rgba(138,90,43,.12); transform:translateY(-1px); outline:none;}
+  .icon{width:50px; height:50px; flex-shrink:0; border-radius:13px; background:var(--accent-soft);
+    display:grid; place-items:center; font-size:25px;}
+  .app b{display:block; font-size:16.5px; margin-bottom:2px;}
+  .app span{color:var(--muted); font-size:13.5px; line-height:1.6;}
+  .arrow{margin-inline-start:auto; color:var(--accent); font-size:20px;}
+  footer{margin-top:22px; text-align:center; color:var(--muted); font-size:12.5px; line-height:1.8;}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">🌿</div>
+    <h1>طيب المسلم</h1>
+    <p>أدوات إدارة المشروع</p>
+  </header>
+
+  <nav class="apps">
+    <a class="app" href="inventory.html">
+      <div class="icon" aria-hidden="true">📦</div>
+      <div><b>المخزون والمبيعات</b><span>المخزون، المبيعات، العملاء، الديون، المساهمين والخزنة</span></div>
+      <div class="arrow" aria-hidden="true">←</div>
+    </a>
+    <a class="app" href="calculator.html">
+      <div class="icon" aria-hidden="true">💧</div>
+      <div><b>حاسبة تكلفة العطور</b><span>تكلفة البالي والسبراي والاستندات وأرباح التجار</span></div>
+      <div class="arrow" aria-hidden="true">←</div>
+    </a>
+  </nav>
+
+  <footer>🔐 كل التطبيقات محتاجة تسجيل دخول — والبيانات مش موجودة في الكود، بتيجي من السحابة لصاحب الحساب بس.</footer>
+</main>
+</body>
+</html>
