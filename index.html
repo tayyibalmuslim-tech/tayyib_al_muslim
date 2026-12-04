@@ -1641,6 +1641,11 @@
       <div id="splitInfoBox"></div>
     </div>
 
+    <div class="card" style="border:2px solid #1d8348;">
+      <h2>🤲 حساب لله</h2>
+      <div id="charityBox"></div>
+    </div>
+
     <div class="card">
       <h2>القسم الأول — يقتسمون نصيب القسم الأول حسب نسبة المساهمة</h2>
       <table id="sectionATable"></table>
@@ -6302,8 +6307,35 @@ function renderShareholders(){
   const totalA = sh.sectionA.reduce((s,p) => s + (p._linkedTo==='owner' ? 0 : Math.max(Number(p.contribution)||0, 0)), 0);
   const displayTotalA = sh.sectionA.reduce((s,p) => s + Math.max(Number(p.contribution)||0, 0), 0);
   const _split = computeSectionSplit();
+  // 🤲 حساب لله — صدقات الشهر الحالي
+  const _ch = charityCfg();
+  const _chP = charityPartner();
+  const _chToday = charityActiveFor(new Date().toISOString().slice(0,10));
+  const _month = new Date().toISOString().slice(0,7);
+  const _monthLbl = new Date().toLocaleDateString('ar-EG', { month:'long' });
+  const _gaveMonth = {};
+  let _chFixedMonth = 0, _chBMonth = 0;
+  (sh.distributions || []).forEach(d => {
+    if(!d.charity || String(d.date||'').slice(0,7) !== _month) return;
+    Object.entries(d.charity.gave || {}).forEach(([k, v]) => { _gaveMonth[k] = (_gaveMonth[k]||0) + (Number(v)||0); });
+    _chFixedMonth += Number(d.charity.fixedAmount)||0;
+    _chBMonth += Number(d.charity.bAmount)||0;
+  });
+  const _chRecvMonth = _chFixedMonth + _chBMonth;
+  const _chTh = `<th title="اللي اتنازل عنه من ربحه لحساب لله من أول الشهر لآخره">🤲 الصدقات (${_monthLbl})</th>`;
+  const _gaveCellA = p => {
+    if(p._linkedTo === 'owner') return '<span class="muted">—</span>';
+    if(_chP && _chP.id === p.id){
+      return `<b style="color:#1d8348;" title="اللي دخل حساب لله الشهر ده: 10% ثابتة + نص القسم الثاني">📥 ${sfmt(_chRecvMonth)}</b>` +
+        ((_gaveMonth[p.id]||0) ? `<div class="muted" style="font-size:10px;">منها ${sfmt(_gaveMonth[p.id])} من نصيبه كمساهم</div>` : '');
+    }
+    const g = _gaveMonth[p.id] || 0;
+    return g ? `<b style="color:#1d8348;">${sfmt(g)}</b>` : '<span class="muted">0</span>';
+  };
+  let _totalGaveA = 0;
+  sh.sectionA.forEach(p => { if(p._linkedTo !== 'owner') _totalGaveA += _gaveMonth[p.id] || 0; });
   let totalSalesA=0, totalExpA=0;
-  let h = '<tr><th>الاسم</th><th>المساهمة</th><th>النسبة%</th><th>أرباح مبيعات</th><th>المصروفات</th><th>الصافي</th><th>المسحوب (إجمالي)</th><th>الرصيد (أرباح)</th><th></th></tr>';
+  let h = '<tr><th>الاسم</th><th>المساهمة</th><th>النسبة%</th><th>أرباح مبيعات</th><th>المصروفات</th><th>الصافي</th>' + _chTh + '<th>المسحوب (إجمالي)</th><th>الرصيد (أرباح)</th><th></th></tr>';
 
   sh.sectionA.forEach(p => {
     const isOwner = p._linkedTo === 'owner';
@@ -6324,6 +6356,7 @@ function renderShareholders(){
         <td style="color:var(--good);">${sfmt(saleP)}</td>
         <td style="color:var(--bad);">${sfmt(expP)}</td>
         <td style="color:${net>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(net)}</td>
+        <td>${_gaveCellA(p)}</td>
         <td><input type="number" id="editA_withdrawn_${p.id}" value="${p.withdrawn||0}" style="width:80px;"></td>
         <td style="color:${balance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(balance)}</td>
         <td>
@@ -6334,12 +6367,13 @@ function renderShareholders(){
     } else {
       const linkedBadge = (p._linkedTo && !isOwner) ? ' <span class="pill" style="background:#e6effa;color:#1d5fa8;font-size:10px;">قسم٢</span>' : '';
       h += `<tr>
-        <td>${p.name}${linkedBadge}</td>
+        <td>${p.name}${linkedBadge}${(_chP && _chP.id === p.id) ? ' <span class="pill" style="background:#eaf6ee;color:#1d8348;font-size:10px;">🤲 لله</span>' : ''}</td>
         <td>${sfmt(p.contribution)}</td>
         <td>${fmt(pct)}%</td>
         <td style="color:var(--good);">${sfmt(saleP)}</td>
         <td style="color:var(--bad);">${sfmt(expP)}</td>
         <td style="color:${net>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(net)}</td>
+        <td>${_gaveCellA(p)}</td>
         <td>${sfmt(p.withdrawn||0)}</td>
         <td style="color:${balance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(balance)}</td>
         <td>
@@ -6350,10 +6384,10 @@ function renderShareholders(){
         </td>
       </tr>`;
     }
-    h += movesRowHtml(p.moves, 9);
+    h += movesRowHtml(p.moves, 10);
   });
   const totalNetA = totalSalesA + totalExpA;
-  h += `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(displayTotalA)}</b></td><td><b>100%</b> <span class="muted" style="font-size:10px;">(بدون مازن)</span></td><td><b>${sfmt(totalSalesA)}</b></td><td><b>${sfmt(totalExpA)}</b></td><td><b>${sfmt(totalNetA)}</b></td><td></td><td></td><td></td></tr>`;
+  h += `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(displayTotalA)}</b></td><td><b>100%</b> <span class="muted" style="font-size:10px;">(بدون مازن)</span></td><td><b>${sfmt(totalSalesA)}</b></td><td><b>${sfmt(totalExpA)}</b></td><td><b>${sfmt(totalNetA)}</b></td><td><b style="color:#1d8348;">${_totalGaveA ? sfmt(_totalGaveA) : ''}</b></td><td></td><td></td><td></td></tr>`;
   document.getElementById('sectionATable').innerHTML = h;
 
   /* ─── القسم الثاني ─── */
@@ -6361,7 +6395,7 @@ function renderShareholders(){
   const owner = sh.sectionB.owner;
   const _investorRemoved = !!sh.sectionB.investorRemoved;
   const investorPct = _investorRemoved ? 0 : Math.min((Number(investor.contribution)||0) / 1000, 50);
-  const ownerPct = _split.bPct - investorPct;
+  const ownerPct = (_split.bPct - investorPct) * (_chToday ? 0.5 : 1);   // 🤲 نص القسم الثاني لحساب لله
   const invBalance = Number(investor.earned)||0; // الرصيد = الأرباح المكتسبة فقط
   const ownBalance = Number(owner.earned)||0;
   const invSale = saleById['investor'] || 0;
@@ -6371,7 +6405,7 @@ function renderShareholders(){
   const ownExp = expById['owner'] || 0;
   const ownNet = ownSale + ownExp;
 
-  h = '<tr><th>الاسم</th><th>المساهمة</th><th>النسبة%</th><th>أرباح مبيعات</th><th>المصروفات</th><th>الصافي</th><th>المسحوب (إجمالي)</th><th>الرصيد (أرباح)</th><th></th></tr>';
+  h = '<tr><th>الاسم</th><th>المساهمة</th><th>النسبة%</th><th>أرباح مبيعات</th><th>المصروفات</th><th>الصافي</th>' + _chTh + '<th>المسحوب (إجمالي)</th><th>الرصيد (أرباح)</th><th></th></tr>';
 
   // المستثمر (اتشال من القسم الثاني — v27)
   if(!_investorRemoved){
@@ -6383,6 +6417,7 @@ function renderShareholders(){
       <td style="color:var(--good);">${sfmt(invSale)}</td>
       <td style="color:var(--bad);">${sfmt(invExp)}</td>
       <td style="color:${invNet>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(invNet)}</td>
+      <td><span class="muted">—</span></td>
       <td><input type="number" id="editB_withdrawn_investor" value="${investor.withdrawn||0}" style="width:80px;"></td>
       <td style="color:${invBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(invBalance)}</td>
       <td>
@@ -6398,13 +6433,14 @@ function renderShareholders(){
       <td style="color:var(--good);">${sfmt(invSale)}</td>
       <td style="color:var(--bad);">${sfmt(invExp)}</td>
       <td style="color:${invNet>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(invNet)}</td>
+      <td><span class="muted">—</span></td>
       <td>${sfmt(investor.withdrawn||0)}</td>
       <td style="color:${invBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(invBalance)}</td>
       <td><button class="btn small" onclick="quickAddCapital('B_investor')" style="background:#1d8348;">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_investor')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('investor')">تعديل</button></td>
     </tr>`;
   }
   const _invLinked = sh.sectionA.find(p=>p._linkedTo==='investor');
-  h += movesRowHtml(_invLinked ? _invLinked.moves : [], 9);
+  h += movesRowHtml(_invLinked ? _invLinked.moves : [], 10);
   }
 
   // المالك
@@ -6417,6 +6453,7 @@ function renderShareholders(){
       <td style="color:var(--good);">${sfmt(ownSale)}</td>
       <td style="color:var(--bad);">${sfmt(ownExp)}</td>
       <td style="color:${ownNet>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(ownNet)}</td>
+      <td>${(_gaveMonth.owner||0) ? `<b style="color:#1d8348;">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
       <td><input type="number" id="editB_withdrawn_owner" value="${owner.withdrawn||0}" style="width:80px;"></td>
       <td style="color:${ownBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(ownBalance)}</td>
       <td>
@@ -6432,6 +6469,7 @@ function renderShareholders(){
       <td style="color:var(--good);">${sfmt(ownSale)}</td>
       <td style="color:var(--bad);">${sfmt(ownExp)}</td>
       <td style="color:${ownNet>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(ownNet)}</td>
+      <td>${(_gaveMonth.owner||0) ? `<b style="color:#1d8348;">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
       <td>${sfmt(owner.withdrawn||0)}</td>
       <td style="color:${ownBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(ownBalance)}</td>
       <td><button class="btn small" onclick="quickAddCapital('B_owner')" style="background:#1d8348;">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_owner')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('owner')">تعديل</button></td>
@@ -6445,7 +6483,7 @@ function renderShareholders(){
         return `<span style="color:${isIn?'var(--good)':'var(--bad)'};">${m.kind} ${isIn?'+':'−'}${sfmt(m.amount)}</span> <span class="muted">(${m.date})</span>`;
       }).join(' &nbsp;•&nbsp; ')
     : '<span class="muted">لا توجد حركات موازنة بعد</span>';
-  h += `<tr><td colspan="9" style="border-top:none; padding-top:0; font-size:12px;">⚖️ حركات الرصيد المحتجز: ${_pTxt}</td></tr>`;
+  h += `<tr><td colspan="10" style="border-top:none; padding-top:0; font-size:12px;">⚖️ حركات الرصيد المحتجز: ${_pTxt}</td></tr>`;
   document.getElementById('sectionBTable').innerHTML = h;
 
   /* ─── الملخص المالي ─── */
@@ -6466,6 +6504,23 @@ function renderShareholders(){
     const _y = _split.totalA - _split.capital;
     const moved = _split.shift > 0.0001;
     splitBox.innerHTML = `
+      ${_chToday ? `
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <div style="flex:1; min-width:120px; background:#eaf6ee; border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:12px;">رأس المال (القسم الأول)</div>
+          <div style="font-size:24px; font-weight:bold; color:#1d8348;">${fmt(_split.aPct - CHARITY_FIXED_PCT)}%</div>
+        </div>
+        <div style="flex:1; min-width:120px; background:#fdf6ec; border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:12px;">🤲 حساب لله (${escAttr(_chToday.partner.name)})</div>
+          <div style="font-size:24px; font-weight:bold; color:#8a5a2b;">${fmt(CHARITY_FIXED_PCT + _split.bPct / 2)}%</div>
+          <div class="muted" style="font-size:11px;">${CHARITY_FIXED_PCT}% ثابتة + ${fmt(_split.bPct / 2)}% نص القسم الثاني</div>
+        </div>
+        <div style="flex:1; min-width:120px; background:#eef2fb; border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:12px;">مازن (نص القسم الثاني)</div>
+          <div style="font-size:24px; font-weight:bold; color:#1d5fa8;">${fmt(_split.bPct / 2)}%</div>
+        </div>
+      </div>
+      <p class="muted" style="margin:0 0 10px; font-size:12px;">+ حساب لله بياخد كمان نصيبه العادي كمساهم من نسبة رأس المال (${fmt(_split.aPct - CHARITY_FIXED_PCT)}%) حسب مساهمته.</p>` : `
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <div style="flex:1; min-width:140px; background:#eaf6ee; border-radius:10px; padding:12px; text-align:center;">
           <div class="muted" style="font-size:12px;">القسم الأول</div>
@@ -6475,7 +6530,7 @@ function renderShareholders(){
           <div class="muted" style="font-size:12px;">القسم الثاني (مازن)</div>
           <div style="font-size:24px; font-weight:bold; color:#1d5fa8;">${fmt(_split.bPct)}%</div>
         </div>
-      </div>
+      </div>`}
       <table>
         <tr><td>إجمالي مساهمات القسم الأول (شامل مازن)</td><td><b>${sfmt(_split.totalA)}</b> جنيه</td></tr>
         <tr><td>إجمالي رأس المال (مخزون + كاش + خشب)</td><td><b>${sfmt(_split.capital)}</b> جنيه</td></tr>
@@ -6506,6 +6561,54 @@ function renderShareholders(){
     `;
   }
 
+  /* ─── 🤲 كارت حساب لله ─── */
+  const chBox = document.getElementById('charityBox');
+  if(chBox){
+    if(!_ch || !_chP){
+      const opts = sh.sectionA.filter(p => p._linkedTo !== 'owner')
+        .map(p => `<option value="${escAttr(p.id)}">${escAttr(p.name)}</option>`).join('');
+      chBox.innerHTML = `
+        <p class="muted" style="line-height:1.9;">لما تفعّله، الحساب اللي تختاره هياخد من <b>كل ربح</b> (ويشيل من كل مصروف) بنفس النسب:<br>
+        1️⃣ <b>${CHARITY_FIXED_PCT}% ثابتة</b> من الربح كله (نسبة رأس المال الأساسية تبقى ${50 - CHARITY_FIXED_PCT}% بدل 50%)<br>
+        2️⃣ <b>نص القسم الثاني</b> (نص حصة مازن) أياً كانت النسبة المتحركة<br>
+        3️⃣ <b>نصيبه العادي</b> كمساهم حسب مساهمته<br>
+        القاعدة بتتطبق على العمليات بتاريخ يوم التفعيل وبعده بس — التوزيعات القديمة ما بتتغيرش.</p>
+        ${_ch && !_chP ? '<p style="color:#c0392b;">⚠️ الحساب اللي كان متفعّل اتمسح من القسم الأول — اختار حساب تاني.</p>' : ''}
+        <div class="row" style="align-items:center; gap:8px;">
+          <select id="charityPartnerSel" style="min-width:180px;"><option value="">— اختار الحساب —</option>${opts}</select>
+          <button class="btn" onclick="activateCharity()" style="background:#1d8348;">🤲 تفعيل من النهارده</button>
+        </div>`;
+    } else {
+      const active = !!_chToday;
+      const nameOf = id => id === 'owner' ? (sh.sectionB.owner.name || 'مازن') : ((sh.sectionA.find(p => p.id === id) || {}).name || '؟');
+      const givers = Object.keys(_gaveMonth).filter(k => Math.abs(_gaveMonth[k]) > 0.0001)
+        .sort((a, b) => (_gaveMonth[b] || 0) - (_gaveMonth[a] || 0));
+      const rows = givers.map(k => `<tr><td>${escAttr(nameOf(k))}${k === _chP.id ? ' <span class="muted" style="font-size:11px;">(من نصيبه كمساهم)</span>' : ''}</td><td><b>${sfmt(_gaveMonth[k])}</b> جنيه</td></tr>`).join('');
+      chBox.innerHTML = `
+        <div style="margin-bottom:10px;">الحساب: <b>${escAttr(_chP.name)}</b> &nbsp;•&nbsp;
+          ${active ? `<span style="color:#1d8348;">✅ مفعّل من ${_ch.startDate}</span>` : `<span style="color:#c0392b;">⏸ متوقف${_ch.endDate ? ' من ' + _ch.endDate : ''}</span> (كان مفعّل من ${_ch.startDate})`}</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <div style="flex:1; min-width:130px; background:#eaf6ee; border-radius:10px; padding:10px; text-align:center;">
+            <div class="muted" style="font-size:12px;">📥 دخل الحساب في ${_monthLbl}</div>
+            <div style="font-size:22px; font-weight:bold; color:#1d8348;">${sfmt(_chRecvMonth)}</div></div>
+          <div style="flex:1; min-width:130px; background:#f7f2e9; border-radius:10px; padding:10px; text-align:center;">
+            <div class="muted" style="font-size:12px;">منها ${CHARITY_FIXED_PCT}% الثابتة</div>
+            <div style="font-size:18px; font-weight:bold;">${sfmt(_chFixedMonth)}</div></div>
+          <div style="flex:1; min-width:130px; background:#eef2fb; border-radius:10px; padding:10px; text-align:center;">
+            <div class="muted" style="font-size:12px;">ومنها نص القسم الثاني</div>
+            <div style="font-size:18px; font-weight:bold;">${sfmt(_chBMonth)}</div></div>
+        </div>
+        <table>
+          <tr><th>مين اتنازل عن قد إيه في ${_monthLbl}</th><th>المبلغ</th></tr>
+          ${rows || '<tr><td colspan="2" class="muted">لسه مفيش توزيعات الشهر ده بالنظام الجديد</td></tr>'}
+          ${rows ? `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(_chRecvMonth)}</b> جنيه</td></tr>` : ''}
+        </table>
+        <p class="muted" style="font-size:12px; margin-top:8px;">التنازل = نصيبه بالنظام القديم − نصيبه بالنظام الجديد، ومتسجّل لحظة كل توزيع. المصروفات بتقلله (الحساب بيشيل زي ما بياخد). وده غير نصيب حساب لله العادي كمساهم.</p>
+        ${active ? '<button class="btn secondary small" onclick="stopCharity()">⏸ إيقاف من النهارده</button>'
+                 : '<button class="btn small" onclick="activateCharity()" style="background:#1d8348;">🤲 تفعيل تاني من النهارده</button>'}`;
+    }
+  }
+
   /* ─── آخر إغلاق يوم ─── */
   const closeInfo = document.getElementById('lastDayCloseInfo');
   if(closeInfo){
@@ -6513,6 +6616,41 @@ function renderShareholders(){
       ? '✅ آخر إغلاق يوم: ' + DATA.lastDayClose
       : '⚠️ لم يتم إغلاق أي يوم بعد.';
   }
+}
+
+
+// ──────── 🤲 تفعيل / إيقاف حساب لله ────────
+function activateCharity(){
+  const sel = document.getElementById('charityPartnerSel');
+  const prev = charityCfg();
+  const id = sel ? sel.value : (prev ? prev.partnerId : '');
+  const p = DATA.shareholders.sectionA.find(x => x.id === id && x._linkedTo !== 'owner');
+  if(!p){ alert('اختار الحساب الأول.'); return; }
+  const today = new Date().toISOString().slice(0,10);
+  const sp = computeSectionSplit();
+  const ex = (n)=> fmt(n);
+  if(!confirm(
+    '🤲 تفعيل حساب لله: «' + p.name + '»\n\n' +
+    'من النهارده (' + today + ') كل ربح أو مصروف هيتوزع كده:\n' +
+    '• ' + CHARITY_FIXED_PCT + '% ثابتة لحساب لله\n' +
+    '• نص القسم الثاني (حصة مازن) لحساب لله\n' +
+    '• والباقي لرأس المال حسب المساهمات (وحساب لله منهم)\n\n' +
+    'بالنسب الحالية: رأس المال ' + ex(sp.aPct - CHARITY_FIXED_PCT) + '% • حساب لله ' + ex(CHARITY_FIXED_PCT + sp.bPct/2) + '% + نصيبه كمساهم • مازن ' + ex(sp.bPct/2) + '%\n\n' +
+    'التوزيعات القديمة مش هتتغير. متأكد؟')) return;
+  // فترات التفعيل القديمة بتتحفظ (لو حساب قديم اتعدّل، يتوزع بالقاعدة اللي كانت شغالة يومها) — لنفس الحساب بس
+  const past = (prev && prev.partnerId === p.id) ? [...(prev.past || []), { startDate: prev.startDate, endDate: prev.endDate || today }] : [];
+  DATA.shareholders.charity = { partnerId: p.id, startDate: today, fixedPct: CHARITY_FIXED_PCT, activatedAt: new Date().toISOString(), past };
+  saveData(DATA);
+  renderShareholders();
+  alert('✅ اتفعّل حساب لله «' + p.name + '» من النهارده.');
+}
+function stopCharity(){
+  const c = charityCfg(); if(!c) return;
+  const today = new Date().toISOString().slice(0,10);
+  if(!confirm('⏸ إيقاف حساب لله من النهارده (' + today + ')؟\nالعمليات من النهارده هترجع للتقسيم القديم. اللي اتوزع قبل كده هيفضل زي ما هو.')) return;
+  c.endDate = today;
+  saveData(DATA);
+  renderShareholders();
 }
 
 // ──────── تعديل القسم الأول ────────
@@ -8000,6 +8138,33 @@ function computeSectionSplit(){
   return { aPct: 50 + shift, bPct: 50 - shift, shift, totalA, capital };
 }
 
+// ──────── 🤲 حساب لله ────────
+// القاعدة (من يوم التفعيل، حسب تاريخ العملية):
+//   • 10 نقط ثابتة من الربح كله → حساب لله (رأس المال الأساسي بيبقى 40% بدل 50%)
+//   • نص نصيب القسم الثاني (حصة مازن) → حساب لله، أياً كانت النسبة المتحركة
+//   • وحساب لله نفسه مساهم عادي في القسم الأول، بياخد نصيبه حسب مساهمته
+// بيشيل من المصروفات بنفس النسب. كل ده بيدخل حسابه في القسم الأول (وبيتحوّل لمساهمة عند إغلاق اليوم).
+// في كل توزيع بنسجل «تنازل» كل مساهم = نصيبه بالنظام القديم − نصيبه بالنظام الجديد.
+const CHARITY_FIXED_PCT = 10;
+function charityCfg(){
+  const c = DATA && DATA.shareholders && DATA.shareholders.charity;
+  return (c && c.partnerId && c.startDate) ? c : null;
+}
+function charityPartner(){
+  const c = charityCfg(); if(!c) return null;
+  return DATA.shareholders.sectionA.find(p => p.id === c.partnerId && p._linkedTo !== 'owner') || null;
+}
+function charityActiveFor(dateStr){
+  const c = charityCfg(); if(!c) return null;
+  const d = String(dateStr || '').slice(0, 10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  const inWin = (a, b) => d >= a && (!b || d < b);
+  const ok = inWin(c.startDate, c.endDate) || (c.past || []).some(w => w && w.startDate && inWin(w.startDate, w.endDate));
+  if(!ok) return null;
+  const partner = charityPartner();
+  return partner ? { cfg:c, partner } : null;
+}
+
 // ──────── توزيع الأرباح ────────
 // توزيع مبلغ ربح (أو خصم مصروف بمبلغ سالب) على المساهمين حسب النسبة المتحركة
 function distributeProfit(amount, dateStr, sourceType, sourceId){
@@ -8017,11 +8182,17 @@ function distributeProfit(amount, dateStr, sourceType, sourceId){
 
   // النسبة المتحركة بين القسمين
   const split = computeSectionSplit();
-  const aAmount = amount * (split.aPct / 100);
-  const bAmount = amount - aAmount;
+  // 🤲 حساب لله (لو مفعّل لتاريخ العملية دي): 10 نقط ثابتة بتتخصم من نصيب رأس المال
+  const ch = charityActiveFor(dateStr);
+  const fixedPct = ch ? CHARITY_FIXED_PCT : 0;
+  const capPct = Math.max(split.aPct - fixedPct, 0);
+  const aAmount = amount * (capPct / 100);
+  const fixedAmount = amount * (fixedPct / 100);
+  const bAmount = amount - aAmount - fixedAmount;
   const entries = [];
 
-  // القسم الأول: توزيع حسب نسبة المساهمة
+  // القسم الأول: توزيع حسب نسبة المساهمة (حساب لله مساهم عادي هنا)
+  const gave = {};
   sh.sectionA.forEach(p => {
     if(p._linkedTo==='owner') return; // مازن ما بياخدش نصيب من هنا
     const effectiveContrib = Math.max(Number(p.contribution)||0, 0);
@@ -8029,6 +8200,7 @@ function distributeProfit(amount, dateStr, sourceType, sourceId){
     const share = aAmount * ratio;
     p.earned = (Number(p.earned)||0) + share;
     entries.push({ partnerId: p.id, section: 'A', name: p.name, amount: share });
+    if(ch) gave[p.id] = fixedAmount * ratio;   // اللي كان هياخده من الـ10 نقط بالنظام القديم
   });
 
   // القسم الثاني: مازن لوحده (المستثمر اتشال)
@@ -8037,7 +8209,9 @@ function distributeProfit(amount, dateStr, sourceType, sourceId){
   const removed = !!sh.sectionB.investorRemoved;
   const investorPoints = removed ? 0 : Math.min((Number(investor.contribution)||0) / 1000, 50);
   const investorShare = removed ? 0 : bAmount * (investorPoints / 50);
-  const ownerShare = bAmount - investorShare;
+  const ownerFull = bAmount - investorShare;
+  const charityB = ch ? ownerFull / 2 : 0;          // 🤲 نص حصة مازن
+  const ownerShare = ownerFull - charityB;
 
   if(!removed){
     investor.earned = (Number(investor.earned)||0) + investorShare;
@@ -8046,8 +8220,20 @@ function distributeProfit(amount, dateStr, sourceType, sourceId){
   owner.earned = (Number(owner.earned)||0) + ownerShare;
   entries.push({ partnerId: 'owner', section: 'B-owner', name: owner.name, amount: ownerShare });
 
-  sh.distributions.push({ date: dateStr, sourceType, sourceId, totalProfit: amount, aPct: split.aPct, bPct: split.bPct, entries });
-  console.log(`[توزيع] ${sourceType}/${sourceId}: ${amount} جنيه — ${entries.length} مستفيد`);
+  const dist = { date: dateStr, sourceType, sourceId, totalProfit: amount, aPct: split.aPct, bPct: split.bPct, entries };
+  if(ch){
+    const cp = ch.partner;
+    cp.earned = (Number(cp.earned)||0) + fixedAmount + charityB;
+    // سطرين منفصلين على حسابه في القسم الأول (عكس التوزيع بيخصمهم صح لوحده)
+    entries.push({ partnerId: cp.id, section: 'A', name: cp.name, amount: fixedAmount, kind: 'charityFixed' });
+    entries.push({ partnerId: cp.id, section: 'A', name: cp.name, amount: charityB, kind: 'charityB' });
+    gave.owner = charityB;
+    dist.capPct = capPct;
+    dist.charity = { partnerId: cp.id, fixedPct, fixedAmount, bAmount: charityB, gave };
+  }
+
+  sh.distributions.push(dist);
+  console.log(`[توزيع] ${sourceType}/${sourceId}: ${amount} جنيه — ${entries.length} سطر${ch ? ' (🤲 حساب لله)' : ''}`);
 }
 
 // توزيع ربح عملية بيع
