@@ -871,6 +871,42 @@
   .ship-fix .sfb-text{flex:1 1 260px; min-width:0;}
   .ship-fix .btn{flex:0 0 auto;}
 
+
+  @media (min-width:1024px){ #menuThemeBtn{display:none;} }   /* على الكمبيوتر زرار القمر ظاهر في الهيدر */
+  /* ══════════ 📱 صف واحد فوق (الهيدر + التبويبات) وبيختفي وانت نازل ══════════ */
+  @media (max-width:1023px){
+    :root{ --nav-h:56px; --chrome-h:52px; }
+    body{ --sticky-top:var(--chrome-h); }
+    body.chrome-hidden{ --sticky-top:0px; }
+    /* الخلفية الغامقة كلها من الهيدر (ثابت ورا)، والتبويبات فوقها على اليمين، وأيقونات الحساب على الشمال */
+    header{
+      position:fixed; top:0; left:0; right:0; height:var(--chrome-h); width:auto;
+      padding:0; background:var(--hdr-bg); border:0; border-bottom:2px solid var(--brand); z-index:70;
+      pointer-events:none; transition:transform .22s ease;
+    }
+    .hdr-brand, #themeToggle{display:none !important;}
+    .hdr-actions{gap:4px; pointer-events:auto; position:absolute; left:8px; top:50%; transform:translateY(-50%);}
+    .hdr-icon, .hdr-sync{width:36px; min-width:36px; height:36px; padding:0;}
+    .hdr-icon .ico{width:19px; height:19px;}
+    #tabNav, #tabNav.single{
+      display:flex; position:sticky; top:0; z-index:71; height:var(--chrome-h); align-items:center;
+      margin-left:88px; padding:0 10px 0 6px; gap:6px; background:transparent; border:0;
+      -webkit-backdrop-filter:none; backdrop-filter:none; transition:transform .22s ease;
+    }
+    #tabNav .tabBtn{min-height:34px; padding:0 13px; font-size:14px; background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.16); color:var(--hdr-ink);}
+    #tabNav .tabBtn.active{background:var(--brand); border-color:var(--brand); color:var(--on-brand);}
+    #tabNav.single .tabBtn.active{background:transparent; border-color:transparent; color:var(--hdr-ink); font-size:16px; padding:0 4px;}
+    body.chrome-hidden header, body.chrome-hidden #tabNav{transform:translateY(calc(-1 * var(--chrome-h) - 4px));}
+    #groupBar button{font-size:12.5px; gap:2px;}
+    #groupBar button .ico{width:22px; height:22px; padding:2px 12px;}
+    #groupBar .nav-badge{top:6px;}
+    main{padding-top:var(--s3);}
+    #salesTable .day-group > .dayHeader{top:var(--sticky-top); transition:top .22s ease;}
+    #tab-customers .card > .toolbar:has(#customerSearch){top:var(--sticky-top); transition:top .22s ease;}
+    #tab-calc{ --calc-top:var(--sticky-top); }
+    #backupBanner{position:fixed; left:8px; right:8px; bottom:calc(var(--nav-h) + 8px + env(safe-area-inset-bottom, 0px)); z-index:63; border:1px solid var(--warn-line); border-radius:var(--r-md); box-shadow:var(--sh-2); margin:0 !important;}
+  }
+
   /* ───── 📄 كشف الحساب ───── */
   #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
   #stmtModal.open{display:block;}
@@ -984,6 +1020,7 @@
     <button type="button" class="hdr-icon" id="hdrAccountBtn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-label="الحساب" title="الحساب"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></button>
     <div class="hdr-menu" id="hdrAccountMenu" role="menu" hidden>
       <div class="menu-head">الحساب: <b id="hdrAccountEmail">—</b></div>
+      <button type="button" role="menuitem" id="menuThemeBtn" onclick="toggleAccountMenu(); toggleTheme()"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg><span>الوضع الليلي</span></button>
       <button type="button" role="menuitem" onclick="toggleAccountMenu(); lockApp('', true)"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>اقفل التطبيق دلوقتي</button>
       <button type="button" role="menuitem" onclick="toggleAccountMenu(); showTab('sync')"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg>المزامنة والنسخ الاحتياطية</button>
       <button type="button" role="menuitem" onclick="toggleAccountMenu(); authLogout()"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>تسجيل خروج</button>
@@ -3861,6 +3898,23 @@ function restoreLastTab(){
   if(t && t !== 'dashboard' && TAB_GROUP[t]) showTab(t); else syncNavState();
 }
 
+// ── 📱 الصف اللي فوق بيختفي وانت نازل في الصفحة، ويرجع أول ما تطلع لفوق ──
+(function(){
+  let lastY = window.scrollY || 0, acc = 0;
+  const show = () => { document.body.classList.remove('chrome-hidden'); acc = 0; };
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY || 0, dy = y - lastY; lastY = y;
+    if(window.innerWidth >= 1024 || y < 64){ show(); return; }
+    const m = document.getElementById('hdrAccountMenu');
+    if(m && !m.hidden){ show(); return; }
+    acc = (dy > 0) === (acc > 0) ? acc + dy : dy;
+    if(acc > 28) document.body.classList.add('chrome-hidden');
+    else if(acc < -20) show();
+  }, { passive:true });
+  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('.tabBtn, #groupBar, #hdrAccountBtn')) show(); });
+  window.addEventListener('resize', () => { if(window.innerWidth >= 1024) show(); });
+})();
+
 // ── 🌙 الوضع الليلي (زرار في الهيدر، وبيتحفظ على الجهاز) ──
 function applyTheme(t){
   const dark = t === 'dark';
@@ -3868,6 +3922,8 @@ function applyTheme(t){
   const b = document.getElementById('themeToggle');
   if(b){ b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#' + (dark ? 'i-sun' : 'i-moon') + '"/></svg>'; b.title = dark ? 'الوضع العادي' : 'الوضع الليلي'; b.setAttribute('aria-label', b.title); }
   const mc = document.querySelector('meta[name="theme-color"]'); if(mc) mc.content = dark ? '#0c0907' : '#1e1610';
+  const mb = document.getElementById('menuThemeBtn');
+  if(mb) mb.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#' + (dark ? 'i-sun' : 'i-moon') + '"/></svg><span>' + (dark ? 'الوضع العادي' : 'الوضع الليلي') + '</span>';
   if(window.Chart && Chart.defaults){ Chart.defaults.color = dark ? '#d2c3b1' : '#5c4f43'; Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)'; }
 }
 function toggleTheme(){

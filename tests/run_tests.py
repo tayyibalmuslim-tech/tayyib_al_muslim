@@ -385,7 +385,10 @@ async def t_ui(b):
     check('🧭 سجل المبيعات على الموبايل كروت', await page.evaluate("document.querySelectorAll('#salesTable .sale-card').length") > 0)
     await page.click('#groupBar [data-group="money"]'); await page.wait_for_timeout(300)
     check('🧭 الضغط على «الفلوس» بيفتح السيولة', await page.evaluate("currentTab()") == 'cash')
-    await page.evaluate("showTab('shareholders')"); await page.click('#themeToggle'); await page.wait_for_timeout(200)
+    await page.evaluate("showTab('shareholders')")
+    # 🌙 على الموبايل زرار الوضع الليلي جوه قايمة الحساب (الصف اللي فوق بقى صف واحد)
+    await page.click('#hdrAccountBtn'); await page.wait_for_timeout(200)
+    await page.click('#menuThemeBtn'); await page.wait_for_timeout(200)
     await page.reload(); await page.wait_for_timeout(1500)
     check('🧭 بعد إعادة الفتح: نفس آخر تبويب', await page.evaluate("currentTab()") == 'shareholders')
     check('🌙 الوضع الليلي بيتحفظ', await page.evaluate("document.documentElement.dataset.theme") == 'dark')
@@ -414,12 +417,36 @@ async def t_ui(b):
     check('📱 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_chrome(b):
+    """📏 الموبايل: الهيدر والتبويبات صف واحد، وبيختفي وانت نازل ويرجع وانت طالع"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    await page.evaluate("showTab('log')"); await page.wait_for_timeout(300)
+    r = await page.evaluate("""() => { const h = document.querySelector('header').getBoundingClientRect(), n = document.getElementById('tabNav').getBoundingClientRect(), a = document.getElementById('hdrAccountBtn').getBoundingClientRect();
+      const act = document.querySelector('#tabNav .tabBtn.active').getBoundingClientRect();
+      return { hh: h.height, nTop: n.top, nBottom: n.bottom, accVisible: a.width > 0 && a.top >= 0 && a.bottom <= h.bottom + 1, overlap: !(act.right <= a.left || act.left >= a.right) }; }""")
+    check('📏 الصف اللي فوق صف واحد (≤ 56px) والتبويبات جواه', r['hh'] <= 56 and r['nTop'] >= 0 and r['nBottom'] <= 60, r)
+    check('📏 زرار الحساب ظاهر ومش راكب على التبويبات', r['accVisible'] and not r['overlap'], r)
+    for _ in range(6): await page.mouse.wheel(0, 250); await page.wait_for_timeout(60)
+    await page.wait_for_timeout(350)
+    down = await page.evaluate("({ hidden: document.body.classList.contains('chrome-hidden'), top: document.querySelector('header').getBoundingClientRect().bottom })")
+    check('📏 وانت نازل: الصف بيختفي (الشاشة كلها للمحتوى)', down['hidden'] and down['top'] <= 1, down)
+    for _ in range(2): await page.mouse.wheel(0, -150); await page.wait_for_timeout(60)
+    await page.wait_for_timeout(350)
+    up = await page.evaluate("({ hidden: document.body.classList.contains('chrome-hidden'), bottom: document.querySelector('header').getBoundingClientRect().bottom })")
+    check('📏 أول ما تطلع لفوق: الصف بيرجع', not up['hidden'] and up['bottom'] > 40, up)
+    await page.set_viewport_size({'width': 1280, 'height': 860}); await page.wait_for_timeout(300)
+    for _ in range(6): await page.mouse.wheel(0, 250); await page.wait_for_timeout(60)
+    await page.wait_for_timeout(300)
+    check('🖥 على الكمبيوتر الهيدر ثابت مش بيختفي', not await page.evaluate("document.body.classList.contains('chrome-hidden')"))
+    check('📏 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
