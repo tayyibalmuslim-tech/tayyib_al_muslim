@@ -441,12 +441,82 @@ async def t_chrome(b):
     check('📏 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+SALE_SET = """window.__set = (id, v) => { const e = document.getElementById(id); if(!e) return; if(e.type === 'checkbox') e.checked = !!v; else e.value = v;
+  e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true})); };"""
+
+async def t_sale(b):
+    """🛒 تسجيل البيع: حساب تلقائي، زرار تأكيد واحد، صفحة أقصر، بيفتكر آخر اختيارات، «بيعة تانية لنفس العميل»"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    await page.evaluate(SALE_SET + """
+      DATA.readyPerfumes.push({ id:'rpS2', oilName:'زيت تجربة 2', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:20, remaining:20, dateMade:todayLocal() });
+      if(DATA.customers.length < 2){ DATA.customers.push({ id:'cT1', name:'عميل تجربة أ', phone:'01000000001' }, { id:'cT2', name:'عميل تجربة ب', phone:'01000000002' }); }
+      if(!(DATA.saleSources || []).length) DATA.saleSources = ['إعلانات فيسبوك', 'صديق', 'واتساب'];   // البيانات الوهمية الجديدة مفيهاش قايمة مصادر لحد إعادة الفتح
+      saveData(DATA); populateSelects(); showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpS2'); __set('customerSelect', DATA.customers[1].id); __set('saleQty', 1); __set('salePrice', '');""")
+    await page.wait_for_timeout(450)
+    r = await page.evaluate("({ hint: document.getElementById('saleLiveSummary').innerText, dis: document.getElementById('confirmBtn').disabled })")
+    check('🛒 السعر فاضي: «اكتب سعر البيع» وزرار التأكيد مقفول (عشان ما تتسجلش بيعة بصفر بالغلط)', 'سعر' in r['hint'] and r['dis'], r)
+    await page.evaluate("__set('salePrice', 300)"); await page.wait_for_timeout(450)
+    r = await page.evaluate("({ txt: document.getElementById('saleLiveSummary').innerText, dis: document.getElementById('confirmBtn').disabled, calc: getComputedStyle(document.getElementById('previewCalcBtn')).display })")
+    check('🛒 الإجمالي والربح بيتحسبوا لوحدهم (300 / 240) وزرار «احسب» اختفى', '300' in r['txt'] and '240' in r['txt'] and not r['dis'] and r['calc'] == 'none', r)
+    # البيعة المجانية: صفر مكتوب = مسموح
+    await page.evaluate("__set('salePrice', 0)"); await page.wait_for_timeout(450)
+    check('🛒 لو كتبت 0 (بيعة مجانية) التأكيد بيتفتح', not await page.evaluate("document.getElementById('confirmBtn').disabled"))
+    # حساب قديم متخزن + غيّرت السعر من غير «احسب» → اللي يتسجل هو السعر الجديد
+    src2 = await page.evaluate("Array.from(document.getElementById('saleSource').options).map(o => o.value).filter(v => v && v !== document.getElementById('saleSource').value)[0]")
+    await page.evaluate("(src) => { __set('salePrice', 300); previewSale(); __set('salePrice', 350); __set('saleSource', src); }", src2)
+    await page.wait_for_timeout(450)
+    n0 = await page.evaluate("DATA.sales.length")
+    await page.click('#confirmBtn'); await page.wait_for_timeout(600)
+    r = await page.evaluate("(() => { const s = DATA.sales[DATA.sales.length - 1]; return { n: DATA.sales.length, price: s.salePrice, src: s.source, cust: s.customer, mode: saleMode, srcNow: document.getElementById('saleSource').value, rp: document.getElementById('readyPerfumeSaleSelect').value, price2: document.getElementById('salePrice').value }; })()")
+    check('🛒 «تأكيد» بيسجّل بالسعر اللي في الخانة دلوقتي (350) مش حساب قديم', r['n'] == n0 + 1 and abs(r['price'] - 350) < 1e-9, r)
+    check('🛒 بعد التأكيد: نوع البيعة والمصدر والصنف فضلوا زي ما هما، والسعر اتمسح', r['mode'] == 'ready' and r['src'] == src2 and r['srcNow'] == src2 and r['rp'] == 'rpS2' and r['price2'] == '', (r, src2))
+    cust_name = r['cust']
+    btn = await page.evaluate("Array.from(document.querySelectorAll('#uiToasts button')).map(x => x.textContent).join('|')")
+    check('🛒 رسالة النجاح فيها «＋ بيعة تانية لنفس العميل»', 'بيعة تانية لنفس العميل' in btn, btn)
+    await page.evaluate("(() => { const b = Array.from(document.querySelectorAll('#uiToasts button')).find(x => x.textContent.includes('بيعة تانية')); b.click(); })()")
+    await page.wait_for_timeout(300)
+    r = await page.evaluate("(() => { const s = document.getElementById('customerSelect'); return { name: s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : '', tab: currentTab() }; })()")
+    check('🛒 «بيعة تانية لنفس العميل» بيرجّع نفس العميل', r['name'] == cust_name and r['tab'] == 'sale', (r, cust_name))
+    # الملاحظة بزرار، والسلة والعربون/الشحن مقفولين لحد ما تحتاجهم
+    r = await page.evaluate("""(() => { const secs = Array.from(document.querySelectorAll('#tab-sale .sale-section'));
+      const lab = m => secs.find(x => (x.querySelector('.sale-section-label') || {}).textContent.trim().startsWith(m));
+      const notesField = document.getElementById('saleNotes').closest('.field');
+      return { cart: lab('⑤').classList.contains('collapsed'), ship: lab('⑥').classList.contains('collapsed'), notesHidden: getComputedStyle(notesField).display === 'none', toggle: !!document.getElementById('saleNotesToggle') }; })()""")
+    check('🛒 السلة والعربون/الشحن مقفولين، والملاحظة ورا زرار «📝 إضافة ملاحظة»', r['cart'] and r['ship'] and r['notesHidden'] and r['toggle'], r)
+    await page.click('#saleNotesToggle'); await page.wait_for_timeout(150)
+    check('🛒 زرار الملاحظة بيفتح الخانة', await page.evaluate("getComputedStyle(document.getElementById('saleNotes').closest('.field')).display !== 'none'"))
+    # السلة: «تأكيد» بيعرض إجمالي السلة (والشحن مرة واحدة)
+    await page.evaluate("__set('salePrice', 300); addCurrentLineToCart(); __set('saleQty', 2); __set('salePrice', 500); addCurrentLineToCart(); __set('shippingCostTotal', 70); __set('shippingPaidByCustomer', 50)")
+    await page.wait_for_timeout(450)
+    r = await page.evaluate("({ txt: document.getElementById('saleLiveSummary').innerText, dis: document.getElementById('confirmBtn').disabled })")
+    check('🧺 السلة: الشريط بيعرض إجمالي السلة 850 وربحها 600 (800 + 50 − 180 − 70)', '850' in r['txt'] and '600' in r['txt'] and not r['dis'], r)
+    n0 = await page.evaluate("DATA.sales.length")
+    await page.click('#confirmBtn'); await page.wait_for_timeout(600)
+    r = await page.evaluate("(() => { const s = DATA.sales[DATA.sales.length - 1]; return { n: DATA.sales.length, mode: s.mode, price: s.salePrice, profit: s.profit, cart: SALE_CART.length }; })()")
+    check('🧺 السلة اتسجلت بيعة واحدة صح', r['n'] == n0 + 1 and r['mode'] == 'multi' and abs(r['price'] - 850) < 1e-9 and abs(r['profit'] - 600) < 1e-9 and r['cart'] == 0, r)
+    # لو فيه غلطة (مفيش عميل): الرسالة بتظهر والبيعة ما بتتسجلش
+    await page.evaluate("__set('salePrice', 200); document.getElementById('customerSelect').value = ''; window.__uiAlerts = [];")
+    await page.wait_for_timeout(450)
+    n0 = await page.evaluate("DATA.sales.length")
+    await page.evaluate("saleConfirmNow()"); await page.wait_for_timeout(300)
+    r = await page.evaluate("({ n: DATA.sales.length, alerts: (window.__uiAlerts || []).join(' | ') })")
+    check('🛒 من غير عميل: رسالة «اختر العميل» ومفيش بيعة اتسجلت', r['n'] == n0 and 'العميل' in r['alerts'], r)
+    # بعد إعادة الفتح: آخر اختيارات
+    await page.reload(); await page.wait_for_timeout(1800)
+    r = await page.evaluate("({ mode: saleMode, src: document.getElementById('saleSource').value })")
+    check('🛒 بعد إعادة الفتح: نوع البيعة والمصدر زي آخر بيعة', r['mode'] == 'ready' and r['src'] == src2, (r, src2))
+    h = await page.evaluate("showTab('sale'), document.getElementById('tab-sale').scrollHeight")
+    check(f'🛒 صفحة تسجيل البيع على الموبايل أقصر ({h}px)', h < 2400, h)
+    check('🛒 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

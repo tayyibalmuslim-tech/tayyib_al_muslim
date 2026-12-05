@@ -907,6 +907,39 @@
     #backupBanner{position:fixed; left:8px; right:8px; bottom:calc(var(--nav-h) + 8px + env(safe-area-inset-bottom, 0px)); z-index:63; border:1px solid var(--warn-line); border-radius:var(--r-md); box-shadow:var(--sh-2); margin:0 !important;}
   }
 
+
+  /* ══════════ 🛒 تسجيل البيع: أقصر + حساب تلقائي ══════════ */
+  .sale-live{flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; font-size:14px; color:var(--ink-2);}
+  .sale-live b{font-size:17px; color:var(--ink);}
+  .sale-live b.pos{color:var(--ok);} .sale-live b.neg{color:var(--danger);}
+  .sale-live .hint{color:var(--warn); font-size:13.5px; line-height:1.5;}
+  .sale-live .hint.err{color:var(--ink-3);}
+  #previewCalcBtn{display:none !important;}
+  #saleActionBar{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  #saleActionBar #confirmBtn{flex:0 0 auto;}
+  .sale-more-link{display:inline-flex; align-items:center; gap:6px; background:none; border:0; color:var(--brand); font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; padding:6px 0; min-height:40px; margin-bottom:6px;}
+  #previewDetails{margin-top:10px;}
+  #previewDetails > summary{cursor:pointer; color:var(--brand); font-weight:600; font-size:14px; padding:8px 0; list-style:none;}
+  #previewDetails > summary::-webkit-details-marker{display:none;}
+  #previewDetails > summary::before{content:'▸ '; display:inline-block; transition:transform .15s;}
+  #previewDetails[open] > summary::before{transform:rotate(90deg);}
+  .sale-section.collapsed .sale-section-label .sec-badge{display:inline-block;}
+  .sec-badge{display:none; font-size:12px; font-weight:600; color:var(--brand); background:var(--brand-soft); border-radius:var(--r-pill); padding:1px 8px; margin-inline-start:6px;}
+  @media (max-width:1023px){
+    .modeBtns{grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:8px !important; margin-bottom:12px;}
+    .modeBtns .btn{min-height:46px; font-size:14px; padding:0 8px; white-space:normal; line-height:1.35;}
+    #tab-sale .sale-section{padding:12px 12px 6px; margin-bottom:12px;}
+    #tab-sale .sale-section-label{margin-bottom:10px;}
+    #tab-sale .grid{grid-template-columns:repeat(2, minmax(0, 1fr)) !important; grid-auto-flow:row dense; gap:10px;}
+    #tab-sale .grid > :not(.field), #tab-sale .grid > .field:has(select), #tab-sale .grid > .field:has(textarea),
+    #tab-sale .grid > .field:has(.combo-wrap), #tab-sale .grid > .field:has(.fancy-check-wrap), #tab-sale .grid > .field:has(.toggle-check),
+    #tab-sale .grid > .field:has(.tog), #tab-sale .grid > .field:has(input[type="checkbox"]){grid-column:1 / -1;}
+    #tab-sale .field{margin-bottom:0;}
+    #tab-sale .field > label[style*="opacity:0"]{display:none;}   /* فراغ للمحاذاة على الكمبيوتر بس */
+    #saleActionBar{display:flex !important; flex-wrap:nowrap; padding:10px 12px;}
+    #saleActionBar #confirmBtn{width:auto; min-width:128px; min-height:48px; font-size:15px;}
+  }
+
   /* ───── 📄 كشف الحساب ───── */
   #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
   #stmtModal.open{display:block;}
@@ -1463,10 +1496,13 @@
 
       <!-- أزرار التأكيد (ثابتة تحت على الموبايل) -->
       <div class="row" id="saleActionBar" style="margin-top:4px;">
-        <button class="btn secondary" onclick="previewSale()">🔍 احسب التكلفة والربح</button>
-        <button class="btn" id="confirmBtn" disabled onclick="confirmSale()">✔ تأكيد البيع وخصم من المخزون</button>
+        <div class="sale-live" id="saleLiveSummary" aria-live="polite"><span class="hint err">كمّل بيانات البيعة</span></div>
+        <button class="btn secondary" id="previewCalcBtn" onclick="previewSale()">🔍 احسب التكلفة والربح</button>
+        <button class="btn" id="confirmBtn" disabled onclick="saleConfirmNow()">✔ تأكيد البيع</button>
       </div>
+      <details id="previewDetails"><summary>📊 تفاصيل التكلفة والربح</summary>
       <div class="preview" id="previewBox" style="display:none;"></div>
+      </details>
     </div>
   </div>
 
@@ -4393,6 +4429,155 @@ async function fixShipDoubleAll(){
 if(typeof renderSalesLog === 'function'){
   const _rsl = renderSalesLog;
   renderSalesLog = function(){ const r = _rsl.apply(this, arguments); try{ renderShipFixBanner(); }catch(e){ console.warn(e); } return r; };
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+// 🛒 تسجيل البيع: الإجمالي والربح بيتحسبوا وانت بتكتب، وزرار «تأكيد» واحد
+// • الحساب التلقائي ما بيطلّعش رسايل ولا بيسأل — بيكتب الناقص في الشريط اللي تحت
+// • «تأكيد» بيعمل نفس التحقق القديم بالظبط (ولو المخزون ناقص بيسألك) وبعدين يسجّل
+// ═══════════════════════════════════════════════════════════════════════
+const SALE_LAST_KEY = 'tayyib_sale_last';
+let _saleLiveT = null;
+function saleLiveSchedule(){ clearTimeout(_saleLiveT); _saleLiveT = setTimeout(saleLiveUpdate, 220); }
+function _saleCartN(){ return (typeof SALE_CART !== 'undefined' && SALE_CART) ? SALE_CART.length : 0; }
+function _saleTotal(c){ return c ? (Number(c.mode === 'bali' ? c.totalSalePrice : (c.totalSalePrice || c.salePrice)) || 0) : 0; }
+function saleLiveUpdate(){
+  const box = document.getElementById('saleLiveSummary'), btn = document.getElementById('confirmBtn');
+  if(!box || !btn) return;
+  const cartN = _saleCartN();
+  const priceEl = document.getElementById('salePrice');
+  const priceEmpty = !!priceEl && String(priceEl.value == null ? '' : priceEl.value).trim() === '';   // فاضي ≠ صفر (البيعة المجانية بتكتب 0)
+  let c = null, ok = false; const msgs = [];
+  const realAlert = window.alert, realAllow = allowNegative;
+  window.alert = m => { msgs.push(String(m == null ? '' : m)); };
+  allowNegative = m => { msgs.push('⚠️ ' + String(m || '').split('\n')[0]); return true; };
+  try{ c = computeCurrentSale(); ok = !!validateSaleLine(c); }
+  catch(e){ ok = false; }
+  finally{ window.alert = realAlert; allowNegative = realAllow; }
+  if(ok && priceEmpty){ ok = false; msgs.unshift('اكتب سعر البيع'); }
+  const warn = msgs.find(m => m.startsWith('⚠️'));
+  const pv = document.getElementById('previewBox');
+  if(ok && c){ try{ renderSalePreview(c); }catch(e){} } else if(pv) pv.style.display = 'none';
+  if(cartN){
+    // فيه سلة: «تأكيد» بيسجّل السلة — فبنعرض إجماليها هي (والشحن مرة واحدة عليها)
+    let t = null; try{ t = cartTotals(); }catch(e){}
+    const sh = getShippingValues();
+    const total = (t ? t.price : 0) + sh.paidByCustomer, profit = total - ((t ? t.cost : 0) + sh.total);
+    box.innerHTML = `<span>🧺 <b>${cartN}</b> ${cartN === 1 ? 'صنف' : 'أصناف'}</span><span>الإجمالي <b>${sfmt(total)}</b></span><span>الربح <b class="${profit >= 0 ? 'pos' : 'neg'}">${sfmt(profit)}</b></span>` +
+      (ok ? '<span class="hint">الصنف اللي فوق لسه مش في السلة — دوس «➕ أضف الصنف للسلة»</span>' : '');
+    btn.disabled = false;
+    return;
+  }
+  if(ok && c){
+    const total = _saleTotal(c), profit = Number(c.profit) || 0;
+    box.innerHTML = `<span>الإجمالي <b>${sfmt(total)}</b></span><span>الربح <b class="${profit >= 0 ? 'pos' : 'neg'}">${sfmt(profit)}</b></span>` +
+      (warn ? `<span class="hint">${_uiEsc(warn.slice(0, 80))}</span>` : '');
+  } else {
+    const first = (msgs.find(m => !m.startsWith('⚠️')) || '').split('\n')[0].replace(/^⚠️\s*/, '');
+    box.innerHTML = `<span class="hint err">${_uiEsc(first ? first.slice(0, 90) : 'كمّل بيانات البيعة')}</span>`;
+  }
+  btn.disabled = !ok;
+}
+function _saleCurrentChoices(){
+  const g = id => { const e = document.getElementById(id); return e ? e.value : null; };
+  return { mode: saleMode, source: g('saleSource'), bottle: g('bottleSelect'), percent: g('oilPercent'), agedBottle: g('agedBottleSelect') };
+}
+// بيرجّع آخر اختيارات (نوع البيعة، المصدر، مقاس الزجاجة، التركيز)
+function _saleRestoreChoices(){
+  let v = null; try{ v = JSON.parse(localStorage.getItem(SALE_LAST_KEY) || 'null'); }catch(e){}
+  if(!v) return;
+  if(v.mode && v.mode !== saleMode && ['scratch','aged','bali','ready','stand'].includes(v.mode)){ try{ setSaleMode(v.mode); }catch(e){} }
+  const setIf = (id, val) => {
+    const e = document.getElementById(id); if(!e || val == null || val === '') return;
+    if(e.tagName === 'SELECT' && !Array.from(e.options).some(o => o.value === val)) return;
+    if(e.value === val) return;
+    e.value = val; e.dispatchEvent(new Event('change', { bubbles:true })); e.dispatchEvent(new Event('input', { bubbles:true }));
+  };
+  setIf('saleSource', v.source); setIf('bottleSelect', v.bottle); setIf('oilPercent', v.percent); setIf('agedBottleSelect', v.agedBottle);
+}
+function _saleSecByMark(mark){
+  return Array.from(document.querySelectorAll('#tab-sale .sale-section')).find(sec => { const l = sec.querySelector('.sale-section-label'); return l && l.textContent.trim().startsWith(mark); });
+}
+// السلة والعربون/الشحن بيتقفلوا لحد ما تحتاجهم (ولو فيهم حاجة بيفضلوا مفتوحين)
+function _saleCollapseOptional(){
+  const cart = _saleSecByMark('⑤'), ship = _saleSecByMark('⑥');
+  if(cart) cart.classList.toggle('collapsed', !_saleCartN());
+  if(ship){
+    let has = false;
+    try{ has = (typeof isDepositOn === 'function' && isDepositOn()) || Number((document.getElementById('shippingCostTotal') || {}).value) > 0 || Number((document.getElementById('shippingPaidByCustomer') || {}).value) > 0; }catch(e){}
+    ship.classList.toggle('collapsed', !has);
+  }
+  [cart, ship].forEach(sec => { if(!sec) return; const l = sec.querySelector('.sale-section-label'); if(l) l.setAttribute('aria-expanded', sec.classList.contains('collapsed') ? 'false' : 'true'); });
+  if(typeof window._saleNotesSync === 'function') window._saleNotesSync();
+}
+function saleAgainFor(cid){
+  showTab('sale');
+  const sel = document.getElementById('customerSelect');
+  if(sel && Array.from(sel.options).some(o => o.value === cid)){
+    sel.value = cid; sel.dispatchEvent(new Event('change', { bubbles:true }));
+    const w = sel.closest('.combo-wrap'), inp = w && w.querySelector('.combo-input');
+    if(inp){ const o = sel.options[sel.selectedIndex]; inp.value = o ? o.textContent : ''; }
+  }
+  window.scrollTo(0, 0);
+  saleLiveSchedule();
+}
+// ✔ تأكيد البيع: نفس التحقق القديم + التسجيل، ورسالة واحدة فيها «بيعة تانية لنفس العميل»
+function saleConfirmNow(){
+  const cartN = _saleCartN();
+  if(!cartN){
+    const _pe = document.getElementById('salePrice');
+    if(_pe && String(_pe.value == null ? '' : _pe.value).trim() === ''){ alert('اكتب سعر البيع (ولو البيعة مجانية اكتب 0)'); saleLiveSchedule(); return; }
+    window._pendingSale = null;
+    previewSale();                       // التحقق الكامل (وبيسأل لو المخزون ناقص)
+    if(!window._pendingSale){ saleLiveSchedule(); return; }
+  }
+  const choices = _saleCurrentChoices();
+  const custId = (document.getElementById('customerSelect') || {}).value || '';
+  const isSh = !!(document.getElementById('buyerIsShareholder') || {}).checked;
+  const before = DATA.sales.length;
+  const msgs = [], realAlert = window.alert;
+  window.alert = m => { msgs.push(String(m == null ? '' : m)); };
+  try{ confirmSale(); } finally{ window.alert = realAlert; }
+  if(DATA.sales.length <= before){ msgs.forEach(m => window.alert(m)); saleLiveSchedule(); return; }
+  try{ localStorage.setItem(SALE_LAST_KEY, JSON.stringify(choices)); }catch(e){}
+  _saleRestoreChoices();
+  _saleCollapseOptional();
+  const act = (!isSh && custId) ? { label:'＋ بيعة تانية لنفس العميل', fn:() => saleAgainFor(custId) } : null;
+  const text = msgs.join('\n').trim() || 'اتسجلت البيعة';
+  if(text.length > 150 || text.split('\n').length > 3){
+    window.alert(text);
+    if(act) uiToast('✅ اتسجلت البيعة', { type:'ok', action:act, ms:9000 });
+  } else uiToast('✅ ' + text.replace(/^✅\s*/, ''), { type:'ok', action:act, ms: act ? 9000 : 4000 });
+  window.scrollTo(0, 0);
+  saleLiveSchedule();
+}
+(function(){
+  const tab = document.getElementById('tab-sale'); if(!tab) return;
+  ['input', 'change', 'click'].forEach(t => tab.addEventListener(t, e => {
+    if(e.target && e.target.closest && e.target.closest('#saleActionBar, #previewDetails')) return;
+    saleLiveSchedule();
+  }, true));
+  // 📝 الملاحظة بتتفتح بزرار (عشان الصفحة تبقى أقصر)
+  const ta = document.getElementById('saleNotes'), field = ta && ta.closest('.field');
+  if(field){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sale-more-link'; b.id = 'saleNotesToggle'; b.textContent = '📝 إضافة ملاحظة للبيعة';
+    field.parentNode.insertBefore(b, field);
+    const sync = () => { const open = !!ta.value.trim() || field.dataset.open === '1'; field.style.display = open ? '' : 'none'; b.style.display = open ? 'none' : ''; };
+    b.addEventListener('click', () => { field.dataset.open = '1'; sync(); ta.focus(); });
+    window._saleNotesSync = () => { field.dataset.open = ''; sync(); };
+    sync();
+  }
+  // علامة صغيرة على عنوان القسم المقفول لو جواه بيانات
+  [['⑤', 'cart'], ['⑥', 'ship']].forEach(([m, k]) => { const sec = _saleSecByMark(m); if(sec){ sec.dataset.sec = k; } });
+})();
+if(typeof setSaleMode === 'function'){
+  const _ssm = setSaleMode;
+  setSaleMode = function(){ const r = _ssm.apply(this, arguments); saleLiveSchedule(); return r; };
+}
+if(typeof renderSaleCart === 'function'){
+  const _rsc = renderSaleCart;
+  renderSaleCart = function(){ const r = _rsc.apply(this, arguments); if(_saleCartN()){ const c = _saleSecByMark('⑤'); if(c) c.classList.remove('collapsed'); } saleLiveSchedule(); return r; };
 }
 
 // ---------- التحكم المنفصل في الخصم من المخزون ----------
@@ -12863,7 +13048,7 @@ async function authLogout(){
 const APP_LOCAL_KEYS = ['tayyib_inventory_app_v2','tayyib_inventory_app','tayyib_inventory','tayyib_app','inventory_app','tayyib_auto_backup','tayyib_backup_slots',
   'tayyib_backup_time','tayyib_last_backup','tayyib_slots_migrated','tayyib_sync_code','tayyib_sync_base','tayyib_sync_base_rev','tayyib_sync_base_code',
   'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active',
-  'tayyib_theme','tayyib_last_tab','tayyib_group_tabs'];
+  'tayyib_theme','tayyib_last_tab','tayyib_group_tabs','tayyib_sale_last'];
 async function authLogoutAndWipe(){
   let unsynced = false;
   try{ unsynced = !syncCode || !getSyncBase() || hasLocalUnsyncedChanges(); }catch(e){ unsynced = true; }
@@ -13160,6 +13345,7 @@ try {
   try{ restoreLastTab(); }catch(e){ console.warn(e); }
   try{ collapseLongHelp(); }catch(e){ console.warn(e); }
   try{ labelAllTables(); }catch(e){ console.warn(e); }
+  try{ _saleRestoreChoices(); _saleCollapseOptional(); saleLiveSchedule(); }catch(e){ console.warn(e); }
   // أقسام تسجيل البيع بتتقفل وتتفتح بالضغط على عنوانها
   document.querySelectorAll('#tab-sale .sale-section-label').forEach(l => {
     l.setAttribute('role', 'button'); l.setAttribute('tabindex', '0'); l.setAttribute('aria-expanded', 'true');
