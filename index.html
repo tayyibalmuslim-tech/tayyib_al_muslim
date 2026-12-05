@@ -3005,7 +3005,7 @@ async function downloadBackupSlot(id){
     const blob = new Blob([slot.json], { type:'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'tayyib-backup-' + new Date(slot.time).toISOString().slice(0,16).replace(/[:T]/g,'-') + '.json';
+    { const _d = new Date(slot.time); a.download = 'tayyib-backup-' + localDateStr(_d) + '-' + String(_d.getHours()).padStart(2,'0') + '-' + String(_d.getMinutes()).padStart(2,'0') + '.json'; }
     a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
   }catch(e){ alert('فشل التنزيل: '+e.message); }
 }
@@ -3033,6 +3033,10 @@ function alcGToMl(g){ return g / ALC_DENSITY; }
 function fmt(n){ return Number(n).toLocaleString('en-US',{maximumFractionDigits:2}); }
 function sfmt(n){ return _shUnlocked ? fmt(n) : '•••'; }
 function uid(){ return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+// 📅 التاريخ بتوقيت الجهاز (مصر، وبيتظبط لوحده مع التوقيت الصيفي) — مش جرينتش
+function localDateStr(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function todayLocal(){ return localDateStr(new Date()); }
+function nowLocalStr(){ const d = new Date(); return localDateStr(d) + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
 function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function modeLabel(m){ return ({scratch:'من الصفر', aged:'من تعتيق', bali:'بلي جاهز', stand:'استند جاهز (قديم)', ready:'عطر جاهز', exchange:'استبدال', multi:'🧺 بيعة مجمّعة'})[m] || (m||'غير محدد'); }
 
@@ -3114,7 +3118,7 @@ function defaultData(){
 
 function migrate(d){
   const def = defaultData();
-  if(d.shareholders && !d.shareholders.movesFixedSince) d.shareholders.movesFixedSince = new Date().toISOString().slice(0,10);   // من النهارده كل تغيير في رأس المال متسجل
+  if(d.shareholders && !d.shareholders.movesFixedSince) d.shareholders.movesFixedSince = todayLocal();   // من النهارده كل تغيير في رأس المال متسجل
   delete d._shareholdersPasswordHash;   // 🔐 باسورد المساهمين اتلغى
   if(!d.debts) d.debts = [];
   if(!d.plannedPurchases) d.plannedPurchases = [];
@@ -3218,8 +3222,8 @@ function migrate(d){
   if(!d.readyPerfumes) d.readyPerfumes = [];
   d.readyPerfumes.forEach(r=>{ if(!r.id) r.id = uid(); if(r.remaining===undefined) r.remaining = r.count; });
   if(!d.customers) d.customers = [];
-  d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = new Date().toISOString().slice(0,10); if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; if(c.lastContact===undefined) c.lastContact=''; if(c.nextContact===undefined) c.nextContact=''; });
-  if(!d._seedCustomersV1){ SEED_CUSTOMERS.forEach(c=>d.customers.push({ id:uid(), contactMethod:'زيارة محل', dateAdded:new Date().toISOString().slice(0,10), ...c })); d._seedCustomersV1 = true; }
+  d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = todayLocal(); if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; if(c.lastContact===undefined) c.lastContact=''; if(c.nextContact===undefined) c.nextContact=''; });
+  if(!d._seedCustomersV1){ SEED_CUSTOMERS.forEach(c=>d.customers.push({ id:uid(), contactMethod:'زيارة محل', dateAdded:todayLocal(), ...c })); d._seedCustomersV1 = true; }
   if(!d.shareholders) d.shareholders = def.shareholders;
   if(!d.shareholders.sectionA) d.shareholders.sectionA = [];
   if(!d.shareholders.sectionB) d.shareholders.sectionB = def.shareholders.sectionB;
@@ -3353,7 +3357,7 @@ function migrate(d){
         _entries.push({ partnerId: 'investor', section: 'B-investor', name: _inv.name, amount: _invAmt });
         _entries.push({ partnerId: 'owner', section: 'B-owner', name: _own.name, amount: _ownAmt });
 
-        _sh.distributions.push({ date: sale.date || new Date().toISOString().slice(0,10), sourceType: 'sale', sourceId: sale.id, totalProfit: _profit, entries: _entries });
+        _sh.distributions.push({ date: sale.date || todayLocal(), sourceType: 'sale', sourceId: sale.id, totalProfit: _profit, entries: _entries });
         sale.profitDistributed = true;
         _recalcCount++;
       }
@@ -3695,7 +3699,7 @@ function syncSaleCashEvents(sale, dateStr){
   }
   DATA.paymentEvents.push({
     id: uid(), saleId: sale.id,
-    date: dateStr || sale.date || new Date().toISOString().slice(0,10),
+    date: dateStr || sale.date || todayLocal(),
     amount: need, profitShare: profit * ratio, autoSync: true
   });
   return { amount: need, action:'created' };
@@ -3711,7 +3715,7 @@ function findSaleFinishDate(s){
     const hit = (h.newStatus === 'منتهي') || (h.status === 'منتهي');
     if(hit && h.date) d = h.date;   // بناخد آخر مرة وصلت فيها لـ«منتهي»
   });
-  return d || s.date || new Date().toISOString().slice(0,10);
+  return d || s.date || todayLocal();
 }
 
 function repairCalendarCashEvents(silent){
@@ -3755,7 +3759,7 @@ function repairCalendarCashEvents(silent){
 function collectSaleQuick(id){
   const s = DATA.sales.find(x=>x.id===id);
   if(!s) return;
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
   const _dep = Number(s.deposit)||0;   // v35.1
   if(!confirm(`تأكيد تحصيل ${fmt(saleDueOnDelivery(s))} جنيه من "${s.customer}"؟${_dep>0.01 ? `\n(الإجمالي ${fmt(s.salePrice)} — منهم عربون ${fmt(_dep)} دخل قبل كده)` : ''}\nالبيعة هتتحوّل «منتهي» وتدخل الكاش بتاريخ اليوم.`)) return;
   s.status = 'منتهي';
@@ -3787,7 +3791,7 @@ function goToTodayDashCalendar(){
   const now = new Date();
   _dashCalYear = now.getFullYear();
   _dashCalMonth = now.getMonth();
-  _dashCalSelectedDate = now.toISOString().slice(0,10);
+  _dashCalSelectedDate = localDateStr(now);
   renderDashCalendar();
   showDashCalendarDay(_dashCalSelectedDate);
 }
@@ -3832,7 +3836,7 @@ function renderDashCalendar(){
   const firstDay = new Date(_dashCalYear, _dashCalMonth, 1);
   const startWeekday = firstDay.getDay(); // 0=أحد
   const daysInMonth = new Date(_dashCalYear, _dashCalMonth+1, 0).getDate();
-  const todayStr = new Date().toISOString().slice(0,10);
+  const todayStr = todayLocal();
 
   let h = '<div class="cal-grid">';
   AR_WEEKDAYS.forEach(w=> h += `<div class="cal-weekday">${w}</div>`);
@@ -3978,8 +3982,8 @@ function refreshDashCalendarUI(){
 function renderDashboard(){
   // ---- كروت الأرقام ----
   const cash = computeCash();
-  const today = new Date().toISOString().slice(0,10);
-  const weekAgo = new Date(Date.now() - 7*86400000).toISOString().slice(0,10);
+  const today = todayLocal();
+  const weekAgo = localDateStr(new Date(Date.now() - 7*86400000));
 
   const collectSales = DATA.sales.filter(s=> s.status==='تحصيل' && s.orderStatus!=='ملغي');
   const streetMoney = collectSales.reduce((t,s)=> t + saleDueOnDelivery(s), 0);   // v35.1: بعد خصم العربون
@@ -4269,8 +4273,8 @@ function populateSelects(){
   }
 }
 
-document.getElementById('saleDate').value = new Date().toISOString().slice(0,10);
-document.getElementById('agingDate').value = new Date().toISOString().slice(0,10);
+document.getElementById('saleDate').value = todayLocal();
+document.getElementById('agingDate').value = todayLocal();
 
 let _suppressShipping = false;   // v33.5: يتفعّل مؤقتاً وقت حساب صنف داخل سلة البيع
 function getShippingValues(){
@@ -5415,7 +5419,7 @@ function openCollectDebt(debtId){
   const amount = parseFloat(amountStr);
   if(!amount || amount <= 0){ alert('أدخل مبلغ صحيح'); return; }
   if(amount > d.remaining + 0.01){ alert('المبلغ أكبر من المتبقي على العميل!'); return; }
-  const date = new Date().toISOString().slice(0,10);
+  const date = todayLocal();
   d.payments.push({ id: uid(), amount, date });
   d.remaining = Math.max(d.remaining - amount, 0);
   if(d.remaining <= 0.01){ d.remaining = 0; d.settled = true; }
@@ -5509,7 +5513,7 @@ function applySaleStockDeduction(c, _qty, cf, _saleSkipped){
       if(anyBatch){ anyBatch.remaining = (Number(anyBatch.remaining)||0) - remaining; }
       else {
         DATA.baliBatches.push({ id:uid(), type:c.baliType, oilName:'عجز (سالب)', remaining:-remaining,
-          costPerUnit:Number(c.avgCost)||0, fixPercent:0, dateMade:new Date().toISOString().slice(0,10) });
+          costPerUnit:Number(c.avgCost)||0, fixPercent:0, dateMade:todayLocal() });
       }
     }
     if(c.useSticker){ DATA.materials.sticker.remaining -= c.qty; }
@@ -6369,7 +6373,7 @@ let _editingSectionB = null;
 function addCapitalMove(partner, kind, amount){
   if(!partner) return;
   if(!partner.moves) partner.moves = [];
-  partner.moves.push({ date: new Date().toISOString().slice(0,10), kind, amount: Number(amount)||0 });
+  partner.moves.push({ date: todayLocal(), kind, amount: Number(amount)||0 });
   if(partner.moves.length > 500) partner.moves = partner.moves.slice(-500); // سجل كامل (كشف الحساب بيعتمد عليه)
 }
 
@@ -6411,8 +6415,8 @@ function renderShareholders(){
   // 🤲 حساب لله — صدقات الشهر الحالي
   const _ch = charityCfg();
   const _chP = charityPartner();
-  const _chToday = charityActiveFor(new Date().toISOString().slice(0,10));
-  const _month = new Date().toISOString().slice(0,7);
+  const _chToday = charityActiveFor(todayLocal());
+  const _month = todayLocal().slice(0,7);
   const _monthLbl = new Date().toLocaleDateString('ar-EG', { month:'long' });
   const _gaveMonth = {};
   let _chFixedMonth = 0, _chBMonth = 0;
@@ -6728,7 +6732,7 @@ function activateCharity(){
   const id = sel ? sel.value : (prev ? prev.partnerId : '');
   const p = DATA.shareholders.sectionA.find(x => x.id === id && x._linkedTo !== 'owner');
   if(!p){ alert('اختار الحساب الأول.'); return; }
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
   const sp = computeSectionSplit();
   const ex = (n)=> fmt(n);
   if(!confirm(
@@ -6748,7 +6752,7 @@ function activateCharity(){
 }
 function stopCharity(){
   const c = charityCfg(); if(!c) return;
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
   if(!confirm('⏸ إيقاف حساب لله من النهارده (' + today + ')؟\nالعمليات من النهارده هترجع للتقسيم القديم. اللي اتوزع قبل كده هيفضل زي ما هو.')) return;
   c.endDate = today;
   saveData(DATA);
@@ -6759,12 +6763,14 @@ function stopCharity(){
 // 📄 كشف حساب مساهم (بنطاق زمني) — بيتحسب من سجل التوزيعات وسجل حركات رأس المال
 // ═══════════════════════════════════════════════════════════════
 let _stmtWho = null;
-const _stmtToday = () => new Date().toISOString().slice(0,10);
+const _stmtToday = () => todayLocal();
 function _stmtMonthRange(offset){
-  const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + offset);
-  const from = d.toISOString().slice(0,10);
-  const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0,10);
-  return { from, to: offset === 0 ? _stmtToday() : end };
+  const t = todayLocal();
+  let y = Number(t.slice(0,4)), m = Number(t.slice(5,7)) + offset;   // m من 1 لـ 12
+  while(m < 1){ m += 12; y--; } while(m > 12){ m -= 12; y++; }
+  const mm = String(m).padStart(2,'0');
+  const last = new Date(y, m, 0).getDate();
+  return { from: `${y}-${mm}-01`, to: offset === 0 ? t : `${y}-${mm}-${String(last).padStart(2,'0')}` };
 }
 function _stmtFirstDate(){
   const ds = (DATA.shareholders.distributions || []).map(x => String(x.date||'')).filter(Boolean).sort();
@@ -7062,10 +7068,10 @@ function confirmPartnerAEdit(id){
 
   if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
   if(withdrawDiff !== 0){
-    DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction: withdrawDiff > 0 ? 'out' : 'in', amount: Math.abs(withdrawDiff), note: 'سحب مساهم: ' + p.name + (withdrawDiff < 0 ? ' (تعديل تخفيض سحب)' : '') });
+    DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction: withdrawDiff > 0 ? 'out' : 'in', amount: Math.abs(withdrawDiff), note: 'سحب مساهم: ' + p.name + (withdrawDiff < 0 ? ' (تعديل تخفيض سحب)' : '') });
   }
   if(contribDiff !== 0){
-    DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction: contribDiff > 0 ? 'in' : 'out', amount: Math.abs(contribDiff), note: (contribDiff > 0 ? 'إضافة مساهمة: ' : 'تخفيض مساهمة: ') + p.name });
+    DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction: contribDiff > 0 ? 'in' : 'out', amount: Math.abs(contribDiff), note: (contribDiff > 0 ? 'إضافة مساهمة: ' : 'تخفيض مساهمة: ') + p.name });
   }
 
   _editingPartnerA = null;
@@ -7097,7 +7103,7 @@ function confirmSectionBEdit(who){
     person.contribution = newContribution - withdrawDiff;
     if(contribDiff !== 0){
       if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
-      DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction: contribDiff > 0 ? 'in' : 'out', amount: Math.abs(contribDiff), note: (contribDiff > 0 ? 'إضافة مساهمة: ' : 'تخفيض مساهمة: ') + person.name });
+      DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction: contribDiff > 0 ? 'in' : 'out', amount: Math.abs(contribDiff), note: (contribDiff > 0 ? 'إضافة مساهمة: ' : 'تخفيض مساهمة: ') + person.name });
     }
   }
   person.withdrawn = newWithdrawn;
@@ -7123,7 +7129,7 @@ function confirmSectionBEdit(who){
       }
     }
     if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
-    DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction: withdrawDiff > 0 ? 'out' : 'in', amount: Math.abs(withdrawDiff), note: 'سحب مساهم: ' + person.name + (withdrawDiff < 0 ? ' (تعديل تخفيض سحب)' : '') });
+    DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction: withdrawDiff > 0 ? 'out' : 'in', amount: Math.abs(withdrawDiff), note: 'سحب مساهم: ' + person.name + (withdrawDiff < 0 ? ' (تعديل تخفيض سحب)' : '') });
   }
 
   _editingSectionB = null;
@@ -7140,7 +7146,7 @@ function addPartnerA(){
   const contribution = parseFloat(document.getElementById('newPartnerContribution').value) || 0;
   if(!name){ alert('اكتب اسم المساهم'); return; }
   const _newPartner = { id: uid(), name, contribution, earned: 0, withdrawn: 0, moves: [] };
-  if(contribution > 0) _newPartner.moves.push({ date: new Date().toISOString().slice(0,10), kind: 'رأس مال افتتاحي', amount: contribution });
+  if(contribution > 0) _newPartner.moves.push({ date: todayLocal(), kind: 'رأس مال افتتاحي', amount: contribution });
   DATA.shareholders.sectionA.push(_newPartner);
   document.getElementById('newPartnerName').value = '';
   document.getElementById('newPartnerContribution').value = '';
@@ -7187,7 +7193,7 @@ function quickWithdraw(section, id){
     partner.withdrawn = (Number(partner.withdrawn)||0) + amount;
     addCapitalMove(partner, 'سحب', amount);
     if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
-    DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction:'out', amount, note:'سحب مساهم: '+partner.name });
+    DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction:'out', amount, note:'سحب مساهم: '+partner.name });
     alert(`✅ تم سحب ${sfmt(amount)} جنيه من "${partner.name}"\nرأس المال: ${sfmt(currentCapital)} → ${sfmt(partner.contribution)} جنيه`);
 
   } else if(section === 'B_investor'){
@@ -7197,7 +7203,7 @@ function quickWithdraw(section, id){
       addCapitalMove(linkedPartner, 'سحب', amount);
     }
     if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
-    DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction:'out', amount, note:'سحب مساهم: '+partner.name });
+    DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction:'out', amount, note:'سحب مساهم: '+partner.name });
     alert(`✅ تم سحب ${sfmt(amount)} جنيه من "${partner.name}"\nرأس المال: ${sfmt(currentCapital)} → ${sfmt(partner.contribution)} جنيه`);
 
   } else if(section === 'B_owner'){
@@ -7205,7 +7211,7 @@ function quickWithdraw(section, id){
     // v33.9: الخصم من الرصيد المحتجز الأول، وبعدين من حسابه في القسم الأول
     const _d = deductOwnerFunds(amount);
     if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
-    DATA.cashAdjustments.push({ id:uid(), date:new Date().toISOString().slice(0,10), direction:'out', amount, note:'سحب مساهم: '+partner.name });
+    DATA.cashAdjustments.push({ id:uid(), date:todayLocal(), direction:'out', amount, note:'سحب مساهم: '+partner.name });
     alert(`✅ تم سحب ${sfmt(amount)} جنيه من "${partner.name}"\n`
       + `• من الرصيد المحتجز (القسم الثاني): ${sfmt(_d.fromParked)} جنيه\n`
       + `• من حسابه في القسم الأول: ${sfmt(_d.fromA)} جنيه`);
@@ -7264,7 +7270,7 @@ function quickAddCapital(section, id){
   if(!DATA.cashAdjustments) DATA.cashAdjustments = [];
   DATA.cashAdjustments.push({
     id: uid(),
-    date: new Date().toISOString().slice(0,10),
+    date: todayLocal(),
     direction: 'in',
     amount,
     note: 'زيادة رأس مال: ' + targetAccount.name + (note.trim() ? ' — ' + note.trim() : '')
@@ -7285,7 +7291,7 @@ function quickAddCapital(section, id){
 // ──────── إغلاق اليوم — تحويل الأرباح لرأس المال ────────
 function closeDayProfits(){
   const sh = DATA.shareholders;
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
 
   if(DATA.lastDayClose === today){
     if(!confirm('اليوم ده اتقفل قبل كده! متأكد إنك عايز تقفله تاني؟')) return;
@@ -7540,7 +7546,7 @@ function confirmBaliFill(){
   if(!_dCont) _skipped.push('العبوات الفاضية');
   if(useSticker && !_dStick) _skipped.push('الاستيكر');
 
-  const fillDate = document.getElementById('baliFillDate').value || new Date().toISOString().slice(0,10);
+  const fillDate = document.getElementById('baliFillDate').value || todayLocal();
   const gramsPerUnit = gramsUsed / count;
   DATA.baliBatches.push({
     id: uid(), oilName: mix.oilName, fixPercent: mix.fixPercent, type,
@@ -7753,7 +7759,7 @@ function editBaliAvgCost(type){
 
   if(!Array.isArray(DATA.baliCostAdjustments)) DATA.baliCostAdjustments = [];
   DATA.baliCostAdjustments.push({
-    id: uid(), date: new Date().toISOString().slice(0,10), type,
+    id: uid(), date: todayLocal(), type,
     oldAvg, newAvg, factor, count: info.totalCount, details
   });
 
@@ -7848,7 +7854,7 @@ function confirmMonthlyReconcile(){
   if(changes.length === 0){ alert('لا توجد فروق — المخزون مطابق للفعلي ✅'); return; }
   const summary = changes.map(c=>`${c.type}: ${c.systemCount} → ${c.actual} (فرق ${c.diff > 0 ? '+':''}${c.diff})`).join('\n');
   if(!confirm(`سيتم تعديل المخزون بناءً على الجرد الفعلي:\n${summary}\n\nمتأكد؟`)) return;
-  const date = new Date().toISOString().slice(0,10);
+  const date = todayLocal();
   let logText = `جرد شهري ${date}:\n`;
   changes.forEach(c=>{
     const diff = c.diff;
@@ -7983,7 +7989,7 @@ function confirmBuildStand(){
   }
 
   const oilNameLabel = composition.map(c=>`${c.oilName} (${c.qty})`).join(' + ');
-  const buildDate = document.getElementById('standBuildDate').value || new Date().toISOString().slice(0,10);
+  const buildDate = document.getElementById('standBuildDate').value || todayLocal();
 
   DATA.standBatches.push({
     id: uid(), standType, oilName: oilNameLabel, composition, count: standCount, remaining: standCount,
@@ -8102,7 +8108,7 @@ function confirmReadyPerfume(){
   if(!_dBottle) _skipped.push('الزجاجة');
   if(useSticker && !_dStick) _skipped.push('الاستيكر');
 
-  const readyDate = document.getElementById('readyDate').value || new Date().toISOString().slice(0,10);
+  const readyDate = document.getElementById('readyDate').value || todayLocal();
   DATA.readyPerfumes.push({
     id: uid(), oilName, percent, bottleName, ml,
     oilGrams: oilGramsPerUnit, alcoholMl: alcoholGramsPerUnit, useSticker, _wt: true,
@@ -8193,7 +8199,7 @@ function recordBaliPackingPurchase(){
   const price = parseFloat(document.getElementById('baliPackingPrice').value)||0;
   if(qty<=0 || price<=0){ alert('اكتب الكمية وسعر القطعة'); return; }
   const amount = qty*price;
-  const date = document.getElementById('baliPackingDate').value || new Date().toISOString().slice(0,10);
+  const date = document.getElementById('baliPackingDate').value || todayLocal();
   const expense = { id: uid(), date, category:'تغليف بلي', description:`شراء ${fmt(qty)} وحدة تغليف بلي بسعر ${fmt(price)} للقطعة`, amount, affectsProfit:true, affectsInventory:false };
   DATA.expenses.push(expense);
   distributeProfit(-amount, date, 'expense', expense.id);
@@ -8215,7 +8221,7 @@ function statusOptions(selected){
 function updateSaleStatus(id, value){
   const s = DATA.sales.find(s=>s.id===id);
   if(!s) return;
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
   const dateStr = prompt(`في أي تاريخ تم الوصول لحالة "${value}"؟`, today);
   if(dateStr===null){ renderSalesLog(); return; } // المستخدم ألغى — رجوع بدون تغيير
   const wasFinished = s.status === 'منتهي';
@@ -8312,7 +8318,7 @@ function saveSaleEdit(){
     return;
   }
   if(ord==='طلب التأجيل' && s.orderStatus!=='طلب التأجيل'){
-    const d = prompt('تاريخ التواصل القادم (YYYY-MM-DD):', new Date().toISOString().slice(0,10));
+    const d = prompt('تاريخ التواصل القادم (YYYY-MM-DD):', todayLocal());
     if(d) s.followUpDate = d;
   }
   s.orderStatus = ord;
@@ -8366,7 +8372,7 @@ function saveSaleEdit(){
     // تسجيل حدث الدفع الفعلي لأي مبلغ إضافي اتحصّل عن طريق التعديل ده (بتاريخ اليوم، لأننا مش عارفين
     // التاريخ الحقيقي إلا لو المستخدم استخدم زرار "تحصيل" العادي بدل التعديل المباشر)
     if(extraPaidViaEdit > 0.01 && s.profit !== undefined){
-      const editDate = new Date().toISOString().slice(0,10);
+      const editDate = todayLocal();
       const ratio = newPrice>0 ? Math.min(extraPaidViaEdit/newPrice,1) : 0;
       DATA.paymentEvents = DATA.paymentEvents || [];
       DATA.paymentEvents.push({ id:uid(), saleId:s.id, date:editDate, amount:extraPaidViaEdit, profitShare:(Number(s.profit)||0)*ratio, viaManualEdit:true });
@@ -8375,7 +8381,7 @@ function saveSaleEdit(){
 
     // v35.1: مزامنة العربون (لازم قبل مزامنة الداخل النقدي عشان الباقي يتحسب صح)
     if(depEditable && (newDep > 0.01 || oldDep > 0.01)){
-      const _today = new Date().toISOString().slice(0,10);
+      const _today = todayLocal();
       s.deposit = newDep;
       if(newDep > 0.01 && !s.depositDate) s.depositDate = _today;
       if(newDep <= 0.01) s.depositDate = null;
@@ -8389,7 +8395,7 @@ function saveSaleEdit(){
   let cashSyncDate = null;
   const becameFinished = (oldStatus !== 'منتهي' && s.status === 'منتهي' && !s.isShareholder && !s.isPartialPayment);
   if(becameFinished){
-    const today = new Date().toISOString().slice(0,10);
+    const today = todayLocal();
     const ans = prompt('البيعة بقت «منتهي» ✅\nفي أي تاريخ دخلت الفلوس الخزنة فعلاً؟ (سيبه زي ما هو لو النهاردة)', today);
     cashSyncDate = (ans && ans.trim()) ? ans.trim() : today;
   }
@@ -8411,7 +8417,7 @@ function saveSaleEdit(){
   if(newRemaining !== null && newRemaining > 0.001) changeDetails.push(`المتبقي: ${newRemaining.toFixed(2)} ج`);
   s.history.push({
     status:'تعديل البيعة',
-    date:new Date().toISOString().slice(0,10),
+    date:todayLocal(),
     detail: changeDetails.length ? changeDetails.join(' | ') : 'لا تغييرات جوهرية',
     oldPrice, newPrice, oldStatus, newStatus: s.status,
     paidNowAfter: newPaidNow, remainingAfter: newRemaining,
@@ -8463,7 +8469,7 @@ const PARKED_IN_KINDS  = ['وارد موازنة من القسم الأول','و
 function logParked(kind, amount){
   const owner = DATA.shareholders.sectionB.owner;
   if(!Array.isArray(owner.parkedLog)) owner.parkedLog = [];
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
   const last = owner.parkedLog[owner.parkedLog.length-1];
   if(last && last.date === today && last.kind === kind){
     last.amount = (Number(last.amount)||0) + (Number(amount)||0);
@@ -8477,7 +8483,7 @@ function logParked(kind, amount){
 function addBalanceMove(partner, kind, amount){
   if(!partner) return;
   if(!partner.moves) partner.moves = [];
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayLocal();
   const last = partner.moves[partner.moves.length-1];
   if(last && last.date === today && last.kind === kind){
     last.amount = (Number(last.amount)||0) + (Number(amount)||0);
@@ -8559,7 +8565,7 @@ function autoBalanceOwner(){
   }
 
   if(movedToB || movedToA){
-    DATA._lastAutoBalance = new Date().toISOString().slice(0,16).replace('T',' ');
+    DATA._lastAutoBalance = nowLocalStr();
     saveData(DATA);
     console.log('[موازنة] للقسم الثاني: ' + movedToB.toFixed(2) + ' | للقسم الأول: ' + movedToA.toFixed(2));
   }
@@ -8801,7 +8807,7 @@ function removePurchaseCategory(){
 }
 
 function addExpense(){
-  const date = document.getElementById('expenseDate').value || new Date().toISOString().slice(0,10);
+  const date = document.getElementById('expenseDate').value || todayLocal();
   const category = document.getElementById('expenseCategory').value || 'أخرى';
   const description = document.getElementById('expenseDescription').value.trim();
   const amount = parseFloat(document.getElementById('expenseAmount').value)||0;
@@ -9005,7 +9011,7 @@ function saveCustomer(){
     const c = DATA.customers.find(x=>x.id===editId);
     if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.area=area; c.street=street; c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
   } else {
-    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, area, street, status, lastContact, contactDays, nextContact, notes, dateAdded: new Date().toISOString().slice(0,10) });
+    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, area, street, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
   }
   saveData(DATA);
   resetCustomerForm();
@@ -9119,8 +9125,8 @@ function calcNextContact(){
   const lastContact = document.getElementById('customerFormLastContact').value;
   const days = parseInt(document.getElementById('customerFormContactDays').value)||0;
   if(lastContact && days > 0){
-    const d = new Date(lastContact);
-    d.setDate(d.getDate() + days);
+    const d = new Date(lastContact + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + days);
     document.getElementById('customerFormNextContact').value = d.toISOString().slice(0,10);
   }
 }
@@ -9474,14 +9480,14 @@ function updateOrderStatus(id, value){
   if(s.orderStatus==='ملغي' && value!=='ملغي'){ alert('الطلب ملغي بالفعل ولا يمكن إرجاعه تلقائياً. سجّل بيعة جديدة لو رجع العميل.'); renderSalesLog(); return; }
   if(value==='ملغي'){ cancelOrReturnSale(id); return; }
   if(value==='طلب التأجيل'){
-    const today = new Date().toISOString().slice(0,10);
+    const today = todayLocal();
     const d = prompt('تاريخ التواصل القادم مع العميل لتأكيد الطلب (YYYY-MM-DD):', today);
     if(d===null){ renderSalesLog(); return; }
     s.followUpDate = d || today;
   }
   s.orderStatus = value;
   if(!s.history) s.history = [];
-  s.history.push({ status: 'طلب: '+value, date: new Date().toISOString().slice(0,10) });
+  s.history.push({ status: 'طلب: '+value, date: todayLocal() });
   saveData(DATA);
   renderSalesLog();
   if(typeof renderDashboard==='function') renderDashboard();
@@ -9509,7 +9515,7 @@ function returnSaleGoods(s){
     const rqty = Number(rev.qty || s.qty || 1) || 1;   // v33.4: كان بيرجع قطعة واحدة بس
     const rp = rev.readyId ? DATA.readyPerfumes.find(r=>r.id===rev.readyId) : null;
     if(rp){ rp.remaining = (Number(rp.remaining)||0) + rqty; }
-    else { DATA.readyPerfumes.push({ id: uid(), oilName: s.oil, percent: rev.percent||s.percent||0, bottleName: rev.bottleName||s.bottle, ml: sizeToMl(rev.bottleName||s.bottle||''), oilGrams:0, alcoholMl:0, useSticker:!!rev.useSticker, unitCost:(rev.unitCost!=null?rev.unitCost:s.cost), count:rqty, remaining:rqty, dateMade:new Date().toISOString().slice(0,10) }); }
+    else { DATA.readyPerfumes.push({ id: uid(), oilName: s.oil, percent: rev.percent||s.percent||0, bottleName: rev.bottleName||s.bottle, ml: sizeToMl(rev.bottleName||s.bottle||''), oilGrams:0, alcoholMl:0, useSticker:!!rev.useSticker, unitCost:(rev.unitCost!=null?rev.unitCost:s.cost), count:rqty, remaining:rqty, dateMade:todayLocal() }); }
     if(s.standAddon) applyStandAddonStock(s.standAddon, +1);   // v33.4: إرجاع الاستند للمخزون
     return 'العطور الجاهزة' + (s.standAddon ? ' + الاستند' : '');
   }
@@ -9521,7 +9527,7 @@ function returnSaleGoods(s){
       const latestBatch = DATA.baliBatches.filter(b=>b.type===baliType).sort((a,b)=>(b.dateMade||'').localeCompare(a.dateMade||''))[0];
       if(latestBatch){ latestBatch.remaining += qty; }
       else {
-        DATA.baliBatches.push({ id:uid(), type:baliType, oilName:'مُرجَع', remaining:qty, costPerUnit:0, fixPercent:0, dateMade:new Date().toISOString().slice(0,10) });
+        DATA.baliBatches.push({ id:uid(), type:baliType, oilName:'مُرجَع', remaining:qty, costPerUnit:0, fixPercent:0, dateMade:todayLocal() });
       }
     }
     if(!toFinished && rev.useSticker) DATA.materials.sticker.remaining += qty;
@@ -9586,11 +9592,11 @@ function cancelOrReturnSale(id){
   }
   s.salePrice = 0; s.profit = 0; s.orderStatus = 'ملغي'; s.cancelReason = (reason.trim()||'غير محدد');
   if(!s.history) s.history = [];
-  s.history.push({ status:(isReturn?'استرجاع':'إلغاء')+' → '+dest, date:new Date().toISOString().slice(0,10), detail: `السبب: ${reason||'غير محدد'} | الوجهة: ${dest}`, reason, destination: dest });
+  s.history.push({ status:(isReturn?'استرجاع':'إلغاء')+' → '+dest, date:todayLocal(), detail: `السبب: ${reason||'غير محدد'} | الوجهة: ${dest}`, reason, destination: dest });
   // v35.1: تسجيل استرداد العربون
   let depMsg = '';
   if(depRefund){
-    const today = new Date().toISOString().slice(0,10);
+    const today = todayLocal();
     const modeLbl = depRefund.mode==='full' ? 'استرداد كامل' : (depRefund.mode==='minusShipping' ? 'استرداد بعد خصم الشحن' : 'العربون مش بيترد');
     s.depositRefund = depRefund.refund; s.depositKept = depRefund.kept; s.depositRefundMode = depRefund.mode;
     if(depRefund.refund > 0.01){
@@ -9674,7 +9680,7 @@ function deleteSale(id){
   // 2) أرشفة نسخة قبل الحذف — سلة مهملات صغيرة عشان لو حصل غلط تقدر تراجع
   DATA.deletedSales = DATA.deletedSales || [];
   DATA.deletedSales.unshift({
-    deletedAt: new Date().toISOString().slice(0,10),
+    deletedAt: todayLocal(),
     destination: dest,
     wasCancelled: alreadyCancelled,
     debtPaidRemoved: debtPaid,
@@ -9815,7 +9821,7 @@ function confirmExchange(){
       remaining: line.qty,
       costPerUnit: 0,
       fixPercent: 0,
-      dateMade: new Date().toISOString().slice(0,10)
+      dateMade: todayLocal()
     });
   });
 
@@ -9831,14 +9837,14 @@ function confirmExchange(){
   if(!sale.history) sale.history = [];
   sale.history.push({
     status: `استبدال: إرجاع ${totalReturn} + تسليم ${totalNew}`,
-    date: new Date().toISOString().slice(0,10)
+    date: todayLocal()
   });
 
   // Also push an exchange record to DATA.sales
   const newCost = newComposition.reduce((s,c)=>s+c.qty*c.costPerUnit, 0);
   DATA.sales.push({
     id: uid(),
-    date: new Date().toISOString().slice(0,10),
+    date: todayLocal(),
     customer: sale.customer,
     customerId: sale.customerId,
     source: sale.source || 'استبدال',
@@ -9853,7 +9859,7 @@ function confirmExchange(){
     profit: -newCost,
     status: 'منتهي',
     orderStatus: 'تم التأكيد',
-    history: [{ status: 'استبدال', date: new Date().toISOString().slice(0,10) }],
+    history: [{ status: 'استبدال', date: todayLocal() }],
     exchangeRef: _exchangeSaleId,
     returnLines,
     newComposition
@@ -9917,8 +9923,8 @@ function setAnalysisRange(days){
   const to = new Date();
   const from = new Date();
   from.setDate(from.getDate()-days);
-  document.getElementById('analysisTo').value = to.toISOString().slice(0,10);
-  document.getElementById('analysisFrom').value = from.toISOString().slice(0,10);
+  document.getElementById('analysisTo').value = localDateStr(to);
+  document.getElementById('analysisFrom').value = localDateStr(from);
   runAnalysis();
 }
 
@@ -10292,7 +10298,7 @@ function generateTestData(){
     ];
     sampleCustomers.forEach(c=>{
       if(!DATA.customers.find(x=>x.name===c.name)){
-        DATA.customers.push({ id: uid(), ...c, dateAdded: new Date().toISOString().slice(0,10) });
+        DATA.customers.push({ id: uid(), ...c, dateAdded: todayLocal() });
       }
     });
     saveData(DATA);
@@ -10314,7 +10320,7 @@ function generateTestData(){
     for(let i=0;i<90;i++){
       const d = new Date(startDate);
       d.setDate(d.getDate()+i);
-      const dateStr = d.toISOString().slice(0,10);
+      const dateStr = localDateStr(d);
 
       // إعادة تخزين الخامات الأساسية كل 5 أيام بكميات كبيرة لضمان استمرارية إنتاج وبيع مكثّف
       if(i % 5 === 0){
@@ -10543,7 +10549,7 @@ function generateTestData(){
       guardCounter++;
       const randomDayOffset = Math.floor(Math.random()*90);
       const d = new Date(startDate); d.setDate(d.getDate()+randomDayOffset);
-      const dateStr = d.toISOString().slice(0,10);
+      const dateStr = localDateStr(d);
       populateSelects();
       const availableModes = [];
       if(oilNames.some(n=>DATA.oils[n].remainingGrams>5) && bottleNames.some(n=>DATA.bottles[n].count>0)) availableModes.push('scratch');
@@ -10654,7 +10660,7 @@ function addPlannedPurchase(){
   if(!desc && !linked){ alert('اكتب وصف الصنف'); return; }
   if(!desc && linked) desc = invItem; // لو مربوط بالمخزون ومفيش وصف مكتوب، ناخد اسم الصنف نفسه
   const item = {
-    id: uid(), desc, expectedAmount: amount, dateAdded: new Date().toISOString().slice(0,10),
+    id: uid(), desc, expectedAmount: amount, dateAdded: todayLocal(),
     linked, invType: linked ? document.getElementById('plannedInvType').value : null,
     invItem, expectedQty: linked ? (parseFloat(document.getElementById('plannedQty').value)||0) : 0,
   };
@@ -10680,7 +10686,7 @@ function markPlannedPurchaseDone(id){
   if(amountStr===null) return;
   const amount = parseFloat(amountStr);
   if(!amount || amount<=0){ alert('أدخل مبلغ صحيح'); return; }
-  const date = new Date().toISOString().slice(0,10);
+  const date = todayLocal();
 
   if(item.linked){
     let qtyStr = prompt(`الكمية الفعلية اللي اشتريتها من "${item.invItem}"؟`, item.expectedQty||0);
@@ -10825,7 +10831,7 @@ function addStockToInventory(invType, item, qty, amount){
 
 function addPurchase(){
   const kind = document.getElementById('purchaseKind').value;
-  const date = document.getElementById('purchaseDate').value || new Date().toISOString().slice(0,10);
+  const date = document.getElementById('purchaseDate').value || todayLocal();
   if(kind==='expense'){
     const category = document.getElementById('purchaseCategory').value.trim() || 'أخرى';
     const description = document.getElementById('purchaseDesc').value.trim();
@@ -10934,7 +10940,7 @@ function settleMfgCosts(){
   const total = pending.reduce((s,e)=>s+(Number(e.amount)||0), 0);
   if(!confirm(`سيتم خصم ${fmt(total)} جنيه من السيولة (${pending.length} عملية تصنيع).\n\nمتأكد؟`)) return;
   // تحويل من معلّق إلى مُسوّى — هيتحسب في cashOut
-  pending.forEach(e=>{ e._mfgPending = false; e._settledDate = new Date().toISOString().slice(0,10); });
+  pending.forEach(e=>{ e._mfgPending = false; e._settledDate = todayLocal(); });
   saveData(DATA);
   renderCash();
   renderPurchases();
@@ -10944,7 +10950,7 @@ function settleMfgCosts(){
 
 function renderPurchases(){
   const dp = document.getElementById('purchaseDate');
-  if(dp && !dp.value) dp.value = new Date().toISOString().slice(0,10);
+  if(dp && !dp.value) dp.value = todayLocal();
   populatePurchaseCategorySelect();
   onPurchaseKindChange();
   checkMfgPending();
@@ -10966,9 +10972,9 @@ function renderPurchases(){
 // ---------- حساب مورد الخشب (رصيد مقدم) ----------
 function renderWoodBalance(){
   const wd = document.getElementById('woodDepositDate');
-  if(wd && !wd.value) wd.value = new Date().toISOString().slice(0,10);
+  if(wd && !wd.value) wd.value = todayLocal();
   const wc = document.getElementById('woodConsumeDate');
-  if(wc && !wc.value) wc.value = new Date().toISOString().slice(0,10);
+  if(wc && !wc.value) wc.value = todayLocal();
 
   const balance = Number(DATA.woodBalance)||0;
   const balEl = document.getElementById('woodBalanceValue');
@@ -10996,7 +11002,7 @@ function renderWoodBalance(){
 }
 
 function addWoodDeposit(){
-  const date = document.getElementById('woodDepositDate').value || new Date().toISOString().slice(0,10);
+  const date = document.getElementById('woodDepositDate').value || todayLocal();
   const amount = parseFloat(document.getElementById('woodDepositAmount').value)||0;
   if(amount<=0){ alert('اكتب مبلغ الدفع المقدم'); return; }
 
@@ -11016,7 +11022,7 @@ function addWoodDeposit(){
 }
 
 function addWoodConsume(){
-  const date = document.getElementById('woodConsumeDate').value || new Date().toISOString().slice(0,10);
+  const date = document.getElementById('woodConsumeDate').value || todayLocal();
   const frameName = document.getElementById('woodConsumeFrame').value;
   const qty = parseFloat(document.getElementById('woodConsumeQty').value)||0;
   if(!frameName){ alert('اختر الإطار المستلم'); return; }
@@ -11072,7 +11078,7 @@ function computeCash(){
 
 function renderCash(){
   const d = document.getElementById('cashAdjDate');
-  if(d && !d.value) d.value = new Date().toISOString().slice(0,10);
+  if(d && !d.value) d.value = todayLocal();
   const c = computeCash();
   const totalDebts = (DATA.debts||[]).filter(d=>!d.settled).reduce((s,d)=>s+(Number(d.remaining)||0),0);
   document.getElementById('cashSummaryBox').innerHTML = `
@@ -11112,7 +11118,7 @@ function renderCash(){
 }
 
 function addCashAdjustment(){
-  const date = document.getElementById('cashAdjDate').value || new Date().toISOString().slice(0,10);
+  const date = document.getElementById('cashAdjDate').value || todayLocal();
   const direction = document.getElementById('cashAdjDir').value;
   const amount = parseFloat(document.getElementById('cashAdjAmount').value)||0;
   const note = document.getElementById('cashAdjNote').value.trim();
@@ -13103,7 +13109,7 @@ function downloadText(text, base){
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${base}-${new Date().toISOString().slice(0, 10)}.txt`;
+  a.download = `${base}-${todayLocal()}.txt`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
