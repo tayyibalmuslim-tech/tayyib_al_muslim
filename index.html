@@ -4301,24 +4301,30 @@ function _fixShipDoubleSale(s){
   return delta;
 }
 function _nSales(n){ return n === 1 ? 'بيعة واحدة' : (n === 2 ? 'بيعتين' : (n <= 10 ? n + ' بيعات' : n + ' بيعة')); }
-let _shipFixToasted = false;
+let _shipFixToasted = false, _shipFixToastClose = null;
 function renderShipFixBanner(){
   const el = document.getElementById('shipFixBanner'); if(!el) return;
   const list = shipDoubleSales();
+  const onLog = typeof currentTab === 'function' && currentTab() === 'log';
+  if((!list.length || onLog) && _shipFixToastClose){ try{ _shipFixToastClose(); }catch(e){} _shipFixToastClose = null; }   // فتحت السجل → الرسالة الصغيرة تختفي
   if(!list.length){ el.hidden = true; el.innerHTML = ''; return; }
   const total = list.reduce((t, x) => t + _shipDoubleDelta(x), 0);
   el.hidden = false;
   el.innerHTML = `<div class="sfb-text">⚠️ <b>${_nSales(list.length)}</b> اتسجلت قبل تصليح حساب الشحن: «ما دفعه العميل للشحن» اتحسب فيها مرتين، فالربح المسجّل زيادة <b>${sfmt(total)} جنيه</b>.</div><button class="btn small" type="button" id="shipFixBtn" onclick="fixShipDoubleAll()">🔧 صحّح الحساب</button>`;
-  if(!_shipFixToasted && typeof currentTab === 'function' && currentTab() !== 'log'){
+  if(!_shipFixToasted && !onLog){
     _shipFixToasted = true;
-    setTimeout(() => uiToast(`⚠️ ${_nSales(list.length)} الشحن فيها محسوب مرتين`, { type:'warn', ms:9000, action:{ label:'افتح سجل المبيعات', fn:() => showTab('log') } }), 1200);
+    setTimeout(() => {   // لو فتحت سجل المبيعات خلاص (أو اتصححت) مفيش داعي للرسالة
+      const n = shipDoubleSales().length;
+      if(!n || currentTab() === 'log') return;
+      _shipFixToastClose = uiToast(`⚠️ ${_nSales(n)} الشحن فيها محسوب مرتين`, { type:'warn', ms:9000, action:{ label:'افتح سجل المبيعات', fn:() => showTab('log') } });
+    }, 1200);
   }
 }
 async function fixShipDoubleAll(){
   const list = shipDoubleSales();
   if(!list.length){ renderShipFixBanner(); uiToast('مفيش بيعات محتاجة تصحيح ✓', 'ok'); return; }
   const total = list.reduce((t, x) => t + _shipDoubleDelta(x), 0);
-  const lines = list.slice(0, 8).map(x => `• ${x.date || '—'} — ${x.customer || '—'}: الربح ${sfmt(x.profit)} ← ${sfmt((Number(x.profit) || 0) - _shipDoubleDelta(x))}`).join('\n');
+  const lines = list.slice(0, 8).map(x => `• ${x.customer || '—'} (${x.date || '—'}): الربح من ${sfmt(x.profit)} لـ ${sfmt((Number(x.profit) || 0) - _shipDoubleDelta(x))}`).join('\n');
   const ok = await uiConfirm(`🔧 تصحيح حساب الشحن\n«ما دفعه العميل للشحن» كان متحسب مرتين في ${_nSales(list.length)}:\n${lines}${list.length > 8 ? '\n…' : ''}\n\nالربح هيقل ${sfmt(total)} جنيه، ونصيب كل مساهم من البيعات دي هيقل بنفس نسبته الأصلية.\nالسعر والكاش والديون مش هيتغيّروا.`, { okText:'🔧 صحّح', cancelText:'مش دلوقتي', danger:false });
   if(!ok) return;
   return uiWithUndo(`✅ اتصحّح ربح ${_nSales(list.length)} (−${sfmt(total)} جنيه)`, () => {
