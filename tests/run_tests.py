@@ -229,6 +229,52 @@ async def t_money(b):
     check('💰 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+def _close(a, b, tol=1e-6):
+    """مقارنة بيانات مع سماحية صغيرة في الكسور"""
+    if isinstance(a, bool) or isinstance(b, bool): return a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)): return abs(a - b) <= tol
+    if type(a) != type(b): return False
+    if isinstance(a, dict): return set(a) == set(b) and all(_close(a[k], b[k], tol) for k in a)
+    if isinstance(a, list): return len(a) == len(b) and all(_close(x, y, tol) for x, y in zip(a, b))
+    return a == b
+
+async def t_ship(b):
+    """🚚 «ما دفعه العميل للشحن» بيدخل الربح مرة واحدة بس + تصحيح البيعات اللي اتسجلت قبل التصليح"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      DATA.readyPerfumes.push({ id:'rpS', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cS1', name:'عميل تجربة', phone:'01000000000' });
+      saveData(DATA); populateSelects();
+      const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true})); };
+      setSaleMode('ready'); set('readyPerfumeSaleSelect', 'rpS'); set('saleQty', 1); set('salePrice', 300);
+      set('customerSelect', DATA.customers[0].id); set('saleStatus', 'منتهي'); set('shippingCostTotal', 70); set('shippingPaidByCustomer', 50);
+      const c = computeReadySale();
+      const sh = DATA.shareholders, earned = () => sh.sectionA.reduce((t, p) => t + (Number(p.earned)||0), 0) + (Number(sh.sectionB.owner.earned)||0) + (Number(sh.sectionB.investor.earned)||0);
+      const e0 = earned();
+      window._pendingSale = null; previewSale(); confirmSale();
+      const s = DATA.sales[DATA.sales.length - 1];
+      return { profit: c.profit, total: c.totalSalePrice, cost: c.totalCost, saved: s.profit, mark: s.shipCalc, dist: earned() - e0, sid: s.id };
+    }""")
+    check('🚚 الشحن: الربح = 300 + 50 (دفعهم العميل للشحن) − 60 − 70 (الشحن كامل) = 220', abs(r['profit'] - 220) < 1e-9 and abs(r['saved'] - 220) < 1e-9 and abs(r['total'] - 350) < 1e-9 and abs(r['cost'] - 130) < 1e-9, r)
+    check('🚚 الشحن: اللي اتوزع على المساهمين = الربح بالظبط', abs(r['dist'] - 220) < 1e-6 and r['mark'] == 2, r)
+    # بيعة «قديمة»: نرجّعها للحساب الغلط زي ما كانت بتتسجل قبل التصليح (الربح زيادة 50 ومتوزع كده)، وبعدين نصححها
+    before = await page.evaluate("JSON.stringify({ sh: DATA.shareholders, ev: (DATA.paymentEvents||[]).filter(e => e.saleId === '%s') })" % r['sid'])
+    r2 = await page.evaluate("""(sid) => {
+      const s = DATA.sales.find(x => x.id === sid), k = (s.profit + 50) / s.profit;
+      _scaleSaleDistributions(sid, k); (DATA.paymentEvents || []).forEach(e => { if(e.saleId === sid) e.profitShare *= k; });
+      s.cost -= 50; s.profit += 50; if(s.rev) s.rev.unitCost -= 50; delete s.shipCalc;
+      saveData(DATA); showTab('log');
+      const ban = document.getElementById('shipFixBanner');
+      return { flagged: shipDoubleSales().length, banner: ban && !ban.hidden ? ban.innerText : '' };
+    }""", r['sid'])
+    check('🚚 البيعة اللي اتسجلت بالحساب القديم بتظهر بتنبيه في سجل المبيعات', r2['flagged'] == 1 and '50' in r2['banner'], r2)
+    await page.evaluate("void fixShipDoubleAll()"); await page.wait_for_timeout(700)
+    after = await page.evaluate("JSON.stringify({ sh: DATA.shareholders, ev: (DATA.paymentEvents||[]).filter(e => e.saleId === '%s') })" % r['sid'])
+    r3 = await page.evaluate("(sid) => { const s = DATA.sales.find(x => x.id === sid); return { profit: s.profit, cost: s.cost, mark: s.shipCalc, left: shipDoubleSales().length, banner: !document.getElementById('shipFixBanner').hidden }; }", r['sid'])
+    check('🚚 «صحّح الحساب»: الربح رجع 220، وأرصدة المساهمين وكشوفهم رجعت زي التسجيل الصح بالظبط', abs(r3['profit'] - 220) < 1e-9 and abs(r3['cost'] - 130) < 1e-9 and r3['mark'] == 2 and r3['left'] == 0 and not r3['banner'] and _close(json.loads(after), json.loads(before)), r3)
+    check('🚚 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_fast_open(b):
     store = {'tayyib_sync/_config': {'activeCode': 'X'}}
     ctx, page, errs = await open_app(b, store=store)
@@ -373,7 +419,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

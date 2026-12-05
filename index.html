@@ -864,6 +864,13 @@
     #saleActionBar .btn{width:100%; justify-content:center; font-size:14px; padding:0 10px;}
   }
 
+
+  /* 🚚 تنبيه البيعات اللي الشحن فيها اتحسب مرتين */
+  .ship-fix{display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; background:var(--warn-soft); border:1px solid var(--warn-line, var(--warn)); color:var(--ink); border-radius:12px; padding:10px 14px; margin:0 0 12px; font-size:14.5px; line-height:1.6;}
+  .ship-fix[hidden]{display:none;}
+  .ship-fix .sfb-text{flex:1 1 260px; min-width:0;}
+  .ship-fix .btn{flex:0 0 auto;}
+
   /* ───── 📄 كشف الحساب ───── */
   #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
   #stmtModal.open{display:block;}
@@ -1967,6 +1974,7 @@
   <div class="tab" id="tab-log">
     <div class="card">
       <h2>سجل المبيعات</h2>
+      <div id="shipFixBanner" class="ship-fix" hidden></div>
       <div class="toolbar">
         <span class="muted">إجمالي المبيعات: <b id="totalSales">0</b> جنيه — إجمالي الأرباح: <b id="totalProfit">0</b> جنيه — عدد العمليات: <b id="totalCount">0</b></span>
       </div>
@@ -4238,6 +4246,93 @@ function labelAllTables(){
   document.querySelectorAll('main input[type="number"]:not([inputmode])').forEach(i => i.setAttribute('inputmode', 'decimal'));
 }
 
+
+// ═══════════════════════════════════════════════════════════════════════
+// 🚚 تصليح حساب الشحن — «ما دفعه العميل للشحن» كان بيدخل الربح مرتين:
+//   مرة زيادة في سعر البيع، ومرة بيقلل تكلفة الشحن (الصافي). دلوقتي الشحن كامل في التكلفة واللي دفعه العميل في السعر.
+// البيعات اللي اتسجلت بالحساب القديم (shipCalc مش موجود + فيها شحن ودفع عميل للشحن):
+//   الفرق = الأقل من (تكلفة الشحن، اللي دفعه العميل) — التكلفة بتزيد بيه والربح بيقل بيه،
+//   وتوزيع ربح البيعة على المساهمين بيتصغّر بنفس نسبه الأصلية بالظبط (مش بالنسبة الحالية).
+//   السعر والكاش والديون والعربون مش بيتغيّروا.
+// ═══════════════════════════════════════════════════════════════════════
+function shipDoubleSales(){
+  return (DATA.sales || []).filter(s => s && !s.shipCalc && s.orderStatus !== 'ملغي'
+    && (Number(s.shippingPaid) || 0) > 0.004 && (Number(s.shippingTotal) || 0) > 0.004);
+}
+function _shipDoubleDelta(s){ return Math.min(Number(s.shippingTotal) || 0, Number(s.shippingPaid) || 0); }
+function _scaleSaleDistributions(saleId, factor){
+  const sh = DATA.shareholders; let n = 0;
+  (sh.distributions || []).forEach(d => {
+    if(d.sourceType !== 'sale' || d.sourceId !== saleId) return;
+    (d.entries || []).forEach(e => {
+      const a = Number(e.amount) || 0, diff = a * factor - a;
+      if(e.section === 'A'){ const p = sh.sectionA.find(x => x.id === e.partnerId); if(p) p.earned = (Number(p.earned) || 0) + diff; }
+      else if(e.section === 'B-investor') sh.sectionB.investor.earned = (Number(sh.sectionB.investor.earned) || 0) + diff;
+      else if(e.section === 'B-owner') sh.sectionB.owner.earned = (Number(sh.sectionB.owner.earned) || 0) + diff;
+      e.amount = a * factor;
+    });
+    d.totalProfit = (Number(d.totalProfit) || 0) * factor;
+    if(d.charity){
+      d.charity.fixedAmount = (Number(d.charity.fixedAmount) || 0) * factor;
+      d.charity.bAmount = (Number(d.charity.bAmount) || 0) * factor;
+      if(d.charity.gave) Object.keys(d.charity.gave).forEach(k => { d.charity.gave[k] = (Number(d.charity.gave[k]) || 0) * factor; });
+    }
+    n++;
+  });
+  return n;
+}
+function _fixShipDoubleSale(s){
+  const delta = _shipDoubleDelta(s);
+  const oldProfit = Number(s.profit) || 0, newProfit = oldProfit - delta, price = Number(s.salePrice) || 0;
+  s.cost = (Number(s.cost) || 0) + delta;
+  s.profit = newProfit;
+  if(s.rev && typeof s.rev.unitCost === 'number') s.rev.unitCost += delta;
+  (DATA.paymentEvents || []).forEach(ev => {
+    if(!ev || ev.saleId !== s.id || ev.keptAfterCancel) return;
+    if(Math.abs(oldProfit) > 1e-9) ev.profitShare = (Number(ev.profitShare) || 0) * (newProfit / oldProfit);
+    else if(price > 0) ev.profitShare = newProfit * Math.min((Number(ev.amount) || 0) / price, 1);
+  });
+  if(Math.abs(oldProfit) > 1e-9) _scaleSaleDistributions(s.id, newProfit / oldProfit);
+  else if(s.status === 'منتهي' && !s.profitDistributed) distributeSaleProfit(s, s.date);
+  s.shipCalc = 2;
+  if(!s.history) s.history = [];
+  s.history.push({ status:'تصحيح حساب الشحن', date: todayLocal(),
+    detail: `الربح: ${+oldProfit.toFixed(2)}←${+newProfit.toFixed(2)} — «ما دفعه العميل للشحن» كان متحسب مرتين (شحن ${+(Number(s.shippingTotal)||0).toFixed(2)}، دفع العميل ${+(Number(s.shippingPaid)||0).toFixed(2)})` });
+  return delta;
+}
+function _nSales(n){ return n === 1 ? 'بيعة واحدة' : (n === 2 ? 'بيعتين' : (n <= 10 ? n + ' بيعات' : n + ' بيعة')); }
+let _shipFixToasted = false;
+function renderShipFixBanner(){
+  const el = document.getElementById('shipFixBanner'); if(!el) return;
+  const list = shipDoubleSales();
+  if(!list.length){ el.hidden = true; el.innerHTML = ''; return; }
+  const total = list.reduce((t, x) => t + _shipDoubleDelta(x), 0);
+  el.hidden = false;
+  el.innerHTML = `<div class="sfb-text">⚠️ <b>${_nSales(list.length)}</b> اتسجلت قبل تصليح حساب الشحن: «ما دفعه العميل للشحن» اتحسب فيها مرتين، فالربح المسجّل زيادة <b>${sfmt(total)} جنيه</b>.</div><button class="btn small" type="button" id="shipFixBtn" onclick="fixShipDoubleAll()">🔧 صحّح الحساب</button>`;
+  if(!_shipFixToasted && typeof currentTab === 'function' && currentTab() !== 'log'){
+    _shipFixToasted = true;
+    setTimeout(() => uiToast(`⚠️ ${_nSales(list.length)} الشحن فيها محسوب مرتين`, { type:'warn', ms:9000, action:{ label:'افتح سجل المبيعات', fn:() => showTab('log') } }), 1200);
+  }
+}
+async function fixShipDoubleAll(){
+  const list = shipDoubleSales();
+  if(!list.length){ renderShipFixBanner(); uiToast('مفيش بيعات محتاجة تصحيح ✓', 'ok'); return; }
+  const total = list.reduce((t, x) => t + _shipDoubleDelta(x), 0);
+  const lines = list.slice(0, 8).map(x => `• ${x.date || '—'} — ${x.customer || '—'}: الربح ${sfmt(x.profit)} ← ${sfmt((Number(x.profit) || 0) - _shipDoubleDelta(x))}`).join('\n');
+  const ok = await uiConfirm(`🔧 تصحيح حساب الشحن\n«ما دفعه العميل للشحن» كان متحسب مرتين في ${_nSales(list.length)}:\n${lines}${list.length > 8 ? '\n…' : ''}\n\nالربح هيقل ${sfmt(total)} جنيه، ونصيب كل مساهم من البيعات دي هيقل بنفس نسبته الأصلية.\nالسعر والكاش والديون مش هيتغيّروا.`, { okText:'🔧 صحّح', cancelText:'مش دلوقتي', danger:false });
+  if(!ok) return;
+  return uiWithUndo(`✅ اتصحّح ربح ${_nSales(list.length)} (−${sfmt(total)} جنيه)`, () => {
+    try{ snapshotLocal('قبل تصحيح حساب الشحن', JSON.stringify(DATA)); }catch(e){}
+    list.forEach(_fixShipDoubleSale);
+    saveData(DATA);
+    try{ showTab(currentTab()); }catch(e){ try{ renderSalesLog(); }catch(e2){} }
+  });
+}
+if(typeof renderSalesLog === 'function'){
+  const _rsl = renderSalesLog;
+  renderSalesLog = function(){ const r = _rsl.apply(this, arguments); try{ renderShipFixBanner(); }catch(e){ console.warn(e); } return r; };
+}
+
 // ---------- التحكم المنفصل في الخصم من المخزون ----------
 // يقرأ مربع اختيار خصم مكوّن معيّن — لو العنصر مش موجود يعتبره "يُخصم" (الوضع الطبيعي)
 // ──────── السماح بالمخزون بالسالب — تأكيد بدل المنع (v27) ────────
@@ -5086,7 +5181,7 @@ function updateShippingNet(){
     el.textContent = '0 جنيه';
     el.style.color = 'var(--muted)';
   } else {
-    el.textContent = `${sfmt(net)} جنيه (${sfmt(total)} − ${sfmt(paidByCustomer)})`;
+    el.textContent = (paidByCustomer - total > 0.004) ? `العميل دفع ${sfmt(paidByCustomer - total)} جنيه زيادة (${sfmt(paidByCustomer)} − ${sfmt(total)})` : `${sfmt(net)} جنيه (${sfmt(total)} − ${sfmt(paidByCustomer)})`;
     el.style.color = net > 0 ? 'var(--bad)' : 'var(--good)';
   }
 }
@@ -5325,7 +5420,7 @@ function computeScratchSale(){
 
   const unitCost = oilCost + alcoholCost + fixCost + bottleCost + stickerCost + boxCost + mfgCost;
   const { total: shippingTotal, paidByCustomer: shippingPaid, net: shippingNet } = getShippingValues();
-  const totalCost = unitCost * qty + shippingNet;
+  const totalCost = unitCost * qty + shippingTotal;   // 🚚 الشحن كامل في التكلفة (واللي دفعه العميل داخل في السعر)
   const salePricePerUnit = qty > 0 ? salePriceTotal / qty : salePriceTotal;
   const totalSalePrice = salePriceTotal + shippingPaid;
   const profit = totalSalePrice - totalCost;
@@ -5391,7 +5486,7 @@ function computeAgedSale(){
   const bottleCost = bottleCostPerUnit * qty;
   const stickerCost = stickerCostPerUnit * qty;
   const boxCost = boxCostPerUnit * qty;
-  const totalCost = contentCost + bottleCost + stickerCost + boxCost + mfgCost + shippingNet;
+  const totalCost = contentCost + bottleCost + stickerCost + boxCost + mfgCost + shippingTotal;   // 🚚
   const totalSalePrice = salePrice + shippingPaid;
   const profit = totalSalePrice - totalCost;
 
@@ -5528,7 +5623,7 @@ function computeBaliSale(){
   const baliTotalCost = info.avgCost * qty;
   const standTotalCost = standAddon ? standAddon.totalFrameCost : 0;
   const { total: shippingTotal, paidByCustomer: shippingPaid, net: shippingNet } = getShippingValues();
-  const totalCost = baliTotalCost + stickerCost + standTotalCost + shippingNet;
+  const totalCost = baliTotalCost + stickerCost + standTotalCost + shippingTotal;   // 🚚
   const totalSalePrice = salePrice + shippingPaid;
   const salePricePerUnit = qty > 0 ? salePrice / qty : salePrice;
   const profit = totalSalePrice - totalCost;
@@ -5550,9 +5645,9 @@ function computeStandSale(){
   const totalCost = unitCost * qty;
   const { total: shippingTotal, paidByCustomer: shippingPaid, net: shippingNet } = getShippingValues();
   const salePrice = totalSaleInput + shippingPaid; // السعر الإجمالي + ما دفعه العميل للشحن
-  const profit = salePrice - totalCost - shippingNet;
+  const profit = salePrice - totalCost - shippingTotal;   // 🚚
   return { mode:'stand', batchId, oilName:batch.oilName, standType:batch.standType,
-    unitCost, totalCost: totalCost + shippingNet, salePrice, totalSalePrice: salePrice, profit, batch, qty,
+    unitCost, totalCost: totalCost + shippingTotal, salePrice, totalSalePrice: salePrice, profit, batch, qty,
     shippingTotal, shippingPaid, shippingNet };
 }
 
@@ -5670,7 +5765,7 @@ function computeReadySale(){
   const { total: shippingTotal, paidByCustomer: shippingPaid, net: shippingNet } = getShippingValues();
   const standAddon = getReadyStandAddon();                       // v33.4
   const standTotalCost = standAddon ? standAddon.totalFrameCost : 0;
-  const totalCost = rp.unitCost * qty + standTotalCost + shippingNet;
+  const totalCost = rp.unitCost * qty + standTotalCost + shippingTotal;   // 🚚
   const totalSalePrice = salePriceTotal + shippingPaid;
   const profit = totalSalePrice - totalCost;
   return { mode:'ready', readyId:rid, oilName:rp.oilName, bottleName:rp.bottleName, percent:rp.percent,
@@ -5740,10 +5835,14 @@ function validateSaleLine(c){
 function salePreviewHtml(c){
   const saleMode = c.mode;
   const box = {};
-  const shippingRow = (c) => c.shippingTotal > 0 ? `
-    <tr><td>تكلفة الشحن الكاملة</td><td colspan="2">${sfmt(c.shippingTotal)} جنيه</td></tr>
-    <tr><td>دفع العميل للشحن</td><td colspan="2" style="color:var(--good)">+ ${sfmt(c.shippingPaid)} جنيه</td></tr>
-    <tr><td>صافي تكلفة الشحن عليك</td><td colspan="2" style="color:var(--bad)">− ${sfmt(c.shippingNet)} جنيه</td></tr>` : '';
+  const shippingRow = (c) => {   // 🚚 كل رقم داخل في الحساب مرة واحدة بس
+    if(!(c.shippingTotal > 0)) return '';
+    const _sn = (Number(c.shippingTotal)||0) - (Number(c.shippingPaid)||0);
+    return `
+    <tr><td>🚚 تكلفة الشحن الكاملة</td><td colspan="2" style="color:var(--bad)">− ${sfmt(c.shippingTotal)} جنيه <span class="muted">(داخلة في إجمالي التكلفة)</span></td></tr>
+    <tr><td>دفع العميل للشحن</td><td colspan="2" style="color:var(--good)">+ ${sfmt(c.shippingPaid)} جنيه <span class="muted">(داخل في سعر البيع)</span></td></tr>
+    <tr><td>صافي الشحن عليك</td><td colspan="2" style="color:${_sn > 0.004 ? 'var(--bad)' : 'var(--good)'}">${_sn > 0.004 ? sfmt(_sn) + ' جنيه' : (_sn < -0.004 ? 'العميل دفع ' + sfmt(-_sn) + ' جنيه زيادة' : 'صفر')}</td></tr>`;
+  };
 
   if(saleMode==='scratch'){
     box.innerHTML = `
@@ -5949,7 +6048,7 @@ function renderSaleCart(){
   }
   const t = cartTotals();
   const sh = getShippingValues();
-  const gCost = t.cost + sh.net, gPrice = t.price + sh.paidByCustomer, gProfit = gPrice - gCost;
+  const gCost = t.cost + sh.total,   /* 🚚 */ gPrice = t.price + sh.paidByCustomer, gProfit = gPrice - gCost;
   let h = '<table><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>التكلفة</th><th>سعر البيع</th><th>الربح</th><th></th></tr>';
   SALE_CART.forEach((l,i)=>{
     h += `<tr><td>${i+1}</td><td>${l.label}</td><td>${l.qty}</td><td>${sfmt(l.cost)}</td><td>${sfmt(l.price)}</td>
@@ -5961,7 +6060,7 @@ function renderSaleCart(){
   });
   h += `<tr><th colspan="2">الإجمالي (${SALE_CART.length} صنف)</th><th>${t.qty}</th><th>${sfmt(gCost)}</th><th>${sfmt(gPrice)}</th>
     <th style="color:${gProfit>=0?'var(--good)':'var(--bad)'}">${sfmt(gProfit)}</th><th></th></tr></table>`;
-  if(sh.total > 0) h += `<p class="muted">الإجمالي شامل الشحن: صافي تكلفة عليك ${sfmt(sh.net)} جنيه — دفع العميل ${sfmt(sh.paidByCustomer)} جنيه.</p>`;
+  if(sh.total > 0) h += `<p class="muted">الإجمالي شامل الشحن: تكلفة الشحن ${sfmt(sh.total)} جنيه داخلة في التكلفة، واللي دفعه العميل ${sfmt(sh.paidByCustomer)} جنيه داخل في سعر البيع — صافي الشحن عليك ${sfmt(sh.net)} جنيه.</p>`;
   h += '<p class="muted">اضغط «✔ تأكيد البيع» عشان تتسجل السلة كلها كبيعة واحدة.</p>';
   box.innerHTML = h;
   if(typeof updateRemainingDebtDisplay==='function') updateRemainingDebtDisplay();
@@ -5999,7 +6098,7 @@ function confirmCartSale(){
   });
 
   const t = cartTotals();
-  const totalCost = t.cost + sh.net;
+  const totalCost = t.cost + sh.total;   // 🚚 الشحن كامل في التكلفة
   const finalSalePrice = t.price + sh.paidByCustomer;
   const profit = finalSalePrice - totalCost;
   const pp = buyerIsShareholder ? { isPartial:false, paidNow: finalSalePrice, remaining: 0 } : getPartialPaymentInfo(finalSalePrice);
@@ -6344,6 +6443,7 @@ function buildLineRev(c, cf, saleQty){
 
 // v33.5: تسجيل البيعة في الداتا + الديون + أحداث الدفع + توزيع الأرباح + خصم المساهم
 function registerSaleRecord(newSale, o){
+  if((Number(newSale.shippingPaid)||0) > 0.004 && (Number(newSale.shippingTotal)||0) > 0.004) newSale.shipCalc = 2;   // 🚚 الشحن محسوب مرة واحدة
   { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
   DATA.sales.push(newSale);
   if(o.pp.isPartial){
