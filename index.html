@@ -671,7 +671,6 @@
       <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
       <span class="btn" onclick="document.getElementById('importFile').click()">⬆ استيراد</span>
     </label>
-    <button class="btn danger" onclick="resetData()">↺ إعادة ضبط</button>
   </div>
 </header>
 
@@ -2044,6 +2043,20 @@
 <pre id="rulesUidSnippet" style="direction:ltr;text-align:left;background:#f7f2e9;padding:10px;border-radius:8px;overflow-x:auto;font-size:12px;"></pre>
       </details>
     </div>
+    <div class="card" style="border:2px solid #e6a9a2;">
+      <h2>⚠️ منطقة خطر</h2>
+      <p class="muted" style="line-height:1.9;">«إعادة ضبط» بتمسح <b>كل</b> البيانات (المبيعات، المخزون، العملاء، المساهمين، الديون...) — ولو المزامنة شغالة <b>بتتمسح من كل الأجهزة</b>. بيتاخد نسخة احتياطية على الجهاز ده الأول.</p>
+      <div class="row" style="align-items:center; gap:8px;">
+        <input type="text" id="resetConfirmInput" placeholder="اكتب: امسح" autocomplete="off" style="max-width:170px;" oninput="document.getElementById('resetBtn').disabled = this.value.trim() !== 'امسح'">
+        <button class="btn danger" id="resetBtn" disabled onclick="resetData()">↺ إعادة ضبط كل البيانات</button>
+      </div>
+      <hr style="border:none; border-top:1px dashed #e6a9a2; margin:14px 0;">
+      <p class="muted" style="line-height:1.9;">«بيانات تجربة» بتضيف مبيعات وعمليات <b>وهمية</b> (أكتر من 200 ألف جنيه على 3 شهور) <b>فوق بياناتك الحقيقية</b> وبتتزامن لكل الأجهزة. استخدمها بس على حساب فاضي للتجربة.</p>
+      <div class="row" style="align-items:center; gap:8px;">
+        <input type="text" id="testDataConfirmInput" placeholder="اكتب: تجربة" autocomplete="off" style="max-width:170px;" oninput="document.getElementById('testDataBtn').disabled = this.value.trim() !== 'تجربة'">
+        <button class="btn secondary" id="testDataBtn" disabled onclick="generateTestData()">🧪 إنشاء بيانات تجربة (3 شهور)</button>
+      </div>
+    </div>
   </div>
 
   <div class="tab" id="tab-analysis">
@@ -2066,12 +2079,6 @@
         <button class="btn secondary" onclick="setAnalysisRangeAll()">كل البيانات</button>
         <button class="btn" onclick="runAnalysis()">تحليل</button>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>بيانات تجريبية</h2>
-      <p class="muted">يضيف هذا الزر عمليات ومبيعات وهمية لمدة 3 شهور سابقة للتأكد من أن التطبيق يعمل بشكل صحيح بجميع تبويباته.</p>
-      <button class="btn secondary" onclick="generateTestData()">إنشاء بيانات تجربة (3 شهور)</button>
     </div>
 
     <div class="card">
@@ -9907,8 +9914,9 @@ function importData(event){
 }
 
 function resetData(){
-  if(!confirm("⚠️ هل أنت متأكد؟ سيتم حذف كل المبيعات ودفعات التعتيق وإعادة المخزون لحالته الأصلية.\n\nهيتم حفظ نسخة احتياطية تلقائية قبل الحذف.")) return;
-  if(syncCode && !confirm('⚠️ المزامنة شغالة — المسح ده هيتعمم على كل الأجهزة (الموبايل والكمبيوتر). تكمل؟')) return;   // v35.2
+  const _ri = document.getElementById('resetConfirmInput');
+  if(!_ri || _ri.value.trim() !== 'امسح'){ alert('اكتب كلمة «امسح» في الخانة الأول.'); return; }
+  _ri.value = ''; { const _rb = document.getElementById('resetBtn'); if(_rb) _rb.disabled = true; }
   autoBackup(); snapshotLocal('قبل إعادة ضبط البيانات', JSON.stringify(DATA)); // نسخة احتياطية قبل المسح
   DATA = defaultData();
   saveData(DATA);
@@ -10270,6 +10278,9 @@ function runAnalysis(){
 
 // ---------- إنشاء بيانات تجربة (3 شهور) ----------
 function generateTestData(){
+  const _ti = document.getElementById('testDataConfirmInput');
+  if(!_ti || _ti.value.trim() !== 'تجربة'){ alert('اكتب كلمة «تجربة» في الخانة الأول.'); return; }
+  _ti.value = ''; { const _tb = document.getElementById('testDataBtn'); if(_tb) _tb.disabled = true; }
   if(!confirm('سيتم إضافة كمية كبيرة من العمليات والمبيعات الوهمية (بقيمة تتجاوز 200 ألف جنيه) لمدة 3 شهور سابقة لتجربة التطبيق. هل تريد الاستمرار؟')) return;
 
   const originalAlert = window.alert;
