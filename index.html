@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1e1610">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طيب المسلم">
 <script>try{ if(localStorage.getItem('tayyib_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; }catch(e){}</script>
 <!-- 🔤 خط IBM Plex Sans Arabic — بيتحمّل من غير ما يوقف الصفحة، ومن غير نت بيستخدم خط الجهاز -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -771,6 +777,93 @@
   p.muted[data-help="long"].open{display:block; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 12px;}
   @media (max-width:1023px){ .btn.small{min-height:40px;} .card h2 .help-toggle{min-height:36px;} }
 
+
+  /* ══════════ 🎨 (ج) الشاشات ══════════ */
+  /* الرئيسية */
+  .dash-wrap{display:flex; flex-direction:column; gap:var(--s4);}
+  .kpi-hero{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s3);}
+  .kpi{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--s4); box-shadow:var(--sh-1); min-width:0;}
+  .kpi-l{font-size:14px; color:var(--ink-2); font-weight:600;}
+  .kpi-v{font-size:26px; font-weight:700; color:var(--ink); margin-top:4px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .kpi-v small{font-size:13px; font-weight:600; color:var(--ink-3);}
+  .kpi-s{font-size:13px; color:var(--ink-3); margin-top:4px;}
+  .kpi.good .kpi-v{color:var(--ok);} .kpi.bad{border-color:var(--danger-line); background:var(--danger-soft);} .kpi.bad .kpi-v{color:var(--danger);}
+  .kpi.warn .kpi-v{color:var(--warn);}
+  .quick-acts{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s2);}
+  .quick-acts .btn{justify-content:center; min-height:48px; font-size:15px;}
+  .kpi-more{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap:var(--s2);}
+  .kpi-mini{border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 12px; background:var(--surface-2); min-width:0;}
+  .kpi-mini span{display:block; font-size:13px; color:var(--ink-3);}
+  .kpi-mini b{font-size:17px; color:var(--ink); white-space:nowrap;}
+  .kpi-mini b.neg{color:var(--danger);}
+  @media (max-width:1023px){
+    .kpi-hero{grid-template-columns:1fr; gap:var(--s2);}
+    .kpi{display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:12px; padding:14px var(--s4);}
+    .kpi-l{grid-column:1;} .kpi-v{grid-column:2; grid-row:1 / span 2; font-size:23px; margin:0;} .kpi-s{grid-column:1; margin-top:2px;}
+    .kpi-more{grid-template-columns:repeat(2, minmax(0, 1fr));}
+  }
+  /* سجل المبيعات: كروت على الموبايل */
+  .sale-cards{display:flex; flex-direction:column; gap:10px; margin:6px 0 4px;}
+  .sale-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:12px 14px; box-shadow:var(--sh-1);}
+  .sale-card.is-cancelled{opacity:.72; border-style:dashed;}
+  .sc-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
+  .sc-cust{font-size:16px; color:var(--ink); min-width:0; overflow-wrap:anywhere;}
+  .sc-price{font-size:17px; color:var(--ink); white-space:nowrap;} .sc-price small{font-size:12.5px; color:var(--ink-3); font-weight:600;}
+  .sc-prod{font-size:14.5px; color:var(--ink-2); margin-top:4px; line-height:1.6;}
+  .sc-qty{color:var(--ink-3); font-weight:600;}
+  .sc-meta{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; color:var(--ink-3); margin-top:6px;}
+  .sc-due{margin-top:8px; padding:6px 10px; border-radius:var(--r-sm); background:var(--danger-soft); color:var(--danger); font-size:13.5px;}
+  .sc-note{margin-top:8px; padding:8px 10px; border-radius:var(--r-sm); background:var(--warn-soft); color:var(--ink); font-size:14px; line-height:1.7; white-space:pre-line; overflow-wrap:anywhere;}
+  .sc-status{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .sc-status .statusPill{min-height:38px; padding:0 12px; font-size:13.5px; width:auto; max-width:100%;}
+  .sc-actions{display:flex; gap:8px; margin-top:10px;}
+  .sc-actions .btn{flex:1; justify-content:center;}
+  .sc-actions .sc-more{flex:0 0 52px; font-size:20px; letter-spacing:1px;}
+  .sc-hist{margin-top:8px; font-size:13px; color:var(--ink-3); line-height:1.6;}
+  .sc-items{margin-top:8px;}
+  .sale-note-row{color:var(--ink); background:var(--warn-soft); border-radius:6px; padding:1px 6px;}
+  @media (max-width:1023px){
+    #salesTable .day-group > .dayHeader{position:sticky; top:calc(var(--header-h) + 61px); z-index:5; margin:14px 0 6px; box-shadow:0 2px 6px rgba(31,23,18,.06);}
+  }
+  /* شريط بحث ثابت */
+  @media (max-width:1023px){
+    #tab-customers .card > .toolbar:has(#customerSearch){position:sticky; top:calc(var(--header-h) + 61px); z-index:7; background:var(--surface); margin:0 calc(-1 * var(--s4)) 10px; padding:10px var(--s4); border-bottom:1px solid var(--line);}
+    #tab-customers .card > .toolbar input, #tab-log .card > .toolbar input{width:100% !important;}
+  }
+  /* اتصال وواتساب */
+  .contact-btns{display:inline-flex; gap:6px; margin-inline-start:6px; vertical-align:middle;}
+  .contact-btns a{display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:32px; padding:0 8px; border-radius:var(--r-pill); border:1px solid var(--line); background:var(--surface-2); text-decoration:none; font-size:13px; color:var(--ink);}
+  .contact-btns a.wa{border-color:#bfe0cb; background:#e8f6ee; color:#11795a;}
+  html[data-theme="dark"] .contact-btns a.wa{border-color:#2c5a3e; background:#14301f; color:#62c78d;}
+  @media (max-width:1023px){ .contact-btns a{min-width:44px; height:40px; font-size:14px;} }
+  /* الجداول بتبقى كروت على الموبايل */
+  @media (max-width:1023px){
+    table.tbl-cards, table.tbl-cards > tbody, table.tbl-cards > tbody > tr, table.tbl-cards > tr, table.tbl-cards td{display:block; width:100%;}
+    table.tbl-cards > thead, table.tbl-cards tr.tbl-head{display:none;}
+    table.tbl-cards tr{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:8px 12px; margin-bottom:10px; box-shadow:var(--sh-1);}
+    table.tbl-cards td{border:0 !important; padding:5px 0 !important; display:flex; justify-content:space-between; align-items:center; gap:12px; text-align:left; min-height:32px; background:none !important;}
+    table.tbl-cards td[data-label]::before{content:attr(data-label); color:var(--ink-3); font-size:13px; font-weight:600; text-align:right; flex-shrink:0; max-width:48%;}
+    table.tbl-cards td:not([data-label]){display:block; text-align:right;}
+    table.tbl-cards td:first-child{font-weight:700; font-size:15.5px; color:var(--ink); border-bottom:1px solid var(--line) !important; padding-bottom:8px !important; margin-bottom:2px;}
+    table.tbl-cards td:first-child[data-label]::before{display:none;}
+    table.tbl-cards td:first-child{justify-content:flex-start;}
+    table.tbl-cards td > .btn, table.tbl-cards td > button{margin:2px;}
+    table.tbl-cards td:last-child:has(.btn){justify-content:flex-start; flex-wrap:wrap; gap:6px; padding-top:8px !important;}
+    table.tbl-cards td:last-child:has(.btn)::before{display:none;}
+    table.tbl-cards tr:hover td{background:none;}
+    table.tbl-cards input, table.tbl-cards select{max-width:62%;}
+  }
+  /* تسجيل البيع: أقسام بتتقفل، وزرار التأكيد ثابت تحت */
+  .sale-section-label{cursor:pointer; user-select:none;}
+  .sale-section-label::before{content:'▾'; font-size:12px; color:var(--ink-3); transition:transform .15s;}
+  .sale-section.collapsed > :not(.sale-section-label){display:none !important;}
+  .sale-section.collapsed .sale-section-label::before{transform:rotate(90deg);}
+  .sale-section.collapsed{padding-bottom:4px;}
+  @media (max-width:1023px){
+    #saleActionBar{position:sticky; bottom:calc(var(--nav-h) + 8px + env(safe-area-inset-bottom, 0px)); z-index:20; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); box-shadow:var(--sh-2); padding:10px; margin:12px 0 0 !important; display:grid !important; grid-template-columns:1fr 1.4fr; gap:8px;}
+    #saleActionBar .btn{width:100%; justify-content:center; font-size:14px; padding:0 10px;}
+  }
+
   /* ───── 📄 كشف الحساب ───── */
   #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
   #stmtModal.open{display:block;}
@@ -930,7 +1023,7 @@
   <div class="tab active" id="tab-dashboard">
     <div class="card">
       <h2>📊 نظرة سريعة على المشروع</h2>
-      <div class="grid" id="dashCards" style="grid-template-columns:repeat(auto-fit,minmax(min(170px, 100%),1fr)); gap:12px;"></div>
+      <div id="dashCards" class="dash-wrap"></div>
     </div>
 
     <div class="card">
@@ -1324,8 +1417,8 @@
         </div>
       </div>
 
-      <!-- أزرار التأكيد -->
-      <div class="row" style="margin-top:4px;">
+      <!-- أزرار التأكيد (ثابتة تحت على الموبايل) -->
+      <div class="row" id="saleActionBar" style="margin-top:4px;">
         <button class="btn secondary" onclick="previewSale()">🔍 احسب التكلفة والربح</button>
         <button class="btn" id="confirmBtn" disabled onclick="confirmSale()">✔ تأكيد البيع وخصم من المخزون</button>
       </div>
@@ -1917,6 +2010,9 @@
               <option value="تجهيز">تجهيز</option><option value="تسليم">تسليم</option>
               <option value="تحصيل">تحصيل</option><option value="منتهي">منتهي</option>
             </select>
+          </div>
+          <div class="field" style="grid-column:1 / -1;"><label for="saleEditNotes">📝 ملاحظات البيعة</label>
+            <textarea id="saleEditNotes" rows="2" placeholder="أي ملاحظة تخص البيعة دي..." style="resize:vertical;"></textarea>
           </div>
           <div class="field"><label>حالة الطلب</label>
             <select id="saleEditOrder">
@@ -3802,20 +3898,25 @@ function updateHeaderSync(state, extra){
 // ── 📱 الجداول العريضة بتتسحب جوه مكانها بدل ما الصفحة كلها تتسحب ──
 function wrapTables(){
   document.querySelectorAll('main table').forEach(t => {
-    if(t.closest('.tbl-wrap') || t.closest('#stmtSheet')) return;
+    if(t.closest('.tbl-wrap') || t.closest('#stmtSheet') || t.id === 'salesTable') return;
     const p = t.parentElement; if(!p) return;
     if(p.children.length === 1 && p.tagName === 'DIV' && /(auto|scroll)/.test(p.style.overflowX || p.style.overflow || '')){ p.classList.add('tbl-wrap'); return; }
     const w = document.createElement('div'); w.className = 'tbl-wrap';
     p.insertBefore(w, t); w.appendChild(t);
   });
+  if(typeof labelAllTables === 'function') labelAllTables();
 }
 (function(){
   const mainEl = document.querySelector('main'); if(!mainEl || !window.MutationObserver) return;
   let queued = false;
   new MutationObserver(muts => {
     if(queued) return;
-    for(const m of muts) for(const n of m.addedNodes){
-      if(n.nodeType === 1 && (n.tagName === 'TABLE' || (n.querySelector && n.querySelector('table')))){ queued = true; Promise.resolve().then(() => { queued = false; wrapTables(); }); return; }
+    for(const m of muts){
+      const tgt = m.target;
+      if(tgt && tgt.nodeType === 1 && (tgt.tagName === 'TABLE' || tgt.tagName === 'TBODY')){ queued = true; Promise.resolve().then(() => { queued = false; wrapTables(); }); return; }
+      for(const n of m.addedNodes){
+        if(n.nodeType === 1 && (n.tagName === 'TABLE' || n.tagName === 'TR' || (n.querySelector && n.querySelector('table')))){ queued = true; Promise.resolve().then(() => { queued = false; wrapTables(); }); return; }
+      }
     }
   }).observe(mainEl, { childList:true, subtree:true });
   wrapTables();
@@ -4053,6 +4154,89 @@ function collapseLongHelp(){
   });
 }
 document.querySelectorAll('.tabBtn').forEach(btn => btn.addEventListener('click', () => setTimeout(collapseLongHelp, 0)));
+
+// 🏠 أزرار الرئيسية السريعة
+function dashQuick(what){
+  if(what === 'sale'){ showTab('sale'); return; }
+  if(what === 'expense'){
+    showTab('purchases');
+    const k = document.getElementById('purchaseKind');
+    if(k){ k.value = 'expense'; try{ onPurchaseKindChange(); }catch(e){} }
+    setTimeout(()=>{ const a = document.getElementById('purchaseAmount') || document.getElementById('purchaseDesc'); if(a){ a.scrollIntoView({ block:'center' }); a.focus(); } }, 150);
+    return;
+  }
+  if(what === 'collect'){ const f = document.getElementById('statusFilter'); if(f) f.value = 'تحصيل'; showTab('log'); }
+}
+// ⋯ قايمة إجراءات (bottom sheet على الموبايل)
+function uiActions(title, actions){
+  if(window.__uiAuto) return;
+  const ov = document.createElement('div'); ov.className = 'ui-overlay';
+  const dlg = document.createElement('div'); dlg.className = 'ui-dialog'; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true');
+  dlg.innerHTML = `<div class="ui-head"><div class="ui-title">${_uiEsc(title || 'إجراءات')}</div><button type="button" class="ui-x" aria-label="إغلاق">✕</button></div>` +
+    `<div class="ui-fields">${actions.map((a, k) => `<button type="button" class="btn ${a.danger ? 'primary-danger' : 'secondary'}" data-k="${k}" style="width:100%; justify-content:flex-start; min-height:48px; font-size:15px;">${_uiEsc(a.label)}</button>`).join('')}</div><div class="ui-foot"></div>`;
+  ov.appendChild(dlg); document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if(e.key === 'Escape'){ e.preventDefault(); close(); } };
+  document.addEventListener('keydown', onKey, true);
+  ov.addEventListener('mousedown', e => { if(e.target === ov) close(); });
+  dlg.querySelector('.ui-x').onclick = close;
+  dlg.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { close(); try{ actions[Number(b.dataset.k)].fn(); }catch(e){ console.error(e); } });
+  setTimeout(() => { const f = dlg.querySelector('[data-k]'); if(f) f.focus(); }, 40);
+}
+function saleMoreMenu(id){
+  const s = DATA.sales.find(x => x.id === id); if(!s) return;
+  const acts = [{ label:'📅 تعديل التاريخ', fn:() => editRecordDate('sales', id, 'date', 'renderSalesLog') }];
+  if(s.mode === 'multi' && Array.isArray(s.items)) acts.push({ label:'🧺 الأصناف', fn:() => toggleMultiSaleDetails(id) });
+  if(s.mode === 'bali' && s.orderStatus !== 'ملغي') acts.push({ label:'🔁 استبدال', fn:() => openExchangeModal(id) });
+  acts.push({ label:'🗑 حذف البيعة نهائياً', danger:true, fn:() => deleteSale(id) });
+  uiActions(`${s.customer || ''} — ${sfmt(s.salePrice)} جنيه`, acts);
+}
+const _isMobileUI = () => window.innerWidth < 1024;
+(function(){
+  let last = _isMobileUI();
+  window.addEventListener('resize', () => {
+    const m = _isMobileUI(); if(m === last) return; last = m;
+    if(currentTab() === 'log' && typeof renderSalesLog === 'function'){ try{ renderSalesLog(); }catch(e){} }
+  });
+})();
+// واتساب واتصال: أرقام مصر 01xxxxxxxxx → 201xxxxxxxxx
+function waNumber(phone){
+  const d = _uiDigits(phone).replace(/^\+/, '').replace(/\D/g, '');
+  if(!d) return '';
+  if(d.startsWith('20')) return d;
+  if(d.startsWith('0')) return '2' + d;
+  return d;
+}
+function contactBtns(phone){
+  const d = _uiDigits(phone).replace(/[^\d+]/g, '');
+  if(!d || d.replace(/\D/g, '').length < 7) return '';
+  return `<span class="contact-btns"><a href="tel:${d}" aria-label="اتصال" title="اتصال">📞</a><a class="wa" href="https://wa.me/${waNumber(phone)}" target="_blank" rel="noopener" aria-label="واتساب" title="واتساب">واتساب</a></span>`;
+}
+// 📱 الجداول بتبقى كروت على الموبايل: كل خانة بتاخد اسم العمود بتاعها
+function labelTableCells(t){
+  const rows = Array.from(t.rows);
+  const head = rows.find(r => r.cells.length && Array.from(r.cells).every(c => c.tagName === 'TH'));
+  if(!head) return;
+  const names = []; Array.from(head.cells).forEach(c => { const n = (c.textContent || '').trim(); for(let k = 0; k < (c.colSpan || 1); k++) names.push(n); });
+  if(names.length < 4) return;
+  head.classList.add('tbl-head');
+  t.classList.add('tbl-cards');
+  rows.forEach(r => {
+    if(r === head) return;
+    let col = 0;
+    Array.from(r.cells).forEach(c => {
+      if(c.tagName === 'TD' && !c.hasAttribute('data-label') && (c.colSpan || 1) === 1 && names[col]) c.setAttribute('data-label', names[col]);
+      col += c.colSpan || 1;
+    });
+  });
+}
+function labelAllTables(){
+  document.querySelectorAll('main table').forEach(t => {
+    if(t.closest('#salesTable, #stmtSheet, #tab-analysis, .no-cards')) return;
+    try{ labelTableCells(t); }catch(e){}
+  });
+  document.querySelectorAll('main input[type="number"]:not([inputmode])').forEach(i => i.setAttribute('inputmode', 'decimal'));
+}
 
 // ---------- التحكم المنفصل في الخصم من المخزون ----------
 // يقرأ مربع اختيار خصم مكوّن معيّن — لو العنصر مش موجود يعتبره "يُخصم" (الوضع الطبيعي)
@@ -4595,21 +4779,29 @@ function renderDashboard(){
   const woodBalance = Number(DATA.woodBalance)||0;
   const totalCapital = invTotal + cash.balance + woodBalance;
 
-  const cardHtml = (label, value, color)=>`
-    <div style="background:var(--card-bg,#fff); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center;">
-      <div class="muted" style="font-size:13px; margin-bottom:6px;">${label}</div>
-      <div style="font-size:22px; font-weight:bold; color:${color};">${sfmt(value)} <span style="font-size:13px;">جنيه</span></div>
-    </div>`;
+  // 🏠 أهم 3 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
+  const monthKey = today.slice(0, 7);
+  const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && s.orderStatus!=='ملغي');
+  const monthProfit = monthSales.reduce((t,s)=> t + (Number(s.profit)||0), 0);
+  const hero = (icon, label, value, tone, sub)=>`<div class="kpi ${tone||''}"><div class="kpi-l">${icon} ${label}</div><div class="kpi-v">${sfmt(value)} <small>جنيه</small></div>${sub ? `<div class="kpi-s">${sub}</div>` : ''}</div>`;
+  const mini = (label, value)=>`<div class="kpi-mini"><span>${label}</span><b class="${value < 0 ? 'neg' : ''}">${sfmt(value)}</b> <small class="muted">جنيه</small></div>`;
   const dashCards = document.getElementById('dashCards');
   if(dashCards){
     dashCards.innerHTML =
-      cardHtml('🏦 إجمالي رأس المال', totalCapital, 'var(--accent)') +
-      cardHtml('💵 رصيد الكاش', cash.balance, cash.balance>=0?'var(--good)':'var(--bad)') +
-      cardHtml('🛣 فلوس في الشارع', streetMoney, streetMoney>0?'var(--bad)':'var(--good)') +
-      cardHtml('📈 مبيعات آخر 7 أيام', weekRevenue, 'var(--accent)') +
-      cardHtml('💚 ربح آخر 7 أيام', weekProfit, weekProfit>=0?'var(--good)':'var(--bad)') +
-      cardHtml('📦 قيمة المخزون والأصول', invTotal, 'var(--accent2)') +
-      (woodBalance !== 0 ? cardHtml('🪵 رصيد لدى مورد الخشب', woodBalance, woodBalance>=0?'var(--good)':'var(--bad)') : '');
+      `<div class="kpi-hero">` +
+        hero('💵', 'الكاش', cash.balance, cash.balance < 0 ? 'bad' : '', cash.balance < 0 ? 'الرصيد بالسالب — راجع السيولة' : 'رصيد الخزنة دلوقتي') +
+        hero('🛣', 'فلوس في الشارع', streetMoney, streetMoney > 0.01 ? 'warn' : '', collectSales.length ? `${collectSales.length} بيعة مستنية تحصيل` : 'مفيش فلوس برّه') +
+        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر`) +
+      `</div>` +
+      `<div class="quick-acts">` +
+        `<button class="btn" onclick="dashQuick('sale')">＋ بيعة</button>` +
+        `<button class="btn secondary" onclick="dashQuick('expense')">＋ مصروف</button>` +
+        `<button class="btn secondary" onclick="dashQuick('collect')">💰 تحصيل${collectSales.length ? ` (${collectSales.length})` : ''}</button>` +
+      `</div>` +
+      `<div class="kpi-more">` +
+        mini('🏦 إجمالي رأس المال', totalCapital) + mini('📈 مبيعات آخر 7 أيام', weekRevenue) + mini('💚 ربح آخر 7 أيام', weekProfit) +
+        mini('📦 قيمة المخزون والأصول', invTotal) + (woodBalance !== 0 ? mini('🪵 رصيد لدى مورد الخشب', woodBalance) : '') +
+      `</div>`;
   }
 
   // ---- جدول التحصيل ----
@@ -4643,7 +4835,7 @@ function renderDashboard(){
     } else {
       due.forEach(c=>{
         const overdue = c.nextContact < today;
-        h += `<tr><td>${c.name}</td><td>${c.phone||'—'}</td><td>${c.area||'—'} / ${c.street||'—'}</td>
+        h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.area||'—'} / ${c.street||'—'}</td>
           <td style="color:${overdue?'var(--bad)':'var(--good)'};">${c.nextContact}${overdue?' ⚠️ فات':''}</td>
           <td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td></tr>`;
       });
@@ -8862,6 +9054,7 @@ function openSaleEdit(id){
   const match = DATA.customers.find(c=>c.name===s.customer);
   csel.value = match ? match.id : '';
   document.getElementById('saleEditSource').value = s.source||'أخرى';
+  { const _n = document.getElementById('saleEditNotes'); if(_n) _n.value = s.notes || ''; }   // 📝
   document.getElementById('saleEditDate').value = s.date||'';
   document.getElementById('saleEditPrice').value = s.salePrice;
   const paidNow = (s.paidNow !== undefined && s.paidNow !== null) ? s.paidNow : s.salePrice;
@@ -8912,6 +9105,7 @@ async function saveSaleEdit(){
   const cid = document.getElementById('saleEditCustomer').value;
   if(cid){ const c = DATA.customers.find(x=>x.id===cid); if(c) s.customer = c.name; }
   s.source = document.getElementById('saleEditSource').value;
+  { const _n = document.getElementById('saleEditNotes'); if(_n){ const _t = _n.value.trim(); if(_t) s.notes = _t; else delete s.notes; } }   // 📝 ملاحظة البيعة
   const newDate = document.getElementById('saleEditDate').value; if(newDate) s.date = newDate;
   const ord = document.getElementById('saleEditOrder').value;
   // اختيار «ملغي» من فورم التعديل = نفس منطق الإلغاء الكامل (إرجاع المكونات للمخزون وعكس الأرباح)
@@ -9581,7 +9775,7 @@ function renderCustomers(){
           <button class="btn secondary small" onclick="cancelInlineEdit()">إلغاء</button>
         </td></tr>`;
     } else {
-      h += `<tr><td>${c.name}</td><td>${c.phone||'—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.area||'—'}</td><td>${c.street||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
+      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.area||'—'}</td><td>${c.street||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
         <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
@@ -9850,7 +10044,7 @@ function renderSalesLog(){
 
   // البحث النصي — يتخطّى لو البحث نفسه كان عن الملغية
   if(sq && !searchWantsCancelled){
-    filtered = filtered.filter(s=> [s.customer,s.oil,s.bottle,s.source,s.cancelReason].some(v=> (v||'').toLowerCase().includes(sq)));
+    filtered = filtered.filter(s=> [s.customer,s.oil,s.bottle,s.source,s.cancelReason,s.notes].some(v=> (v||'').toLowerCase().includes(sq)));   // 📝 الملاحظة كمان
   }
 
   // totals (تعكس الفلتر الحالي)
@@ -9889,12 +10083,15 @@ function renderSalesLog(){
         dayOil += (s.oilGrams||0)*(s.qty||1); dayAlcohol += (s.alcoholMl||0)*(s.qty||1);
       }
     });
-    out += `<div class="dayHeader">
+    const _mob = _isMobileUI();
+    out += _mob
+      ? `<section class="day-group"><div class="dayHeader">📅 ${date} · ${rows.length} ${rows.length === 1 ? 'بيعة' : 'بيعات'} · ${sfmt(daySales)} جنيه · ربح ${sfmt(dayProfit)}</div>`
+      : `<div class="dayHeader">
       📅 ${date} — عدد العمليات: ${rows.length} | إجمالي المبيعات: ${sfmt(daySales)} جنيه | صافي الربح: ${sfmt(dayProfit)} جنيه |
       الزيت المستخدم: ${fmt(dayOil)} جم | الكحول المستخدم: ${fmt(dayAlcohol)} جم
     </div>`;
 
-    let h = '<table><tr><th>العميل</th><th>المصدر</th><th>الطريقة</th><th>المنتج</th><th>الكمية</th><th>⚖️ الوزن (جم)</th><th>التكلفة</th><th>سعر البيع</th><th>الشحن</th><th>الربح</th><th>حالة العملية</th><th>حالة الطلب</th><th></th></tr>';
+    let h = _mob ? '<div class="sale-cards">' : '<table><tr><th>العميل</th><th>المصدر</th><th>الطريقة</th><th>المنتج</th><th>الكمية</th><th>⚖️ الوزن (جم)</th><th>التكلفة</th><th>سعر البيع</th><th>الشحن</th><th>الربح</th><th>حالة العملية</th><th>حالة الطلب</th><th></th></tr>';
     rows.forEach(s=>{
       const history = (s.history && s.history.length) ? s.history : [{status:s.status, date:s.date}];
       const historyText = history.map(h2=>{
@@ -9923,6 +10120,30 @@ function renderSalesLog(){
       const wtLabel = totalWt > 0
         ? (unitOilG > 0 ? `<span title="زيت ${fmt(unitOilG*qty)} جم + كحول ${fmt(unitAlcG*qty)} جم">${fmt(totalWt)}</span>` : fmt(totalWt))
         : '—';
+      if(_mob){
+        const _debt = (DATA.debts||[]).find(d=>d.saleId===s.id && !d.settled);
+        const _due = _debt && Number(_debt.remaining) > 0.01 ? Number(_debt.remaining) : 0;
+        const _note = String(s.notes||'').trim();
+        h += `<div class="sale-card${cancelled ? ' is-cancelled' : ''}">
+          <div class="sc-top"><b class="sc-cust">${s.customer}</b><b class="sc-price">${sfmt(s.salePrice)} <small>جنيه</small></b></div>
+          <div class="sc-prod">${productLabel}${qty > 1 && s.mode !== 'multi' ? ` <span class="sc-qty">× ${qty}</span>` : ''}</div>
+          <div class="sc-meta"><span>${modeLabel(s.mode)}</span><span>${s.source||'غير محدد'}</span><span>ربح <b style="color:${s.profit>=0?'var(--good)':'var(--bad)'}">${sfmt(s.profit)}</b></span>${s.shippingTotal > 0 ? `<span>شحن <b style="color:var(--bad)">−${sfmt(s.shippingNet)}</b></span>` : ''}</div>
+          ${_due ? `<div class="sc-due">💳 متبقي على العميل: <b>${sfmt(_due)} جنيه</b></div>` : ''}
+          ${_note ? `<div class="sc-note">📝 ${_uiEsc(_note)}</div>` : ''}
+          <div class="sc-status">
+            <select class="statusPill status-${s.status}" onchange="updateSaleStatus('${s.id}', this.value)" ${cancelled?'disabled':''} aria-label="حالة البيعة">${statusOptions(s.status)}</select>
+            <select class="statusPill" onchange="updateOrderStatus('${s.id}', this.value)" aria-label="حالة الطلب">${orderStatusOptions(s.orderStatus||'تم التأكيد')}</select>
+          </div>
+          <div class="sc-actions">
+            <button class="btn small" onclick="copyOrderInfo('${s.id}')" style="background:var(--info);">📋 نسخ</button>
+            <button class="btn secondary small" onclick="openSaleEdit('${s.id}')">✏️ تعديل</button>
+            <button class="btn secondary small sc-more" onclick="saleMoreMenu('${s.id}')" aria-label="باقي الإجراءات" title="باقي الإجراءات">⋯</button>
+          </div>
+          ${s.mode==='multi' && Array.isArray(s.items) ? `<div id="multiDet_${s.id}" class="sc-items" style="display:none;">${multiSaleItemsHtml(s)}</div>` : ''}
+          <div class="sc-hist">السجل: ${historyText}${cancelled&&s.cancelReason?` | سبب الإلغاء: ${s.cancelReason}`:''}${s.orderStatus==='طلب التأجيل'&&s.followUpDate?` | متابعة: ${s.followUpDate}`:''}</div>
+        </div>`;
+        return;
+      }
       const shippingLabel = s.shippingTotal > 0 ? `<span title="كاملة: ${sfmt(s.shippingTotal)} | عميل: ${sfmt(s.shippingPaid)}" style="color:var(--bad)">−${sfmt(s.shippingNet)}</span>` : '—';
       h += `<tr><td>${s.customer}</td><td>${s.source||'غير محدد'}</td><td>${modeLabel(s.mode)}</td><td>${productLabel}</td><td>${qty}</td><td>${wtLabel}</td>
         <td>${sfmt(s.cost)}</td><td>${sfmt(s.salePrice)}${(()=>{ const _d=(DATA.debts||[]).find(d=>d.saleId===s.id && !d.settled); return _d && Number(_d.remaining)>0.01 ? `<br><span style="color:var(--bad);font-size:max(var(--fs-min), 11px);font-weight:bold;">💳 متبقي ${sfmt(_d.remaining)}</span>` : ''; })()}${depositBadgeHtml(s)}</td><td>${shippingLabel}</td>
@@ -9936,9 +10157,9 @@ function renderSalesLog(){
         ${s.mode==='bali' && s.orderStatus!=='ملغي' ? `<button class="btn small" onclick="openExchangeModal('${s.id}')">استبدال</button>` : ''}
         <button class="btn danger small" onclick="deleteSale('${s.id}')" title="حذف نهائي — بيتعامل زي الإلغاء وبعدين بيشيل البيعة من السجل">🗑 حذف</button></td></tr>
       ${s.mode==='multi' && Array.isArray(s.items) ? `<tr id="multiDet_${s.id}" style="display:none;"><td colspan="13" style="border-top:none;background:var(--surface-2);">${multiSaleItemsHtml(s)}</td></tr>` : ''}
-      <tr><td colspan="13" style="border-top:none; padding-top:0;"><span class="muted">السجل: ${historyText}${cancelled&&s.cancelReason?` | سبب الإلغاء: ${s.cancelReason}`:''}${s.orderStatus==='طلب التأجيل'&&s.followUpDate?` | متابعة: ${s.followUpDate}`:''}</span></td></tr>`;
+      <tr><td colspan="13" style="border-top:none; padding-top:0;"><span class="muted">السجل: ${historyText}${cancelled&&s.cancelReason?` | سبب الإلغاء: ${s.cancelReason}`:''}${s.orderStatus==='طلب التأجيل'&&s.followUpDate?` | متابعة: ${s.followUpDate}`:''}${String(s.notes||'').trim() ? ` | <span class="sale-note-row">📝 ${_uiEsc(String(s.notes).trim())}</span>` : ''}</span></td></tr>`;
     });
-    h += '</table>';
+    h += _mob ? '</div></section>' : '</table>';
     out += h;
   });
 
@@ -12776,6 +12997,18 @@ try {
   authInit(); // 🔐 تسجيل الدخول الأول — والمزامنة بتبدأ بعده لو الحساب مسموح له
   try{ restoreLastTab(); }catch(e){ console.warn(e); }
   try{ collapseLongHelp(); }catch(e){ console.warn(e); }
+  try{ labelAllTables(); }catch(e){ console.warn(e); }
+  // أقسام تسجيل البيع بتتقفل وتتفتح بالضغط على عنوانها
+  document.querySelectorAll('#tab-sale .sale-section-label').forEach(l => {
+    l.setAttribute('role', 'button'); l.setAttribute('tabindex', '0'); l.setAttribute('aria-expanded', 'true');
+    const tog = () => { const sec = l.parentElement; const c = sec.classList.toggle('collapsed'); l.setAttribute('aria-expanded', c ? 'false' : 'true'); };
+    l.addEventListener('click', tog);
+    l.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tog(); } });
+  });
+  // 📲 تطبيق على الشاشة الرئيسية (PWA) — بيشتغل بس على الموقع الحقيقي (https)
+  if('serviceWorker' in navigator && location.protocol === 'https:'){
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW:', e)); });
+  }
   if(location.hash === '#calc'){ const _cb = document.querySelector('.tabBtn[data-tab="calc"]'); if(_cb) _cb.click(); }
   window.__appLoaded = true; // علامة نجاح التشغيل (لكاشف الأخطاء المبكر)
 } catch(e) {
