@@ -2001,7 +2001,8 @@
       <h2>المزامنة الآمنة بين الأجهزة ☁</h2>
       <p class="muted">المزامنة بقت <b>تلقائية مع حسابك</b> — سجّل دخول على أي جهاز (موبايل أو كمبيوتر) وبياناتك هتوصل لوحدها، من غير أي رمز.<br>
       🛡️ مفيش جهاز يقدر يكتب فوق تعديلات جهاز تاني. لو اتعدّل في الجهازين في نفس الوقت (أو واحد فيهم كان من غير نت) — التطبيق <b>بيدمج الاتنين</b> وبياخد نسخة احتياطية الأول.</p>
-      <div class="grandTotal" id="syncStatus" style="margin-bottom:12px;">—</div>
+      <div class="grandTotal" id="syncStatus" style="margin-bottom:8px;">—</div>
+      <div id="syncSizeMeter" style="margin-bottom:12px;"></div>
       <p class="muted" style="margin-bottom:8px;">الجهاز ده: <b id="syncDeviceName">—</b> <button class="btn secondary small" onclick="renameDevice()">✏️ غيّر الاسم</button></p>
       <div class="row">
         <button class="btn secondary" onclick="pushToCloud()">⟳ زامن دلوقتي</button>
@@ -11189,7 +11190,51 @@ let lastSyncedJSON = '';   // للتوافق مع أي كود قديم — ال�
 const SYNC_BASE_KEY     = 'tayyib_sync_base';      // آخر نسخة اتفقنا عليها مع السحابة
 const SYNC_BASE_REV_KEY = 'tayyib_sync_base_rev';
 const SYNC_BASE_CODE_KEY= 'tayyib_sync_base_code';  // القاعدة تخص أنهي رمز
-const DOC_SIZE_LIMIT    = 950000;                    // حد Firestore للمستند ~1 ميجا
+const DOC_SIZE_LIMIT    = 950000;                    // حد Firestore للمستند ~1 ميجا (بالبايت)
+
+// ──────── 🗜 ضغط بيانات السحابة (gzip + base64 في الحقل jsonz) ────────
+// بنقرا json أو jsonz (توافق). وبنكتب json كمان طول ما البيانات أقل من 600 ك.ب — عشان أي تبويب مفتوح بنسخة
+// قديمة من التطبيق يفضل شغال. بعد كده المضغوط بس (بياناتك 300 ك.ب بتبقى حوالي 53 ك.ب).
+const CLOUD_PLAIN_UNDER = 600000;
+const CLOUD_HISTORY_KEEP = 30;
+const _canGzip = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+function _utf8Len(str){ try{ return new TextEncoder().encode(str).length; }catch(e){ return (str||'').length * 2; } }
+async function gzipToB64(str){ const st = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip')); return _bufToB64(await new Response(st).arrayBuffer()); }
+async function gunzipFromB64(b64){ const st = new Blob([_b64ToBuf(b64)]).stream().pipeThrough(new DecompressionStream('gzip')); return await new Response(st).text(); }
+// حقول المستند اللي بتتكتب في السحابة
+async function cloudPayload(json, forHistory){
+  const out = {};
+  if(_canGzip){ try{ out.jsonz = await gzipToB64(json); out.enc = 'gzip-b64'; }catch(e){ console.warn('الضغط فشل — هنكتب من غير ضغط', e); } }
+  if(!out.jsonz || (!forHistory && _utf8Len(json) < CLOUD_PLAIN_UNDER)) out.json = json;
+  return out;
+}
+function _payloadBytes(p){ return (typeof p.json === 'string' ? _utf8Len(p.json) : 0) + (typeof p.jsonz === 'string' ? p.jsonz.length : 0) + 512; }
+// قراءة نص البيانات من أي مستند (جديد أو قديم)
+async function cloudDocJSON(d){
+  if(!d) return null;
+  if(typeof d.json === 'string') return d.json;
+  if(typeof d.jsonz === 'string'){
+    if(!_canGzip) throw new Error('المتصفح ده قديم ومش بيقدر يفك ضغط البيانات — حدّث المتصفح');
+    return await gunzipFromB64(d.jsonz);
+  }
+  return null;
+}
+// ──────── 📦 عداد حجم البيانات ────────
+let _cloudSize = null;
+function _noteCloudSize(p){ if(!p) return; _cloudSize = { json: typeof p.json === 'string' ? _utf8Len(p.json) : 0, jsonz: typeof p.jsonz === 'string' ? p.jsonz.length : 0 }; renderSizeMeter(); }
+function renderSizeMeter(){
+  const el = document.getElementById('syncSizeMeter'); if(!el) return;
+  let raw = 0; try{ raw = _utf8Len(JSON.stringify(DATA)); }catch(e){}
+  const z = _cloudSize && _cloudSize.jsonz ? _cloudSize.jsonz : 0;
+  const used = z || raw;                 // اللي بيتحسب على حد السحابة على المدى الطويل
+  const pct = Math.min(100, used / DOC_SIZE_LIMIT * 100);
+  const warn = pct >= 70;
+  el.innerHTML = `<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:13px;">
+      <span>📦 حجم البيانات: <b>${Math.round(raw/1024)} ك.ب</b>${z ? ` — مضغوطة في السحابة <b>${Math.round(z/1024)} ك.ب</b>` : ''}</span>
+      <span>${fmt(pct)}% من حد السحابة</span></div>
+    <div style="height:8px; background:#eee6da; border-radius:99px; overflow:hidden; margin-top:4px;"><div style="height:100%; width:${Math.max(pct, 1)}%; background:${warn ? '#c0392b' : '#1d8348'};"></div></div>
+    ${warn ? '<div style="color:#c0392b; font-size:12.5px; margin-top:4px;">⚠️ البيانات قرّبت من حد السحابة (950 ك.ب) — لازم نقسّمها قريب.</div>' : ''}`;
+}
 
 let _syncPushing = false, _syncPushAgain = false, _pendingRemote = null;
 let _lastRemoteMeta = null;     // {rev, deviceName, updatedAtStr}
@@ -11366,12 +11411,16 @@ async function pushToCloud(){
   if(!base){ return; }   // لسه ماعملناش أول تواصل مع السحابة بالرمز ده — المستمع هو اللي بيتعامل معاه
   const json = JSON.stringify(DATA);
   if(json === base.json){ setSyncStatus('synced'); return; }
-  if(json.length > DOC_SIZE_LIMIT){
-    _syncLastError = `حجم البيانات (${Math.round(json.length/1024)} ك.ب) قرّب من حد السحابة (1 ميجا) — الرفع وقف عشان ميحصلش تلف. كلّمني نقسّم البيانات.`;
+  _syncPushing = true;
+  let payload;
+  try{ payload = await cloudPayload(json); }catch(e){ payload = { json }; }
+  const _docBytes = _payloadBytes(payload);
+  if(_docBytes > DOC_SIZE_LIMIT){
+    _syncPushing = false;
+    _syncLastError = `حجم البيانات في السحابة (${Math.round(_docBytes/1024)} ك.ب) قرّب من الحد (1 ميجا) — الرفع وقف عشان ميحصلش تلف. لازم نقسّم البيانات.`;
     setSyncStatus('error', _syncLastError);
     return;
   }
-  _syncPushing = true;
   setSyncStatus('syncing');
   let result = null;
   try{
@@ -11381,11 +11430,11 @@ async function pushToCloud(){
       if(snap.exists && rRev !== base.rev){
         // 🛑 جهاز تاني رفع تعديلات بعد آخر تزامن — ممنوع نكتب فوقها
         const d = snap.data();
-        return { conflict:true, json:d.json, rev:rRev, meta:d };
+        return { conflict:true, raw:d, rev:rRev, meta:d };
       }
       const now = new Date();
       t.set(ref, {
-        json, rev: rRev + 1,
+        ...payload, rev: rRev + 1,
         deviceId: getDeviceId(), deviceName: getDeviceName(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAtStr: now.toLocaleString('en-GB')
@@ -11401,13 +11450,14 @@ async function pushToCloud(){
   }
   _syncPushing = false;
   if(result && result.ok){
+    _noteCloudSize(payload);
     setSyncBase(json, result.rev);
     _lastRemoteMeta = { rev: result.rev, deviceName: getDeviceName(), updatedAtStr: result.updatedAtStr };
     _syncLastError = '';
     setSyncStatus('synced', new Date().toLocaleTimeString('en-GB'));
     saveCloudHistory(ref, json, result.rev);
   } else if(result && result.conflict){
-    applyRemoteState(result.json, result.rev, result.meta);
+    await _applyRemoteDoc(result.raw, result.rev, result.meta);
   }
   // لو حصلت تعديلات أثناء الرفع، أو وصلت نسخة من السحابة واتأجلت
   if(_pendingRemote){ const p=_pendingRemote; _pendingRemote=null; applyRemoteState(p.json, p.rev, p.meta); }
@@ -11513,17 +11563,28 @@ async function createCloudDoc(){
   const ref = syncDocRef(); if(!ref) return;
   const json = JSON.stringify(DATA);
   try{
+    const payload = await cloudPayload(json);
     const res = await fbInit().runTransaction(async t=>{
       const snap = await t.get(ref);
-      if(snap.exists) return { exists:true, json:snap.data().json, rev:Number(snap.data().rev)||0, meta:snap.data() };
-      t.set(ref, { json, rev:1, deviceId:getDeviceId(), deviceName:getDeviceName(), updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAtStr: new Date().toLocaleString('en-GB') });
+      if(snap.exists) return { exists:true, raw:snap.data(), rev:Number(snap.data().rev)||0, meta:snap.data() };
+      t.set(ref, { ...payload, rev:1, deviceId:getDeviceId(), deviceName:getDeviceName(), updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAtStr: new Date().toLocaleString('en-GB') });
       return { ok:true };
     });
-    if(res.ok){ setSyncBase(json, 1); setSyncStatus('synced'); }
-    else if(res.exists){ applyRemoteState(res.json, res.rev, res.meta); }
+    if(res.ok){ _noteCloudSize(payload); setSyncBase(json, 1); setSyncStatus('synced'); }
+    else if(res.exists){ await _applyRemoteDoc(res.raw, res.rev, res.meta); }
   }catch(e){ _syncLastError = friendlyFirebaseError(e); setSyncStatus('error', _syncLastError); }
 }
 
+// بيفك الضغط ويطبّق نسخة السحابة — ولو وصلت نسخة أحدث وإحنا بنفك، القديمة ما تتطبقش
+let _snapSeq = 0;
+async function _applyRemoteDoc(d, rev, meta){
+  const my = ++_snapSeq;
+  let rj = null;
+  try{ rj = await cloudDocJSON(d); }catch(e){ setSyncStatus('error', e.message); return; }
+  if(my !== _snapSeq) return;
+  _noteCloudSize(d);
+  if(rj) applyRemoteState(rj, rev, meta);
+}
 function stopSyncListenerOnly(){ if(syncUnsubscribe){ syncUnsubscribe(); syncUnsubscribe = null; } }
 
 function startSyncListener(){
@@ -11534,13 +11595,14 @@ function startSyncListener(){
   setSyncStatus('syncing');
   syncUnsubscribe = syncDocRef().onSnapshot(docSnap=>{
     if(docSnap.metadata && docSnap.metadata.hasPendingWrites) return;   // ده صدى كتابتنا إحنا
+    ++_snapSeq;   // أي نسخة لسه بيتفك ضغطها بقت قديمة
     if(!docSnap.exists){
       if(!getSyncBase()) createCloudDoc();
       else setSyncStatus('error','المستند اختفى من السحابة! بياناتك المحلية سليمة — دوس «اعتمد بيانات الجهاز ده للسحابة»');
       return;
     }
     const d = docSnap.data();
-    applyRemoteState(d.json, Number(d.rev)||0, d);
+    _applyRemoteDoc(d, Number(d.rev)||0, d);
   }, err=>{
     console.error('خطأ المستمع:', err);
     _syncLastError = friendlyFirebaseError(err);
@@ -11606,8 +11668,8 @@ async function forcePushLocalToCloud(){
   if(!confirm('⬆ اعتماد بيانات الجهاز ده للسحابة؟\nكل الأجهزة التانية هتاخد نسخة الجهاز ده.\nهيتاخد نسخة احتياطية من السحابة الأول (في سجل السحابة).')) return;
   try{
     const snap = await ref.get();
-    if(snap.exists){ const d=snap.data(); await saveCloudHistory(ref, d.json, Number(d.rev)||0, 'قبل اعتماد بيانات ' + getDeviceName(), true);
-      setSyncBase(d.json, Number(d.rev)||0); }
+    if(snap.exists){ const d=snap.data(); const dj = await cloudDocJSON(d); await saveCloudHistory(ref, dj, Number(d.rev)||0, 'قبل اعتماد بيانات ' + getDeviceName(), true);
+      setSyncBase(dj, Number(d.rev)||0); }
     else clearSyncBase();
     if(snap.exists){ await pushToCloud(); } else { await createCloudDoc(); }
     alert('تم ✅');
@@ -11620,9 +11682,11 @@ async function forcePullCloudToLocal(){
     const snap = await ref.get();
     if(!snap.exists){ alert('مفيش بيانات في السحابة بالرمز ده.'); return; }
     const d = snap.data();
+    const dj = await cloudDocJSON(d);
+    if(!dj){ alert('مستند السحابة فاضي.'); return; }
     snapshotLocal('قبل اعتماد بيانات السحابة يدوياً', JSON.stringify(DATA));
     isApplyingRemoteUpdate = true;
-    try{ DATA = migrate(JSON.parse(d.json)); setSyncBase(d.json, Number(d.rev)||0); saveLocalOnly(); }
+    try{ DATA = migrate(JSON.parse(dj)); setSyncBase(dj, Number(d.rev)||0); saveLocalOnly(); }
     finally{ isApplyingRemoteUpdate = false; }
     refreshActiveTab(); setSyncStatus('synced');
     alert('تم ✅');
@@ -11635,12 +11699,30 @@ async function saveCloudHistory(ref, json, rev, reason, force){
   const lastT = Number(localStorage.getItem('tayyib_cloud_hist_time'))||0;
   if(!force && Date.now() - lastT < 30*60*1000) return;   // نسخة كل نص ساعة على الأكثر
   try{
-    await ref.collection('history').doc(String(Date.now())).set({ json, rev: rev||0, time: Date.now(), deviceName: getDeviceName(), reason: reason||'نسخة دورية' });
-    localStorage.setItem('tayyib_cloud_hist_time', String(Date.now()));
+    const _id = String(Date.now());
+    const payload = await cloudPayload(json, true);
+    await ref.collection('history').doc(_id).set({ ...payload, rev: rev||0, time: Number(_id), deviceName: getDeviceName(), reason: reason||'نسخة دورية' });
+    localStorage.setItem('tayyib_cloud_hist_time', _id);
+    pruneCloudHistory(ref, _id);
   }catch(e){
     console.warn('سجل السحابة مش متاح (غالباً قواعد Firestore):', e);
     if(String(e && e.code).includes('permission-denied')) _cloudHistoryDisabled = true;
   }
+}
+// بنحتفظ بآخر 30 نسخة بس. فهرس صغير (meta/history) بيخلينا نمسح القديم من غير ما ننزّله.
+async function pruneCloudHistory(ref, newId){
+  try{
+    const metaRef = ref.collection('meta').doc('history');
+    const ms = await metaRef.get();
+    let ids;
+    if(ms.exists && Array.isArray((ms.data()||{}).ids)) ids = ms.data().ids.slice();
+    else { const qs = await ref.collection('history').orderBy('time','asc').limit(500).get(); ids = qs.docs.map(x => x.id); }   // أول مرة بس
+    if(newId && !ids.includes(newId)) ids.push(newId);
+    ids = [...new Set(ids)].sort((a, b) => Number(a) - Number(b));
+    const drop = ids.length > CLOUD_HISTORY_KEEP ? ids.slice(0, ids.length - CLOUD_HISTORY_KEEP) : [];
+    for(const id of drop){ try{ await ref.collection('history').doc(id).delete(); }catch(e){ console.warn('مسح نسخة قديمة:', e); } }
+    await metaRef.set({ ids: ids.slice(drop.length), updatedAt: Date.now() });
+  }catch(e){ console.warn('تنظيف سجل السحابة:', e); }
 }
 async function showCloudHistory(){
   const ref = syncDocRef(); const box = document.getElementById('cloudHistoryBox');
@@ -11651,21 +11733,22 @@ async function showCloudHistory(){
     if(qs.empty){ box.innerHTML = '<p class="muted">لسه مفيش نسخ في سجل السحابة (بتتاخد تلقائي كل نص ساعة مع الاستخدام).</p>'; return; }
     let h = '<table><tr><th>التاريخ</th><th>الجهاز</th><th>السبب</th><th>المبيعات</th><th></th></tr>';
     window._cloudHist = {};
-    qs.forEach(doc=>{
+    for(const doc of qs.docs){
       const d = doc.data(); window._cloudHist[doc.id] = d;
-      let n='—'; try{ n = (JSON.parse(d.json).sales||[]).length; }catch(e){}
+      let n='—'; try{ n = (JSON.parse(await cloudDocJSON(d)).sales||[]).length; }catch(e){}
       h += `<tr><td>${new Date(d.time).toLocaleString('ar-EG')}</td><td>${d.deviceName||'—'}</td><td>${d.reason||''}</td><td>${n}</td>
         <td><button class="btn secondary small" onclick="restoreCloudHistory('${doc.id}')">🔄 استرجاع</button></td></tr>`;
-    });
+    }
     box.innerHTML = h + '</table>';
   }catch(e){
     box.innerHTML = `<p class="muted">مش قادر أقرا سجل السحابة: ${friendlyFirebaseError(e)}. (لازم تضيف قاعدة الـ history — شوف خطوات التفعيل)</p>`;
   }
 }
-function restoreCloudHistory(id){
+async function restoreCloudHistory(id){
   const d = (window._cloudHist||{})[id]; if(!d) return;
   if(!confirm(`هترجع البيانات لنسخة السحابة من ${new Date(d.time).toLocaleString('ar-EG')}؟\nهيتاخد نسخة احتياطية من الوضع الحالي الأول، وبعدين النسخة دي هتتعمم على كل الأجهزة.`)) return;
-  restoreDataJSON(d.json, 'قبل الاسترجاع من سجل السحابة');
+  let dj = null; try{ dj = await cloudDocJSON(d); }catch(e){ alert('فشل: ' + e.message); return; }
+  if(dj) restoreDataJSON(dj, 'قبل الاسترجاع من سجل السحابة');
 }
 
 // استرجاع أي نسخة (محلية أو من السحابة) وتعميمها
@@ -11682,6 +11765,7 @@ function restoreDataJSON(json, reason){
 }
 
 function renderSync(){
+  renderSizeMeter();
   const inp = document.getElementById('syncCodeInput');
   if(inp && syncCode) inp.value = syncCode;
   renderBackupSlots();
@@ -11852,14 +11936,14 @@ async function resolveSyncCode(){
   if(!code){
     const qs = await col.get();
     const cands = [];
-    qs.docs.forEach(d=>{
-      if(d.id.startsWith('_')) return;
+    for(const d of qs.docs){
+      if(d.id.startsWith('_')) continue;
       const x = d.data() || {};
-      if(typeof x.json !== 'string') return;
-      let sales = 0; try{ sales = (JSON.parse(x.json).sales || []).length; }catch(e){}
+      if(typeof x.json !== 'string' && typeof x.jsonz !== 'string') continue;
+      let sales = 0; try{ sales = (JSON.parse(await cloudDocJSON(x)).sales || []).length; }catch(e){}
       const t = (x.updatedAt && typeof x.updatedAt.toMillis === 'function') ? x.updatedAt.toMillis() : 0;
       cands.push({ id:d.id, rev:Number(x.rev)||0, t, when:x.updatedAtStr||'', dev:x.deviceName||'', sales });
-    });
+    }
     cands.sort((a,b)=> (b.t - a.t) || (b.rev - a.rev) || (b.sales - a.sales));
     if(!cands.length) code = 'main';                 // أول استخدام خالص
     else if(cands.length === 1) code = cands[0].id;
