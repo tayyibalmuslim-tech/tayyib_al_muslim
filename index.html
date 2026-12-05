@@ -720,6 +720,57 @@
     #backupBanner{padding:10px var(--s4); font-size:14px;}
   }
 
+
+  /* ══════════ 🪟 (ب) النوافذ والرسايل الصغيرة ══════════ */
+  .ui-overlay{position:fixed; inset:0; z-index:100005; background:rgba(20,14,10,.5); display:flex; align-items:center; justify-content:center; padding:16px; animation:uiFade .15s ease-out;}
+  .ui-dialog{width:min(470px, 100%); max-height:calc(100vh - 32px); overflow:auto; background:var(--surface); color:var(--ink); border-radius:var(--r-lg); box-shadow:var(--sh-3); border:1px solid var(--line); display:flex; flex-direction:column;}
+  .ui-head{display:flex; align-items:flex-start; gap:10px; padding:18px 20px 4px;}
+  .ui-title{flex:1; font-size:17px; font-weight:700; line-height:1.55; color:var(--ink); white-space:pre-line;}
+  .ui-x{width:40px; height:40px; border-radius:50%; border:0; background:var(--surface-3); color:var(--ink-2); font-size:15px; cursor:pointer; flex-shrink:0;}
+  .ui-body{padding:4px 20px 2px; font-size:15px; line-height:1.85; color:var(--ink-2); white-space:pre-line; overflow-wrap:anywhere;}
+  .ui-fields{padding:10px 20px 2px; display:flex; flex-direction:column; gap:14px;}
+  .ui-field > label{display:block; font-size:14px; font-weight:600; color:var(--ink-2); margin-bottom:6px; line-height:1.6; white-space:pre-line;}
+  .ui-field input:not([type="radio"]), .ui-field textarea{font-size:16px; min-height:48px; border-radius:10px;}
+  .ui-field textarea{min-height:96px; line-height:1.7;}
+  .ui-field.invalid input, .ui-field.invalid textarea{border-color:var(--danger); box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);}
+  .ui-err{color:var(--danger); font-size:13.5px; margin-top:6px;}
+  .ui-err:empty{display:none;}
+  .ui-hint{color:var(--ink-3); font-size:13px; margin-top:6px; line-height:1.6;}
+  .ui-choices{display:flex; flex-direction:column; gap:8px;}
+  .ui-choice{display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--r-md); cursor:pointer; font-size:15px; font-weight:500; line-height:1.6; color:var(--ink); margin:0;}
+  .ui-choice:has(input:checked){border-color:var(--brand); background:var(--brand-soft);}
+  .ui-choice input{margin-top:5px;}
+  .ui-foot{display:flex; gap:10px; padding:18px 20px 20px; flex-wrap:wrap;}
+  .ui-foot .btn{min-height:46px; padding:0 22px; font-size:15px; justify-content:center;}
+  .ui-foot .btn.primary-danger{background:var(--danger); color:#fff;}
+  html[data-theme="dark"] .ui-foot .btn.primary-danger{background:#a83a35;}
+  @media (max-width:1023px){
+    .ui-overlay{align-items:flex-end; padding:0;}
+    .ui-dialog{width:100%; max-height:90vh; border-radius:20px 20px 0 0; border-bottom:0; padding-bottom:env(safe-area-inset-bottom, 0px); animation:uiUp .2s ease-out;}
+    .ui-dialog::before{content:''; display:block; flex-shrink:0; width:42px; height:5px; border-radius:3px; background:var(--line-strong); margin:10px auto 0;}
+    .ui-foot{flex-direction:column-reverse;} .ui-foot .btn{width:100%;}
+  }
+  @keyframes uiFade{from{opacity:0;}}
+  @keyframes uiUp{from{transform:translateY(36px); opacity:.5;}}
+  #uiToasts{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + env(safe-area-inset-bottom, 0px)); z-index:100010; display:flex; flex-direction:column; gap:8px; width:min(460px, calc(100vw - 24px)); pointer-events:none;}
+  @media (max-width:1023px){ #uiToasts{bottom:calc(var(--nav-h) + 12px + env(safe-area-inset-bottom, 0px));} }
+  .ui-toast{pointer-events:auto; display:flex; align-items:center; gap:8px; padding:10px 12px 10px 8px; border-radius:var(--r-md); background:#2a211a; color:#f6efe5; box-shadow:var(--sh-2); font-size:14.5px; line-height:1.6; animation:uiUp .18s ease-out; border-right:4px solid #4cc27f;}
+  .ui-toast > span{flex:1; white-space:pre-line;}
+  .ui-toast.err{border-right-color:#f0645c;} .ui-toast.warn{border-right-color:#e8bf5a;} .ui-toast.info{border-right-color:#c9a063;}
+  .ui-toast button{background:none; border:0; color:#e9c48f; font:inherit; font-weight:700; cursor:pointer; padding:0 10px; min-height:40px; border-radius:8px; white-space:nowrap;}
+  .ui-toast button:hover{background:rgba(255,255,255,.08);}
+  .ui-toast button.x{color:#bba68a; font-weight:400; padding:0 8px;}
+  .ui-toast.out{opacity:0; transform:translateY(8px); transition:opacity .2s, transform .2s;}
+  html[data-theme="dark"] .ui-toast{background:#f1e8dc; color:#1c1612;}
+  html[data-theme="dark"] .ui-toast button{color:#8a5a2b;} html[data-theme="dark"] .ui-toast button.x{color:#86786a;}
+  /* ℹ️ الشرح الطويل بيتفتح بزرار */
+  .help-toggle{margin-inline-start:auto; display:inline-flex; align-items:center; gap:4px; min-height:32px; padding:0 12px; border-radius:var(--r-pill); border:1px solid var(--line); background:var(--surface-2); color:var(--ink-2); font:inherit; font-size:13px; font-weight:600; cursor:pointer; flex-shrink:0;}
+  .help-toggle[aria-expanded="true"]{background:var(--brand-soft); color:var(--brand); border-color:transparent;}
+  .help-toggle.loose{margin:0 0 10px;}
+  p.muted[data-help="long"]{display:none;}
+  p.muted[data-help="long"].open{display:block; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 12px;}
+  @media (max-width:1023px){ .btn.small{min-height:40px;} .card h2 .help-toggle{min-height:36px;} }
+
   /* ───── 📄 كشف الحساب ───── */
   #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
   #stmtModal.open{display:block;}
@@ -3189,7 +3240,7 @@ async function restoreBackupSlot(id){
     const slot = await snapGet(id);
     if(!slot){ alert('النسخة غير موجودة'); return; }
     const d = new Date(slot.time).toLocaleString('ar-EG');
-    if(!confirm('هترجع بياناتك لنسخة: '+d+'\n('+(slot.reason||'')+')\nكل التعديلات اللي بعدها هتتشال — بس هيتاخد نسخة احتياطية من الوضع الحالي الأول. متأكد؟')) return;
+    if(!await uiConfirm('هترجع بياناتك لنسخة: '+d+'\n('+(slot.reason||'')+')\nكل التعديلات اللي بعدها هتتشال — بس هيتاخد نسخة احتياطية من الوضع الحالي الأول. متأكد؟')) return;
     restoreDataJSON(slot.json, 'قبل الاسترجاع من نسخة ' + d);
     renderBackupSlots();
   } catch(e){ alert('فشل الاسترجاع: '+e.message); }
@@ -3206,13 +3257,13 @@ async function downloadBackupSlot(id){
 }
 
 // استرجاع من النسخة الاحتياطية السريعة
-function restoreAutoBackup(){
+async function restoreAutoBackup(){
   try {
     const backup = localStorage.getItem(BACKUP_KEY);
     if(!backup){ alert('مفيش نسخة احتياطية سريعة محفوظة — استخدم سجل النسخ اللي فوق.'); return; }
     const time = localStorage.getItem('tayyib_backup_time');
     const timeStr = time ? new Date(Number(time)).toLocaleString('ar-EG') : 'غير معروف';
-    if(!confirm('هترجع للنسخة الاحتياطية السريعة من: '+timeStr+'\nمتأكد؟')) return;
+    if(!await uiConfirm('هترجع للنسخة الاحتياطية السريعة من: '+timeStr+'\nمتأكد؟')) return;
     restoreDataJSON(backup, 'قبل الاسترجاع من النسخة السريعة');
   } catch(e){ alert('فشل الاسترجاع: '+e.message); }
 }
@@ -3770,6 +3821,239 @@ function wrapTables(){
   wrapTables();
 })();
 
+
+// ═══════════════════════════════════════════════════════════════════════
+// 🪟 نوافذ ورسايل صغيرة بدل prompt / confirm / alert
+// • على الكمبيوتر نافذة في النص، وعلى الموبايل بتطلع من تحت (bottom sheet)
+// • المبالغ والتواريخ خانات حقيقية (كيبورد أرقام / خانة تاريخ) وفيها تحقق جنب الخانة
+// • وهي مفتوحة: تحديثات السحابة بتستنى لحد ما تتقفل — عشان العملية اللي مستنية ردك تشتغل على نفس البيانات
+// ═══════════════════════════════════════════════════════════════════════
+let _uiBusy = 0, _dataVer = 0;
+(function(){ const w = _writeMainLocal; _writeMainLocal = function(){ _dataVer++; return w.apply(this, arguments); }; })();
+function _uiFlushRemote(){
+  if(_uiBusy || _syncPushing || !_pendingRemote) return;
+  const p = _pendingRemote; _pendingRemote = null;
+  applyRemoteState(p.json, p.rev, p.meta);
+}
+const _uiDigits = v => String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/[,،\s]/g, '');
+function _uiEsc(t){ const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+function _uiSplit(message){
+  const m = String(message == null ? '' : message).trim();
+  const lines = m.split('\n');
+  if(lines.length > 1 && lines[0].trim().length <= 70) return { title: lines[0].trim(), body: lines.slice(1).join('\n').trim() };
+  return { title: '', body: m };
+}
+
+// 💬 رسالة صغيرة تحت الشاشة (بتختفي لوحدها) — ومعاها زرار اختياري زي «تراجع»
+function uiToast(msg, opts){
+  opts = typeof opts === 'string' ? { type: opts } : (opts || {});
+  let box = document.getElementById('uiToasts');
+  if(!box){ box = document.createElement('div'); box.id = 'uiToasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'ui-toast ' + (opts.type || 'ok');
+  const txt = document.createElement('span'); txt.textContent = msg; t.appendChild(txt);
+  let timer = null;
+  const close = () => { clearTimeout(timer); t.classList.add('out'); setTimeout(() => t.remove(), 220); };
+  if(opts.action){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = opts.action.label;
+    b.onclick = () => { close(); try{ opts.action.fn(); }catch(e){ console.error(e); } };
+    t.appendChild(b);
+  }
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'إغلاق'); x.textContent = '✕'; x.onclick = close; t.appendChild(x);
+  box.appendChild(t);
+  while(box.children.length > 3) box.firstChild.remove();
+  timer = setTimeout(close, opts.ms || (opts.action ? 6000 : (opts.type === 'err' ? 5000 : 3500)));
+  return close;
+}
+
+// 🪟 النافذة العامة. fields: [{key, type:'amount'|'int'|'date'|'text'|'textarea'|'choice'|'copy', label, value, min, max, optional, required, hint, options, list}]
+function uiDialog(o){
+  o = o || {};
+  if(window.__uiAuto){   // للاختبارات الآلية بس (مش بيتفعّل في الاستخدام العادي): رد تلقائي زي ما المتصفح كان بيعمل مع النوافذ القديمة
+    const outA = {};
+    (o.fields || []).forEach((f, i) => {
+      let v = (i === 0 && window.__uiAuto.answer != null) ? String(window.__uiAuto.answer) : (f.value == null ? '' : String(f.value));
+      if(f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = /^\d{4}-\d{2}-\d{2}$/.test(String(f.value || '')) ? String(f.value) : todayLocal();
+      outA[f.key] = v;
+    });
+    return Promise.resolve(window.__uiAuto.cancel ? null : outA);
+  }
+  return new Promise(resolve => {
+    if(!o.alertOnly) _uiBusy++;
+    const prev = document.activeElement;
+    const uid = 'ui' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const ov = document.createElement('div'); ov.className = 'ui-overlay';
+    const dlg = document.createElement('form'); dlg.className = 'ui-dialog'; dlg.noValidate = true;
+    dlg.setAttribute('role', o.alertOnly ? 'alertdialog' : 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', uid + 'T');
+    const fields = o.fields || [];
+    let h = `<div class="ui-head"><div class="ui-title" id="${uid}T">${_uiEsc(o.title || '')}</div><button type="button" class="ui-x" data-x aria-label="إغلاق">✕</button></div>`;
+    if(o.message) h += `<div class="ui-body">${_uiEsc(o.message)}</div>`;
+    if(fields.length){
+      h += '<div class="ui-fields">';
+      fields.forEach((f, i) => {
+        const id = uid + 'F' + i, val = f.value == null ? '' : String(f.value);
+        h += '<div class="ui-field">';
+        if(f.label) h += `<label for="${id}">${_uiEsc(f.label)}</label>`;
+        if(f.type === 'choice'){
+          h += '<div class="ui-choices" role="radiogroup">' + (f.options || []).map(op =>
+            `<label class="ui-choice"><input type="radio" name="${id}" value="${_uiEsc(op.value)}"${String(op.value) === val ? ' checked' : ''}><span>${_uiEsc(op.label)}</span></label>`).join('') + '</div>';
+        } else if(f.type === 'textarea' || f.type === 'copy'){
+          h += `<textarea id="${id}" rows="${f.rows || 4}"${f.type === 'copy' ? ' readonly dir="auto"' : ''} placeholder="${_uiEsc(f.placeholder || '')}">${_uiEsc(val)}</textarea>`;
+        } else if(f.type === 'date'){
+          h += `<input id="${id}" type="date" value="${/^\d{4}-\d{2}-\d{2}$/.test(val) ? val : ''}">`;
+        } else if(f.type === 'amount' || f.type === 'int'){
+          h += `<input id="${id}" type="text" inputmode="${f.type === 'int' ? 'numeric' : 'decimal'}" dir="ltr" style="text-align:left;" autocomplete="off" value="${_uiEsc(val)}" placeholder="${_uiEsc(f.placeholder || '0')}">`;
+        } else {
+          h += `<input id="${id}" type="text" autocomplete="off" value="${_uiEsc(val)}" placeholder="${_uiEsc(f.placeholder || '')}"${f.list ? ` list="${id}L"` : ''}>`;
+          if(f.list) h += `<datalist id="${id}L">${f.list.map(x => `<option value="${_uiEsc(x)}"></option>`).join('')}</datalist>`;
+        }
+        if(f.hint) h += `<div class="ui-hint">${_uiEsc(f.hint)}</div>`;
+        h += '<div class="ui-err" aria-live="polite"></div></div>';
+      });
+      h += '</div>';
+    }
+    h += `<div class="ui-foot"><button type="submit" class="btn${o.danger ? ' primary-danger' : ''}">${_uiEsc(o.okText || 'تمام')}</button>`;
+    if(!o.alertOnly) h += `<button type="button" class="btn secondary" data-x>${_uiEsc(o.cancelText || 'إلغاء')}</button>`;
+    h += '</div>';
+    dlg.innerHTML = h;
+    ov.appendChild(dlg); document.body.appendChild(ov);
+    let done = false;
+    const onKey = e => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(null); } };
+    function close(val){
+      if(done) return; done = true;
+      ov.remove(); document.removeEventListener('keydown', onKey, true);
+      if(!o.alertOnly) _uiBusy = Math.max(0, _uiBusy - 1);
+      try{ if(prev && prev.focus && document.contains(prev)) prev.focus(); }catch(e){}
+      setTimeout(_uiFlushRemote, 0);
+      resolve(val);
+    }
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('mousedown', e => { if(e.target === ov) close(null); });
+    dlg.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => close(o.alertOnly ? {} : null)));
+    dlg.addEventListener('submit', e => {
+      e.preventDefault();
+      const outV = {}; let ok = true;
+      const wraps = dlg.querySelectorAll('.ui-field');
+      fields.forEach((f, i) => {
+        const wrap = wraps[i], err = wrap.querySelector('.ui-err');
+        let v, msg = '';
+        if(f.type === 'choice'){ const c = wrap.querySelector('input:checked'); v = c ? c.value : ''; if(!v) msg = 'اختار واحدة'; }
+        else v = wrap.querySelector('input,textarea').value;
+        if(f.type === 'amount' || f.type === 'int'){
+          const n = _uiDigits(v);
+          if(n === ''){ if(!f.optional) msg = 'اكتب رقم'; }
+          else if(isNaN(Number(n)) || (f.type === 'int' && !/^-?\d+$/.test(n))) msg = f.type === 'int' ? 'اكتب رقم صحيح من غير كسور' : 'اكتب رقم صحيح (مثلاً 150 أو 12.5)';
+          else if(f.min != null && Number(n) < f.min) msg = 'أقل رقم مسموح: ' + f.min;
+          else if(f.max != null && Number(n) > f.max) msg = 'أكبر رقم مسموح: ' + f.max;
+          v = n;
+        } else if(f.type === 'date'){
+          if(!v && f.required !== false) msg = 'اختار التاريخ';
+        } else if(f.required && !String(v).trim()) msg = 'الخانة دي مطلوبة';
+        err.textContent = msg; wrap.classList.toggle('invalid', !!msg);
+        if(msg && ok){ ok = false; const inp = wrap.querySelector('input:not([type="radio"]),textarea'); if(inp) inp.focus(); }
+        outV[f.key] = v;
+      });
+      if(ok) close(outV);
+    });
+    setTimeout(() => {
+      const f = dlg.querySelector('.ui-fields input:not([type="radio"]):not([readonly]), .ui-fields textarea:not([readonly]), .ui-fields input:checked') || dlg.querySelector('.ui-foot button[type="submit"]');
+      if(f){ f.focus(); if(f.select && (f.type === 'text')) f.select(); }
+    }, 40);
+  });
+}
+
+function _uiGuessType(msg){
+  if(/اختار رقم|اكتب الرقم|رقم النسخة/.test(msg)) return 'int';
+  if(/YYYY-MM-DD|تاريخ/.test(msg)) return 'date';
+  if(/مبلغ|جنيه|الكمية|كم |متوسط|عدد/.test(msg)) return 'amount';
+  return 'text';
+}
+// بديل prompt(): بيرجّع نص (أو null لو اتلغت) — بنفس شكل اللي كان بيرجع
+async function uiPrompt(message, def, opts){
+  opts = opts || {};
+  const raw = String(message == null ? '' : message);
+  const type = opts.type || _uiGuessType(raw);
+  const sp = _uiSplit(raw.replace(/\s*\(?YYYY-MM-DD\)?/g, ''));
+  let body = sp.body, label = '';
+  const bl = body.split('\n');
+  if(bl.length > 1 || !sp.title){ label = bl.pop().trim(); body = bl.join('\n').trim(); }
+  const title = opts.title || sp.title || (type === 'date' ? '📅 التاريخ' : type === 'amount' ? '💰 المبلغ' : '✏️ اكتب');
+  let value = def == null ? '' : String(def);
+  if(type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) value = '';
+  const r = await uiDialog({ title, message: body, okText: opts.okText || 'تمام',
+    fields:[Object.assign({ key:'v', type, value, label }, opts.field || {})] });
+  return r ? String(r.v) : null;
+}
+// بديل confirm(): بيرجّع true / false
+async function uiConfirm(message, opts){
+  opts = opts || {};
+  const raw = String(message == null ? '' : message);
+  const sp = _uiSplit(raw);
+  const danger = opts.danger != null ? !!opts.danger : /حذف|نهائي|امسح|مسح |هيستبدل|هتتشال|مش بترجع|❗|🗑/.test(raw);
+  const r = await uiDialog({ title: opts.title || sp.title || 'تأكيد', message: sp.title && !opts.title ? sp.body : raw,
+    okText: opts.okText || 'أيوه، كمّل', cancelText: opts.cancelText || 'لأ، رجوع', danger });
+  return !!r;
+}
+// نص للنسخ (بدل prompt اللي كان بيعرض النص)
+async function uiCopy(text, title){
+  const r = await uiDialog({ title: title || '📋 انسخ', okText: '📋 نسخ', cancelText: 'قفل',
+    fields:[{ key:'v', type:'copy', value:String(text == null ? '' : text), rows: Math.min(12, String(text || '').split('\n').length + 1) }] });
+  if(!r) return;
+  try{ await navigator.clipboard.writeText(String(text)); uiToast('اتنسخ ✓', 'ok'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = String(text); ta.style.cssText = 'position:fixed;opacity:0;'; document.body.appendChild(ta); ta.select();
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(_){}
+    ta.remove(); uiToast(ok ? 'اتنسخ ✓' : 'ما قدرتش أنسخ — علّم النص وانسخه بإيدك', ok ? 'ok' : 'warn');
+  }
+}
+// ↩ المسح بيحصل على طول، وتقدر تتراجع خلال 6 ثواني
+async function uiWithUndo(label, fn){
+  const snap = JSON.stringify(DATA), v0 = _dataVer;
+  const r = await fn();
+  if(_dataVer === v0) return r;          // ما اتمسحش حاجة (اتلغى أو فيه مشكلة)
+  const v1 = _dataVer;
+  uiToast(label, { type:'info', ms:6000, action:{ label:'↩ تراجع', fn: () => {
+    if(_dataVer !== v1){ uiToast('مش هينفع التراجع — حصل تعديل تاني بعد المسح.', 'warn'); return; }
+    try{ snapshotLocal('قبل التراجع عن مسح', JSON.stringify(DATA)); }catch(e){}
+    DATA = migrate(JSON.parse(snap)); saveData(DATA);
+    try{ populateSelects(); }catch(e){}
+    showTab(currentTab());
+    uiToast('رجعت زي ما كانت ✓', 'ok');
+  } } });
+  return r;
+}
+// alert(): النجاح رسالة صغيرة، والرسايل الطويلة نافذة (من غير ما توقف التطبيق)
+window.alert = function(message){
+  const msg = String(message == null ? '' : message).trim();
+  if(window.__uiAuto){ try{ (window.__uiAlerts = window.__uiAlerts || []).push(msg); }catch(e){} return; }
+  if(!msg) return;
+  const success = /^(✅|✓|تم |تم$|تمت |اتحفظ|اتسجل|اتنسخ|رجعت)/.test(msg);
+  const bad = /^(⚠️|❌|⛔)|خطأ|غلط|فشل|مش موجود|غير موجود|لا يمكن|مش هينفع|ما ينفعش|^اكتب|^أدخل|^ادخل|^اختار|^اختر/.test(msg);
+  if(msg.length <= 140 && msg.split('\n').length <= 2){
+    uiToast(msg.replace(/^✅\s*/, ''), { type: success ? 'ok' : (bad ? 'err' : 'info') });
+    return;
+  }
+  const sp = _uiSplit(msg);
+  uiDialog({ title: sp.title || (success ? 'تمام ✓' : (bad ? '⚠️ تنبيه' : 'معلومة')), message: sp.title ? sp.body : msg, okText: 'حاضر', alertOnly: true });
+};
+
+// ℹ️ فقرات الشرح الطويلة → زرار «شرح» بيفتحها (الشرح موجود زي ما هو، بس مش واخد مساحة)
+function collapseLongHelp(){
+  document.querySelectorAll('main .card > p.muted:not([data-help])').forEach(p => {
+    const txt = (p.textContent || '').trim();
+    const card = p.closest('.card');
+    if(txt.length < 150 || /⚠️|❗/.test(txt) || (card && card.querySelector('#resetBtn, #testDataBtn'))){ p.dataset.help = 'short'; return; }
+    p.dataset.help = 'long';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'help-toggle'; b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = 'ℹ️ <span>شرح</span>';
+    b.addEventListener('click', () => { const open = p.classList.toggle('open'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    const h2 = card && card.querySelector(':scope > h2');
+    if(h2 && h2.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING && !h2.querySelector('.help-toggle')) h2.appendChild(b);
+    else { b.classList.add('loose'); p.parentNode.insertBefore(b, p); }
+  });
+}
+document.querySelectorAll('.tabBtn').forEach(btn => btn.addEventListener('click', () => setTimeout(collapseLongHelp, 0)));
+
 // ---------- التحكم المنفصل في الخصم من المخزون ----------
 // يقرأ مربع اختيار خصم مكوّن معيّن — لو العنصر مش موجود يعتبره "يُخصم" (الوضع الطبيعي)
 // ──────── السماح بالمخزون بالسالب — تأكيد بدل المنع (v27) ────────
@@ -4071,12 +4355,12 @@ function repairCalendarCashEvents(silent){
   return { created, updated, removed, addedTotal };
 }
 
-function collectSaleQuick(id){
+async function collectSaleQuick(id){
   const s = DATA.sales.find(x=>x.id===id);
   if(!s) return;
   const today = todayLocal();
   const _dep = Number(s.deposit)||0;   // v35.1
-  if(!confirm(`تأكيد تحصيل ${fmt(saleDueOnDelivery(s))} جنيه من "${s.customer}"؟${_dep>0.01 ? `\n(الإجمالي ${fmt(s.salePrice)} — منهم عربون ${fmt(_dep)} دخل قبل كده)` : ''}\nالبيعة هتتحوّل «منتهي» وتدخل الكاش بتاريخ اليوم.`)) return;
+  if(!await uiConfirm(`تأكيد تحصيل ${fmt(saleDueOnDelivery(s))} جنيه من "${s.customer}"؟${_dep>0.01 ? `\n(الإجمالي ${fmt(s.salePrice)} — منهم عربون ${fmt(_dep)} دخل قبل كده)` : ''}\nالبيعة هتتحوّل «منتهي» وتدخل الكاش بتاريخ اليوم.`)) return;
   s.status = 'منتهي';
   if(!s.history) s.history = [];
   s.history.push({ status:'منتهي', date: today });
@@ -5421,8 +5705,8 @@ function removeCartLine(id){
   }
 }
 
-function clearSaleCart(){
-  if(SALE_CART.length && !confirm('تفريغ السلة كلها؟')) return;
+async function clearSaleCart(){
+  if(SALE_CART.length && !await uiConfirm('تفريغ السلة كلها؟')) return;
   SALE_CART = [];
   renderSaleCart();
   const _cb = document.getElementById('confirmBtn'); if(_cb) _cb.disabled = true;
@@ -5656,24 +5940,23 @@ function setSaleDepositEvent(s, amount, dateStr){
   }
 }
 // سؤال الاسترداد وقت الإلغاء — بترجع null لو المستخدم لغى
-function askDepositRefund(s){
+async function askDepositRefund(s){
   const dep = Number(s.deposit)||0;
   const ship = Number(s.shippingTotal)||0;
-  const ans = prompt(
-    `💵 الطلب ده عليه عربون ${fmt(dep)} جنيه دخل الخزنة.\nهتعمل إيه في العربون؟ (اكتب الرقم)\n\n` +
-    `1 = استرداد كامل للعميل (يرجعله ${fmt(dep)})\n` +
-    `2 = استرداد بعد خصم الشحن${ship>0 ? ` (الشحن المسجّل ${fmt(ship)} → يرجعله ${fmt(Math.max(dep-ship,0))})` : ''}\n` +
-    `3 = العربون مش بيترد (يفضل كله في الخزنة)`, '1');
-  if(ans===null) return null;
-  const choice = String(ans).trim();
+  const r = await uiDialog({ title:'💵 العربون', message:`الطلب ده عليه عربون ${fmt(dep)} جنيه دخل الخزنة. هتعمل إيه فيه؟`, okText:'تمام',
+    fields:[{ key:'mode', type:'choice', value:'1', options:[
+      { value:'1', label:`استرداد كامل للعميل (يرجعله ${fmt(dep)} جنيه)` },
+      { value:'2', label:`استرداد بعد خصم الشحن${ship>0 ? ` (الشحن المسجّل ${fmt(ship)} → يرجعله ${fmt(Math.max(dep-ship,0))})` : ''}` },
+      { value:'3', label:'العربون مش بيترد (يفضل كله في الخزنة)' } ] }] });
+  if(!r) return null;
+  const choice = String(r.mode).trim();
   if(choice==='3') return { mode:'none', refund:0, kept:dep };
   if(choice==='2'){
-    const shStr = prompt('مبلغ الشحن اللي هيتخصم من العربون (جنيه):', ship>0 ? ship : '');
+    const shStr = await uiPrompt('مبلغ الشحن اللي هيتخصم من العربون (جنيه):', ship>0 ? ship : '', { title:'🚚 خصم الشحن', field:{ min:0, max:dep } });
     if(shStr===null) return null;
     const deduct = Math.min(Math.max(parseFloat(shStr)||0, 0), dep);
     return { mode:'minusShipping', refund: dep - deduct, kept: deduct };
   }
-  if(choice!=='1'){ alert('اختيار مش مفهوم — اكتب 1 أو 2 أو 3.'); return null; }
   return { mode:'full', refund: dep, kept: 0 };
 }
 
@@ -5726,10 +6009,10 @@ function renderDebts(){
     summary.innerHTML = `<b style="font-size:18px; color:var(--bad);">إجمالي الديون القائمة: ${sfmt(totalOutstanding)} جنيه</b>`;
   }
 }
-function openCollectDebt(debtId){
+async function openCollectDebt(debtId){
   const d = DATA.debts.find(x=>x.id===debtId);
   if(!d) return;
-  const amountStr = prompt(`تحصيل من ${d.customerName} — المتبقي عليه: ${fmt(d.remaining)} جنيه.\nأدخل المبلغ المُحصَّل الآن:`, d.remaining);
+  const amountStr = await uiPrompt(`تحصيل من ${d.customerName} — المتبقي عليه: ${fmt(d.remaining)} جنيه.\nأدخل المبلغ المُحصَّل الآن:`, d.remaining);
   if(amountStr === null) return;
   const amount = parseFloat(amountStr);
   if(!amount || amount <= 0){ alert('أدخل مبلغ صحيح'); return; }
@@ -6081,13 +6364,13 @@ function renderAgingTab(){
   document.getElementById('occupiedTable').innerHTML = h;
 }
 
-function releaseUnit(id){
+async function releaseUnit(id){
   const unit = DATA.agingUnits.find(u=>u.id===id);
   if(!unit) return;
   const remG = Number(unit.remainingMl)||0;
   const oilG = remG * ((Number(unit.percent)||0)/100);
   const alcG = Math.max(remG - oilG, 0);
-  if(!confirm(`استرجاع محتوى العبوة للمخزون؟\nهيرجع ${fmt(oilG)} جم زيت (${unit.oil}) و ${fmt(alcG)} جم كحول، وتفضل العبوة متاحة.`)) return;
+  if(!await uiConfirm(`استرجاع محتوى العبوة للمخزون؟\nهيرجع ${fmt(oilG)} جم زيت (${unit.oil}) و ${fmt(alcG)} جم كحول، وتفضل العبوة متاحة.`)) return;
   if(unit.oil && DATA.oils[unit.oil]) DATA.oils[unit.oil].remainingGrams += oilG;
   DATA.materials.alcohol.remainingMl += alcG;
   unit.status='available'; unit.oil=null; unit.totalMl=0; unit.remainingMl=0;
@@ -6126,7 +6409,7 @@ function calcTopUpAlcohol(){
     field.value = `${alcMlToG(alcMl).toFixed(1)} جم (${alcMl.toFixed(1)} مل)`;
   } else { field.value = ''; }
 }
-function previewTopUp(){
+async function previewTopUp(){
   const unit = DATA.agingUnits.find(u=>u.id===_topUpUnitId);
   if(!unit){ alert('العبوة غير موجودة'); return; }
   const addOilG = parseFloat(document.getElementById('topUpOilGrams').value)||0;
@@ -6139,8 +6422,8 @@ function previewTopUp(){
   // تحقق المخزون
   const oilAvail = DATA.oils[unit.oil] ? DATA.oils[unit.oil].remainingGrams : 0;
   const alcAvail = DATA.materials.alcohol.remainingMl; // بالجرام الآن
-  if(addOilG > oilAvail && !confirm(`المتبقي من ${unit.oil} = ${fmt(oilAvail)} جم فقط، والتزويد يحتاج ${fmt(addOilG)} جم. سيتم الخصم بالسالب. متأكد؟`)) return;
-  if(addAlcG > alcAvail && !confirm(`الكحول المتاح ${fmt(alcAvail)} جم فقط والتزويد يحتاج ${fmt(addAlcG)} جم. سيتم الخصم بالسالب. متأكد؟`)) return;
+  if(addOilG > oilAvail && !await uiConfirm(`المتبقي من ${unit.oil} = ${fmt(oilAvail)} جم فقط، والتزويد يحتاج ${fmt(addOilG)} جم. سيتم الخصم بالسالب. متأكد؟`)) return;
+  if(addAlcG > alcAvail && !await uiConfirm(`الكحول المتاح ${fmt(alcAvail)} جم فقط والتزويد يحتاج ${fmt(addAlcG)} جم. سيتم الخصم بالسالب. متأكد؟`)) return;
 
   // التكلفة
   const oilPrice = DATA.oils[unit.oil] ? DATA.oils[unit.oil].pricePerGram : 0;
@@ -6201,13 +6484,13 @@ function confirmTopUp(){
 }
 
 // استرجاع خليط البلي (الزيت + المثبت) للمخزون
-function reverseBaliMix(id){
+async function reverseBaliMix(id){
   const m = DATA.baliMixes.find(x=>x.id===id);
   if(!m) return;
   const rem = Number(m.remainingGrams)||0;
   const oilG = rem / (1 + (Number(m.fixPercent)||0)/100);
   const fixG = Math.max(rem - oilG, 0);
-  if(!confirm(`استرجاع الخليط للمخزون؟\nهيرجع ${fmt(oilG)} جم زيت (${m.oilName}) و ${fmt(fixG)} جم مثبت.`)) return;
+  if(!await uiConfirm(`استرجاع الخليط للمخزون؟\nهيرجع ${fmt(oilG)} جم زيت (${m.oilName}) و ${fmt(fixG)} جم مثبت.`)) return;
   if(m.oilName && DATA.oils[m.oilName]) DATA.oils[m.oilName].remainingGrams += oilG;
   DATA.materials.fixative.remaining += fixG;
   m.remainingGrams = 0;
@@ -6218,7 +6501,9 @@ function reverseBaliMix(id){
 }
 
 // حذف خلطة بلي نهائياً
-function deleteBaliMix(id){
+// 🗑 مسح بتأكيد واضح + «↩ تراجع» 6 ثواني بعده
+function deleteBaliMix(id){ return uiWithUndo('اتمسحت الخلطة', () => _deleteBaliMix_do(id)); }
+async function _deleteBaliMix_do(id){
   const m = DATA.baliMixes.find(x=>x.id===id);
   if(!m) return;
   // تحقق إن مفيش باتشات بلي مرتبطة بالخلطة دي ولسه فيها كمية
@@ -6230,12 +6515,11 @@ function deleteBaliMix(id){
   const rem = Number(m.remainingGrams)||0;
   let msg = `حذف خلطة "${m.oilName}" (مثبت ${fmt(m.fixPercent)}%) نهائياً؟`;
   if(rem > 0.001) msg += `\n⚠️ فيه ${fmt(rem)} جم متبقية — هيتم حذفها بدون استرجاع للمخزون.`;
-  if(!confirm(msg)) return;
+  if(!await uiConfirm(msg)) return;
   DATA.baliMixes.splice(DATA.baliMixes.indexOf(m), 1);
   saveData(DATA);
   renderBaliMaking();
   if(typeof renderInventory==='function') renderInventory();
-  alert('تم حذف الخلطة نهائياً.');
 }
 
 function calcAgingAlcohol(){
@@ -6387,7 +6671,7 @@ function invSet(cat, name, field, value){
 
 // ════════ إعادة تسمية صنف في المخزون (v32) ════════
 // الاسم بيتستخدم كمفتاح ربط في السجلات، فالدالة دي بتحدّث كل المراجع مع الاسم.
-function renameInventoryItem(cat, oldName){
+async function renameInventoryItem(cat, oldName){
   const store = cat==='bottle' ? DATA.bottles
               : cat==='oil'    ? DATA.oils
               : cat==='supply' ? DATA.supplies
@@ -6395,7 +6679,7 @@ function renameInventoryItem(cat, oldName){
   if(!store || !store[oldName]){ alert('الصنف غير موجود.'); return; }
 
   const catLabel = {bottle:'الزجاجة', oil:'الزيت', supply:'المستلزم', equipment:'المعدة'}[cat];
-  const newName = (prompt(`✏️ تعديل اسم ${catLabel}:\n\nالاسم الحالي: ${oldName}\n\nاكتب الاسم الجديد:`, oldName)||'').trim();
+  const newName = (await uiPrompt(`✏️ تعديل اسم ${catLabel}:\n\nالاسم الحالي: ${oldName}\n\nاكتب الاسم الجديد:`, oldName)||'').trim();
   if(!newName || newName === oldName) return;
   if(store[newName]){ alert(`⚠️ فيه صنف تاني بنفس الاسم "${newName}" — اختر اسم مختلف.`); return; }
 
@@ -6403,7 +6687,7 @@ function renameInventoryItem(cat, oldName){
   if(cat==='bottle'){
     const oldMl = sizeToMl(oldName), newMl = sizeToMl(newName);
     if(oldMl !== newMl){
-      if(!confirm(
+      if(!await uiConfirm(
         `⚠️ تحذير مهم!\n\nالتطبيق بيقرأ حجم الزجاجة بالمل من الاسم نفسه.\n` +
         `الاسم القديم "${oldName}" → ${oldMl} مل\n` +
         `الاسم الجديد "${newName}" → ${newMl} مل\n\n` +
@@ -6436,7 +6720,7 @@ function renameInventoryItem(cat, oldName){
   }
   (DATA.plannedPurchases||[]).forEach(pp=> countIf(pp.linked && pp.invItem===oldName));
 
-  if(!confirm(
+  if(!await uiConfirm(
     `تعديل اسم ${catLabel}:\n"${oldName}"  →  "${newName}"\n\n` +
     (refs>0 ? `🔗 هيتحدّث معاه ${refs} مرجع في السجلات (بيعات، عبوات، دفعات...).\n\n`
             : `مفيش أي سجلات مرتبطة بالصنف ده.\n\n`) +
@@ -7041,7 +7325,7 @@ function renderShareholders(){
 
 
 // ──────── 🤲 تفعيل / إيقاف حساب لله ────────
-function activateCharity(){
+async function activateCharity(){
   const sel = document.getElementById('charityPartnerSel');
   const prev = charityCfg();
   const id = sel ? sel.value : (prev ? prev.partnerId : '');
@@ -7050,7 +7334,7 @@ function activateCharity(){
   const today = todayLocal();
   const sp = computeSectionSplit();
   const ex = (n)=> fmt(n);
-  if(!confirm(
+  if(!await uiConfirm(
     '🤲 تفعيل حساب لله: «' + p.name + '»\n\n' +
     'من النهارده (' + today + ') كل ربح أو مصروف هيتوزع كده:\n' +
     '• ' + CHARITY_FIXED_PCT + '% ثابتة لحساب لله\n' +
@@ -7065,10 +7349,10 @@ function activateCharity(){
   renderShareholders();
   alert('✅ اتفعّل حساب لله «' + p.name + '» من النهارده.');
 }
-function stopCharity(){
+async function stopCharity(){
   const c = charityCfg(); if(!c) return;
   const today = todayLocal();
-  if(!confirm('⏸ إيقاف حساب لله من النهارده (' + today + ')؟\nالعمليات من النهارده هترجع للتقسيم القديم. اللي اتوزع قبل كده هيفضل زي ما هو.')) return;
+  if(!await uiConfirm('⏸ إيقاف حساب لله من النهارده (' + today + ')؟\nالعمليات من النهارده هترجع للتقسيم القديم. اللي اتوزع قبل كده هيفضل زي ما هو.')) return;
   c.endDate = today;
   saveData(DATA);
   renderShareholders();
@@ -7469,15 +7753,17 @@ function addPartnerA(){
   renderShareholders();
 }
 
-function removePartnerA(id){
-  if(!confirm('حذف هذا المساهم؟')) return;
+// 🗑 مسح بتأكيد واضح + «↩ تراجع» 6 ثواني بعده
+function removePartnerA(id){ return uiWithUndo('اتمسح المساهم', () => _removePartnerA_do(id)); }
+async function _removePartnerA_do(id){
+  if(!await uiConfirm('هتمسح المساهم ده؟', { title:'🗑 حذف مساهم', okText:'🗑 احذف', danger:true })) return;
   DATA.shareholders.sectionA = DATA.shareholders.sectionA.filter(p => p.id !== id);
   saveData(DATA);
   renderShareholders();
 }
 
 // ──────── سحب سريع من مساهم ────────
-function quickWithdraw(section, id){
+async function quickWithdraw(section, id){
   // section = 'A' أو 'B_investor' أو 'B_owner'
   let partner, linkedPartner, label;
   if(section === 'A'){
@@ -7498,7 +7784,7 @@ function quickWithdraw(section, id){
     : section === 'B_investor' ? (Number(partner.contribution)||0)
     : ((Number(DATA.shareholders.sectionB.owner.parked)||0) + (linkedPartner ? Number(linkedPartner.contribution)||0 : 0));
 
-  const input = prompt(`سحب من "${label}"\nرأس المال الحالي: ${sfmt(currentCapital)} جنيه\n\nأدخل مبلغ السحب:`);
+  const input = await uiPrompt(`سحب من "${label}"\nرأس المال الحالي: ${sfmt(currentCapital)} جنيه\n\nأدخل مبلغ السحب:`);
   if(input === null) return;
   const amount = parseFloat(input);
   if(!amount || amount <= 0){ alert('أدخل مبلغ صحيح أكبر من صفر.'); return; }
@@ -7538,7 +7824,7 @@ function quickWithdraw(section, id){
 }
 
 // ──────── زيادة رأس المال (تنعكس على السيولة) ────────
-function quickAddCapital(section, id){
+async function quickAddCapital(section, id){
   // section = 'A' أو 'B_investor' أو 'B_owner'
   let partner, linkedPartner, label, targetAccount, targetLabel;
   if(section === 'A'){
@@ -7563,7 +7849,7 @@ function quickAddCapital(section, id){
 
   const currentCapital = Number(targetAccount.contribution)||0;
 
-  const input = prompt(
+  const input = await uiPrompt(
     `➕ زيادة رأس المال لـ "${label}"\n` +
     `الحساب المستهدف: ${targetLabel}\n` +
     `رأس المال الحالي: ${sfmt(currentCapital)} جنيه\n\n` +
@@ -7573,7 +7859,7 @@ function quickAddCapital(section, id){
   const amount = parseFloat(input);
   if(!amount || amount <= 0){ alert('أدخل مبلغ صحيح أكبر من صفر.'); return; }
 
-  const note = prompt('ملاحظة اختيارية (مصدر الفلوس / سبب الزيادة):', '') || '';
+  const note = await uiPrompt('ملاحظة اختيارية (مصدر الفلوس / سبب الزيادة):', '') || '';
 
   // 1) زيادة رأس المال
   targetAccount.contribution = currentCapital + amount;
@@ -7604,12 +7890,12 @@ function quickAddCapital(section, id){
 }
 
 // ──────── إغلاق اليوم — تحويل الأرباح لرأس المال ────────
-function closeDayProfits(){
+async function closeDayProfits(){
   const sh = DATA.shareholders;
   const today = todayLocal();
 
   if(DATA.lastDayClose === today){
-    if(!confirm('اليوم ده اتقفل قبل كده! متأكد إنك عايز تقفله تاني؟')) return;
+    if(!await uiConfirm('اليوم ده اتقفل قبل كده! متأكد إنك عايز تقفله تاني؟')) return;
   }
 
   let report = '📊 تقرير إغلاق اليوم:\n\n';
@@ -7714,13 +8000,13 @@ function addSupply(){
   renderInventory();
 }
 
-function addFrame(){
+async function addFrame(){
   const name = document.getElementById('newFrameName').value.trim();
   const count = parseFloat(document.getElementById('newFrameCount').value)||0;
   const price = parseFloat(document.getElementById('newFramePrice').value)||0;
   if(!name){ alert('اكتب اسم الإطار'); return; }
   if(!name.includes('إطار')){
-    if(!confirm('اسم الصنف مش فيه كلمة "إطار" — لو أكملت، الصنف ده هيظهر في قسم "مستلزمات إضافية" مش قسم الأطارات. عايز تكمل؟')) return;
+    if(!await uiConfirm('اسم الصنف مش فيه كلمة "إطار" — لو أكملت، الصنف ده هيظهر في قسم "مستلزمات إضافية" مش قسم الأطارات. عايز تكمل؟')) return;
   }
   DATA.supplies[name] = { count, price };
   document.getElementById('newFrameName').value = '';
@@ -7955,11 +8241,11 @@ function renderBaliMaking(){
   renderMonthlyReconcile();
 }
 
-function reverseBaliToMix(batchId){
+async function reverseBaliToMix(batchId){
   const batch = DATA.baliBatches.find(b=>b.id===batchId);
   if(!batch || batch.remaining<=0){ alert('الدفعة غير موجودة أو فارغة'); return; }
 
-  const qty = parseInt(prompt(`كم بلية تريد استرجاعها للخليط؟ (المتاح: ${batch.remaining})`, batch.remaining));
+  const qty = parseInt(await uiPrompt(`كم بلية تريد استرجاعها للخليط؟ (المتاح: ${batch.remaining})`, batch.remaining));
   if(isNaN(qty) || qty<=0) return;
   if(qty > batch.remaining){ alert(`لا يمكن استرجاع أكثر من ${batch.remaining}`); return; }
 
@@ -7992,10 +8278,12 @@ function reverseBaliToMix(batchId){
   alert(msg);
 }
 
-function deleteBaliBatch(batchId){
+// 🗑 مسح بتأكيد واضح + «↩ تراجع» 6 ثواني بعده
+function deleteBaliBatch(batchId){ return uiWithUndo('اتمسحت الدفعة', () => _deleteBaliBatch_do(batchId)); }
+async function _deleteBaliBatch_do(batchId){
   const batch = DATA.baliBatches.find(b=>b.id===batchId);
   if(!batch){ alert('الدفعة غير موجودة'); return; }
-  const confirmed = confirm(
+  const confirmed = await uiConfirm(
     `⚠️ حذف هذه الدفعة نهائياً؟\n\n` +
     `الزيت: ${batch.oilName}\n` +
     `المقاس: ${batch.type}\n` +
@@ -8034,11 +8322,11 @@ function renderBaliSummaryByType(){
 }
 
 // تعديل متوسط تكلفة نوع بلي يدوياً — كل الدفعات المتاحة من النوع ده بتتعدل بنفس النسبة
-function editBaliAvgCost(type){
+async function editBaliAvgCost(type){
   const info = getBaliGrouped()[type];
   if(!info){ alert('النوع ده مش موجود في المخزون'); return; }
   const oldAvg = Number(info.avgCost)||0;
-  const input = prompt(
+  const input = await uiPrompt(
     `نوع البلي: ${type}\n` +
     `المتوسط الحالي: ${fmt(oldAvg)} جنيه/قطعة (${info.totalCount} قطعة)\n\n` +
     `اكتب متوسط التكلفة الجديد (جنيه):`, String(Math.round(oldAvg*100)/100));
@@ -8053,7 +8341,7 @@ function editBaliAvgCost(type){
     factor = newAvg / oldAvg;
   }
   const pct = factor!==null ? ((factor-1)*100) : null;
-  const ok = confirm(
+  const ok = await uiConfirm(
     `تأكيد تعديل متوسط التكلفة لـ "${type}"\n\n` +
     `من ${fmt(oldAvg)} ← إلى ${fmt(newAvg)} جنيه/قطعة\n` +
     (factor!==null
@@ -8101,11 +8389,11 @@ function renderBaliCostAdjustLog(){
   el.innerHTML = h;
 }
 
-function undoLastBaliCostAdjust(){
+async function undoLastBaliCostAdjust(){
   const log = DATA.baliCostAdjustments;
   if(!Array.isArray(log) || log.length===0) return;
   const a = log[log.length-1];
-  if(!confirm(`التراجع عن تعديل "${a.type}" (${fmt(a.oldAvg)} ← ${fmt(a.newAvg)})؟\nكل دفعة هترجع لتكلفتها القديمة.`)) return;
+  if(!await uiConfirm(`التراجع عن تعديل "${a.type}" (${fmt(a.oldAvg)} ← ${fmt(a.newAvg)})؟\nكل دفعة هترجع لتكلفتها القديمة.`)) return;
   let missing = 0;
   (a.details||[]).forEach(d=>{
     const b = DATA.baliBatches.find(x=>x.id===d.batchId);
@@ -8154,7 +8442,7 @@ function updateReconcileDiff(inp){
   }
 }
 
-function confirmMonthlyReconcile(){
+async function confirmMonthlyReconcile(){
   const inputs = document.querySelectorAll('#monthlyReconcileGrid input[data-reconcile-type]');
   if(inputs.length === 0){ alert('اضغط "تحديث الجدول" أولاً'); return; }
   const changes = [];
@@ -8168,7 +8456,7 @@ function confirmMonthlyReconcile(){
   });
   if(changes.length === 0){ alert('لا توجد فروق — المخزون مطابق للفعلي ✅'); return; }
   const summary = changes.map(c=>`${c.type}: ${c.systemCount} → ${c.actual} (فرق ${c.diff > 0 ? '+':''}${c.diff})`).join('\n');
-  if(!confirm(`سيتم تعديل المخزون بناءً على الجرد الفعلي:\n${summary}\n\nمتأكد؟`)) return;
+  if(!await uiConfirm(`سيتم تعديل المخزون بناءً على الجرد الفعلي:\n${summary}\n\nمتأكد؟`)) return;
   const date = todayLocal();
   let logText = `جرد شهري ${date}:\n`;
   changes.forEach(c=>{
@@ -8353,12 +8641,12 @@ function renderReadyPerfumes(){
 }
 
 // استرجاع العطر الجاهز للمخزون (الزيت + الكحول + الزجاجة + الاستيكر)
-function reverseReadyPerfume(id){
+async function reverseReadyPerfume(id){
   const r = DATA.readyPerfumes.find(x=>x.id===id);
   if(!r) return;
   const n = Number(r.remaining)||0;
   if(n<=0) return;
-  if(!confirm(`استرجاع ${n} زجاجة (${r.oilName} ${fmt(r.percent)}% — ${r.bottleName}) للمخزون؟\nهيرجع الزيت والكحول والزجاجة (والاستيكر لو مستخدم).`)) return;
+  if(!await uiConfirm(`استرجاع ${n} زجاجة (${r.oilName} ${fmt(r.percent)}% — ${r.bottleName}) للمخزون؟\nهيرجع الزيت والكحول والزجاجة (والاستيكر لو مستخدم).`)) return;
   if(r.oilName && DATA.oils[r.oilName]) DATA.oils[r.oilName].remainingGrams += (Number(r.oilGrams)||0)*n;
   const _alcReturn = r._wt ? (Number(r.alcoholMl)||0) : alcMlToG(Number(r.alcoholMl)||0);
   DATA.materials.alcohol.remainingMl += _alcReturn*n;
@@ -8533,11 +8821,11 @@ function statusOptions(selected){
   return STATUSES.map(s=>`<option value="${s}" ${s===selected?'selected':''}>${s}</option>`).join('');
 }
 
-function updateSaleStatus(id, value){
+async function updateSaleStatus(id, value){
   const s = DATA.sales.find(s=>s.id===id);
   if(!s) return;
   const today = todayLocal();
-  const dateStr = prompt(`في أي تاريخ تم الوصول لحالة "${value}"؟`, today);
+  const dateStr = await uiPrompt(`في أي تاريخ تم الوصول لحالة "${value}"؟`, today);
   if(dateStr===null){ renderSalesLog(); return; } // المستخدم ألغى — رجوع بدون تغيير
   const wasFinished = s.status === 'منتهي';
   const oldStatus = s.status;
@@ -8608,7 +8896,7 @@ function closeSaleEdit(){
   document.getElementById('saleEditCard').style.display = 'none';
   document.getElementById('saleEditId').value = '';
 }
-function saveSaleEdit(){
+async function saveSaleEdit(){
   const id = document.getElementById('saleEditId').value;
   const s = DATA.sales.find(x=>x.id===id);
   if(!s){ closeSaleEdit(); return; }
@@ -8633,7 +8921,7 @@ function saveSaleEdit(){
     return;
   }
   if(ord==='طلب التأجيل' && s.orderStatus!=='طلب التأجيل'){
-    const d = prompt('تاريخ التواصل القادم (YYYY-MM-DD):', todayLocal());
+    const d = await uiPrompt('تاريخ التواصل القادم (YYYY-MM-DD):', todayLocal());
     if(d) s.followUpDate = d;
   }
   s.orderStatus = ord;
@@ -8711,7 +8999,7 @@ function saveSaleEdit(){
   const becameFinished = (oldStatus !== 'منتهي' && s.status === 'منتهي' && !s.isShareholder && !s.isPartialPayment);
   if(becameFinished){
     const today = todayLocal();
-    const ans = prompt('البيعة بقت «منتهي» ✅\nفي أي تاريخ دخلت الفلوس الخزنة فعلاً؟ (سيبه زي ما هو لو النهاردة)', today);
+    const ans = await uiPrompt('البيعة بقت «منتهي» ✅\nفي أي تاريخ دخلت الفلوس الخزنة فعلاً؟ (سيبه زي ما هو لو النهاردة)', today);
     cashSyncDate = (ans && ans.trim()) ? ans.trim() : today;
   }
   const cashSync = syncSaleCashEvents(s, cashSyncDate);
@@ -9099,8 +9387,8 @@ function populatePurchaseCategorySelect(){
   if(cur && cats.includes(cur)) sel.value = cur;
 }
 
-function addPurchaseCategory(){
-  const v = (prompt('اكتب اسم التصنيف الجديد:') || '').trim();
+async function addPurchaseCategory(){
+  const v = (await uiPrompt('اكتب اسم التصنيف الجديد:') || '').trim();
   if(!v) return;
   const cats = getPurchaseCategories();
   if(cats.includes(v)){ alert('التصنيف موجود بالفعل'); return; }
@@ -9111,11 +9399,12 @@ function addPurchaseCategory(){
   document.getElementById('purchaseCategory').value = v;
 }
 
-function removePurchaseCategory(){
+// 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
+function removePurchaseCategory(){ return uiWithUndo('اتمسح التصنيف', () => _removePurchaseCategory_do()); }
+function _removePurchaseCategory_do(){
   const sel = document.getElementById('purchaseCategory');
   const v = sel ? sel.value : '';
   if(!v){ alert('اختر تصنيفاً أولاً'); return; }
-  if(!confirm(`حذف تصنيف "${v}"؟`)) return;
   DATA.purchaseCategories = getPurchaseCategories().filter(c=>c!==v);
   saveData(DATA);
   populatePurchaseCategorySelect();
@@ -9136,8 +9425,9 @@ function addExpense(){
   renderExpenses();
 }
 
-function removeExpense(id){
-  if(!confirm('حذف هذه العملية؟ سيتم إرجاع المبلغ المخصوم من المساهمين. (لو كانت شراء مخزون، الكمية المُضافة للمخزون لن تُسحب تلقائياً — عدّلها يدوياً لو لزم.)')) return;
+// 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
+function removeExpense(id){ return uiWithUndo('اتمسحت العملية، والمبلغ رجع للمساهمين', () => _removeExpense_do(id)); }
+function _removeExpense_do(id){
   reverseDistribution('expense', id);
   DATA.expenses = DATA.expenses.filter(e=>e.id!==id);
   saveData(DATA);
@@ -9148,13 +9438,13 @@ function removeExpense(id){
 }
 
 // ---------- تعديل تاريخ سجل قديم ----------
-function editRecordDate(collectionName, id, dateField, rerenderFn){
+async function editRecordDate(collectionName, id, dateField, rerenderFn){
   const list = DATA[collectionName];
   if(!list) return;
   const rec = list.find(x=>x.id===id);
   if(!rec){ alert('السجل غير موجود'); return; }
   const current = rec[dateField] || '';
-  const newDate = prompt('أدخل التاريخ الجديد (YYYY-MM-DD):', current);
+  const newDate = await uiPrompt('أدخل التاريخ الجديد (YYYY-MM-DD):', current);
   if(newDate===null) return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(newDate)){ alert('صيغة التاريخ غير صحيحة، يجب أن تكون YYYY-MM-DD'); return; }
   rec[dateField] = newDate;
@@ -9187,12 +9477,12 @@ function populateAreaStreetSelects(selectedArea, selectedStreet){
     streetSel.value = selectedStreet;
   }
 }
-function onAreaStreetNew(which){
+async function onAreaStreetNew(which){
   const sel = document.getElementById(which==='area' ? 'customerFormArea' : 'customerFormStreet');
   if(!sel) return;
   if(sel.value === '__new__'){
     const label = which==='area' ? 'المنطقة' : 'الشارع';
-    const v = (prompt('اكتب اسم '+label+' الجديد:') || '').trim();
+    const v = (await uiPrompt('اكتب اسم '+label+' الجديد:') || '').trim();
     if(v){
       if(!Array.from(sel.options).some(o=>o.value===v)){
         const opt = document.createElement('option'); opt.value=v; opt.textContent=v;
@@ -9350,8 +9640,9 @@ function editCustomer(id){
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
-function removeCustomer(id){
-  if(!confirm('حذف هذا العميل؟')) return;
+// 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
+function removeCustomer(id){ return uiWithUndo('اتمسح العميل', () => _removeCustomer_do(id)); }
+function _removeCustomer_do(id){
   DATA.customers = DATA.customers.filter(c=>c.id!==id);
   saveData(DATA);
   renderCustomers();
@@ -9423,9 +9714,9 @@ function saveInlineEdit(id){
   renderCustomers();
 }
 
-function inlineNewOption(sel, label){
+async function inlineNewOption(sel, label){
   if(sel.value==='__new__'){
-    const v = (prompt('اكتب اسم '+label+' الجديد:')||'').trim();
+    const v = (await uiPrompt('اكتب اسم '+label+' الجديد:')||'').trim();
     if(v){
       if(!Array.from(sel.options).some(o=>o.value===v)){
         const opt = document.createElement('option'); opt.value=v; opt.textContent=v;
@@ -9495,10 +9786,11 @@ function addListItem(listKey, inputId){
   populateSelectLists();
 }
 
-function removeListItem(listKey, idx){
+// 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
+function removeListItem(listKey, idx){ return uiWithUndo('اتمسح من القايمة', () => _removeListItem_do(listKey, idx)); }
+function _removeListItem_do(listKey, idx){
   if(!DATA[listKey]) return;
   const val = DATA[listKey][idx];
-  if(!confirm(`حذف "${val}" من القائمة؟`)) return;
   DATA[listKey].splice(idx, 1);
   saveData(DATA);
   renderEditableLists();
@@ -9741,7 +10033,7 @@ function copyOrderInfo(id){
     document.body.appendChild(ta); ta.select();
     let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
     document.body.removeChild(ta);
-    if(ok) done(); else prompt('انسخ معلومات الطلبية:', text);
+    if(ok) done(); else uiCopy(text, '📋 معلومات الطلبية');
   };
   if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(fallback);
   else fallback();
@@ -9790,14 +10082,14 @@ const CANCEL_REASONS = ["السعر مرتفع","تغيّر رأي العميل"
 function orderStatusOptions(selected){
   return ORDER_STATUSES.map(s=>`<option value="${s}" ${s===selected?'selected':''}>${s}</option>`).join('');
 }
-function updateOrderStatus(id, value){
+async function updateOrderStatus(id, value){
   const s = DATA.sales.find(x=>x.id===id);
   if(!s) return;
   if(s.orderStatus==='ملغي' && value!=='ملغي'){ alert('الطلب ملغي بالفعل ولا يمكن إرجاعه تلقائياً. سجّل بيعة جديدة لو رجع العميل.'); renderSalesLog(); return; }
   if(value==='ملغي'){ cancelOrReturnSale(id); return; }
   if(value==='طلب التأجيل'){
     const today = todayLocal();
-    const d = prompt('تاريخ التواصل القادم مع العميل لتأكيد الطلب (YYYY-MM-DD):', today);
+    const d = await uiPrompt('تاريخ التواصل القادم مع العميل لتأكيد الطلب (YYYY-MM-DD):', today);
     if(d===null){ renderSalesLog(); return; }
     s.followUpDate = d || today;
   }
@@ -9883,18 +10175,18 @@ function returnSaleGoods(s){
     return 'لم يُرجع الزيت والزجاجة للمخزون';
   }
 }
-function cancelOrReturnSale(id){
+async function cancelOrReturnSale(id){
   const s = DATA.sales.find(x=>x.id===id);
   if(!s) return;
   if(s.orderStatus==='ملغي'){ alert('هذا الطلب ملغي بالفعل.'); renderSalesLog(); return; }
   const isReturn = (s.status==='تحصيل' || s.status==='منتهي');
-  if(!s.rev){ if(!confirm('هذه بيعة قديمة بدون بيانات استرجاع كاملة — قد لا تُرجَّع كل المكوّنات بدقّة. تكمل؟')){ renderSalesLog(); return; } }
-  const reason = prompt('سبب الإلغاء (اكتبه):\nمقترحات: '+CANCEL_REASONS.join(' / '), '');
+  if(!s.rev){ if(!await uiConfirm('هذه بيعة قديمة بدون بيانات استرجاع كاملة — قد لا تُرجَّع كل المكوّنات بدقّة. تكمل؟')){ renderSalesLog(); return; } }
+  const reason = await uiPrompt('سبب الإلغاء (اكتبه):\nمقترحات: '+CANCEL_REASONS.join(' / '), '');
   if(reason===null){ renderSalesLog(); return; }
   // v35.1: العربون — نسأل عن الاسترداد قبل أي تغيير، ولو لغى السؤال الإلغاء كله بيتوقف
   let depRefund = null;
   if(!s.isShareholder && (Number(s.deposit)||0) > 0.01){
-    depRefund = askDepositRefund(s);
+    depRefund = await askDepositRefund(s);
     if(!depRefund){ renderSalesLog(); return; }
   }
   const dest = returnSaleGoods(s);
@@ -9949,7 +10241,9 @@ function cancelOrReturnSale(id){
 // ════════ حذف بيعة نهائياً (v33.2) ════════
 // المنطق: الحذف = إلغاء كامل (رجوع الخامات + عكس أرباح المساهمين) + شيل البيعة من السجل
 // وكل السجلات المرتبطة بيها (أحداث الدفع، الديون، الإيداعات المرتبطة) عشان الأرقام تفضل متسقة.
-function deleteSale(id){
+// 🗑 مسح بتأكيد واضح + «↩ تراجع» 6 ثواني بعده
+function deleteSale(id){ return uiWithUndo('اتمسحت البيعة', () => _deleteSale_do(id)); }
+async function _deleteSale_do(id){
   const s = DATA.sales.find(x=>x.id===id);
   if(!s){ renderSalesLog(); return; }
 
@@ -9974,12 +10268,12 @@ function deleteSale(id){
     msg += `\n⚠️ البيعة دي عليها عربون ${sfmt(s.deposit)} جنيه — الحذف هيشيله من الخزنة كأنه ما دخلش.\nلو العميل عايز فلوسه أو هتخصم منها الشحن، استخدم «ملغي» من حالة الطلب بدل الحذف.\n`;
   }
   msg += '\n❗ العملية دي مش بترجع. تكمل؟';
-  if(!confirm(msg)){ renderSalesLog(); return; }
+  if(!await uiConfirm(msg)){ renderSalesLog(); return; }
 
   // 1) الإلغاء الكامل الأول (لو لسه مش ملغاة) عشان المخزون والأرباح يرجعوا مظبوط
   let dest = '—';
   if(!alreadyCancelled){
-    if(!s.rev && !confirm('بيعة قديمة من غير بيانات استرجاع كاملة — ممكن ما ترجعش كل المكوّنات بدقّة. تكمل؟')){ renderSalesLog(); return; }
+    if(!s.rev && !await uiConfirm('بيعة قديمة من غير بيانات استرجاع كاملة — ممكن ما ترجعش كل المكوّنات بدقّة. تكمل؟')){ renderSalesLog(); return; }
     dest = returnSaleGoods(s);
     if(s.isShareholder && s.shareholderId){
       const shp = findSaleShareholder(s.shareholderId);
@@ -10092,7 +10386,7 @@ function updateExchangeSummary(){
   document.getElementById('exchangeSummary').innerHTML = txt;
 }
 
-function confirmExchange(){
+async function confirmExchange(){
   if(!_exchangeSaleId) return;
   const sale = DATA.sales.find(s=>s.id===_exchangeSaleId);
   if(!sale){ alert('البيعة غير موجودة'); closeExchangeModal(); return; }
@@ -10126,7 +10420,7 @@ function confirmExchange(){
   const totalReturn = returnLines.reduce((s,l)=>s+l.qty, 0);
   const totalNew = newLines.reduce((s,l)=>s+l.qty, 0);
 
-  if(!confirm(`تأكيد الاستبدال:\n- إرجاع ${totalReturn} بلية\n- تسليم ${totalNew} بلية جديدة\nمتأكد؟`)) return;
+  if(!await uiConfirm(`تأكيد الاستبدال:\n- إرجاع ${totalReturn} بلية\n- تسليم ${totalNew} بلية جديدة\nمتأكد؟`)) return;
 
   // Process returns: add back as new baliBatch entries
   returnLines.forEach(line=>{
@@ -10205,14 +10499,14 @@ function exportData(){
   localStorage.setItem('tayyib_last_backup', String(Date.now()));
   checkBackupReminder();
 }
-function importData(event){
+async function importData(event){
   const file = event.target.files[0];
   if(!file) return;
   const reader = new FileReader();
-  reader.onload = e=>{
+  reader.onload = async e=>{
     try{
       const d = migrate(JSON.parse(e.target.result));
-      if(!confirm('استيراد الملف ده هيستبدل البيانات الحالية' + (syncCode ? ' على كل الأجهزة المتزامنة' : '') + '.\nهيتاخد نسخة احتياطية من الوضع الحالي الأول. تكمل؟')) return;
+      if(!await uiConfirm('استيراد الملف ده هيستبدل البيانات الحالية' + (syncCode ? ' على كل الأجهزة المتزامنة' : '') + '.\nهيتاخد نسخة احتياطية من الوضع الحالي الأول. تكمل؟')) return;
       snapshotLocal('قبل استيراد ملف', JSON.stringify(DATA));   // v35.2
       DATA = d; saveData(DATA);
       populateSelects(); renderInventory(); renderSalesLog(); renderAgingTab();
@@ -10993,23 +11287,24 @@ function addPlannedPurchase(){
   document.getElementById('plannedQty').value='';
   renderPlannedPurchases();
 }
-function removePlannedPurchase(id){
-  if(!confirm('حذف هذا البند من قائمة الشراء المخطط له؟')) return;
+// 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
+function removePlannedPurchase(id){ return uiWithUndo('اتمسح البند من قايمة الشراء', () => _removePlannedPurchase_do(id)); }
+function _removePlannedPurchase_do(id){
   DATA.plannedPurchases = DATA.plannedPurchases.filter(p=>p.id!==id);
   saveData(DATA);
   renderPlannedPurchases();
 }
-function markPlannedPurchaseDone(id){
+async function markPlannedPurchaseDone(id){
   const item = DATA.plannedPurchases.find(p=>p.id===id);
   if(!item) return;
-  const amountStr = prompt(`تم شراء "${item.desc}" فعلاً؟\nأدخل المبلغ الفعلي المدفوع:`, item.expectedAmount||0);
+  const amountStr = await uiPrompt(`تم شراء "${item.desc}" فعلاً؟\nأدخل المبلغ الفعلي المدفوع:`, item.expectedAmount||0);
   if(amountStr===null) return;
   const amount = parseFloat(amountStr);
   if(!amount || amount<=0){ alert('أدخل مبلغ صحيح'); return; }
   const date = todayLocal();
 
   if(item.linked){
-    let qtyStr = prompt(`الكمية الفعلية اللي اشتريتها من "${item.invItem}"؟`, item.expectedQty||0);
+    let qtyStr = await uiPrompt(`الكمية الفعلية اللي اشتريتها من "${item.invItem}"؟`, item.expectedQty||0);
     if(qtyStr===null) return;
     const qty = parseFloat(qtyStr);
     if(!qty || qty<=0){ alert('أدخل كمية صحيحة'); return; }
@@ -11254,11 +11549,11 @@ function consolidateMfgExpenses(){
 }
 
 // ---------- تسوية تكاليف التصنيع المعلّقة (خصم من السيولة) ----------
-function settleMfgCosts(){
+async function settleMfgCosts(){
   const pending = DATA.expenses.filter(e=>e._mfgPending);
   if(pending.length === 0){ alert('لا توجد تكاليف تصنيع معلّقة'); return; }
   const total = pending.reduce((s,e)=>s+(Number(e.amount)||0), 0);
-  if(!confirm(`سيتم خصم ${fmt(total)} جنيه من السيولة (${pending.length} عملية تصنيع).\n\nمتأكد؟`)) return;
+  if(!await uiConfirm(`سيتم خصم ${fmt(total)} جنيه من السيولة (${pending.length} عملية تصنيع).\n\nمتأكد؟`)) return;
   // تحويل من معلّق إلى مُسوّى — هيتحسب في cashOut
   pending.forEach(e=>{ e._mfgPending = false; e._settledDate = todayLocal(); });
   saveData(DATA);
@@ -11451,8 +11746,9 @@ function addCashAdjustment(){
   renderCash();
 }
 
-function removeCashAdjustment(id){
-  if(!confirm('حذف هذه الحركة؟')) return;
+// 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
+function removeCashAdjustment(id){ return uiWithUndo('اتمسحت الحركة', () => _removeCashAdjustment_do(id)); }
+function _removeCashAdjustment_do(id){
   DATA.cashAdjustments = (DATA.cashAdjustments||[]).filter(a=>a.id!==id);
   saveData(DATA);
   renderCash();
@@ -11576,8 +11872,8 @@ function getDeviceName(){
   if(!n){ n = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? '📱 موبايل' : '💻 كمبيوتر'; }
   return n;
 }
-function renameDevice(){
-  const n = prompt('اسم الجهاز ده (بيظهر في المزامنة والنسخ الاحتياطية):', getDeviceName());
+async function renameDevice(){
+  const n = await uiPrompt('اسم الجهاز ده (بيظهر في المزامنة والنسخ الاحتياطية):', getDeviceName());
   if(n && n.trim()){ localStorage.setItem('tayyib_device_name', n.trim()); renderSync(); }
 }
 
@@ -11794,7 +12090,7 @@ async function pushToCloud(){
 function applyRemoteState(remoteJSON, remoteRev, meta){
   if(!remoteJSON) return;
   if(meta) _lastRemoteMeta = { rev: remoteRev, deviceName: meta.deviceName||'', updatedAtStr: meta.updatedAtStr||'' };
-  if(_syncPushing){ _pendingRemote = { json:remoteJSON, rev:remoteRev, meta }; return; }
+  if(_syncPushing || _uiBusy){ _pendingRemote = { json:remoteJSON, rev:remoteRev, meta }; return; }   // نافذة مفتوحة → يستنى لحد ما تتقفل
   const base = getSyncBase();
   const localJSON = JSON.stringify(DATA);
 
@@ -11991,7 +12287,7 @@ function disconnectSync(){
 // ──────── أدوات حل المشاكل يدوياً ────────
 async function forcePushLocalToCloud(){
   const ref = syncDocRef(); if(!ref){ alert('المزامنة مش شغالة.'); return; }
-  if(!confirm('⬆ اعتماد بيانات الجهاز ده للسحابة؟\nكل الأجهزة التانية هتاخد نسخة الجهاز ده.\nهيتاخد نسخة احتياطية من السحابة الأول (في سجل السحابة).')) return;
+  if(!await uiConfirm('⬆ اعتماد بيانات الجهاز ده للسحابة؟\nكل الأجهزة التانية هتاخد نسخة الجهاز ده.\nهيتاخد نسخة احتياطية من السحابة الأول (في سجل السحابة).')) return;
   try{
     const snap = await ref.get();
     if(snap.exists){ const d=snap.data(); const dj = await cloudDocJSON(d); await saveCloudHistory(ref, dj, Number(d.rev)||0, 'قبل اعتماد بيانات ' + getDeviceName(), true);
@@ -12003,7 +12299,7 @@ async function forcePushLocalToCloud(){
 }
 async function forcePullCloudToLocal(){
   const ref = syncDocRef(); if(!ref){ alert('المزامنة مش شغالة.'); return; }
-  if(!confirm('⬇ اعتماد بيانات السحابة على الجهاز ده؟\nتعديلات الجهاز ده اللي متطلعتش هتتشال — بس هيتاخد لها نسخة احتياطية الأول في «سجل النسخ».')) return;
+  if(!await uiConfirm('⬇ اعتماد بيانات السحابة على الجهاز ده؟\nتعديلات الجهاز ده اللي متطلعتش هتتشال — بس هيتاخد لها نسخة احتياطية الأول في «سجل النسخ».')) return;
   try{
     const snap = await ref.get();
     if(!snap.exists){ alert('مفيش بيانات في السحابة بالرمز ده.'); return; }
@@ -12072,7 +12368,7 @@ async function showCloudHistory(){
 }
 async function restoreCloudHistory(id){
   const d = (window._cloudHist||{})[id]; if(!d) return;
-  if(!confirm(`هترجع البيانات لنسخة السحابة من ${new Date(d.time).toLocaleString('ar-EG')}؟\nهيتاخد نسخة احتياطية من الوضع الحالي الأول، وبعدين النسخة دي هتتعمم على كل الأجهزة.`)) return;
+  if(!await uiConfirm(`هترجع البيانات لنسخة السحابة من ${new Date(d.time).toLocaleString('ar-EG')}؟\nهيتاخد نسخة احتياطية من الوضع الحالي الأول، وبعدين النسخة دي هتتعمم على كل الأجهزة.`)) return;
   let dj = null; try{ dj = await cloudDocJSON(d); }catch(e){ alert('فشل: ' + e.message); return; }
   if(dj) restoreDataJSON(dj, 'قبل الاسترجاع من سجل السحابة');
 }
@@ -12171,7 +12467,7 @@ async function authResetPassword(){
 
 async function authLogout(){
   if(syncCode && _authAllowed && hasLocalUnsyncedChanges()){
-    if(!confirm('فيه تعديلات على الجهاز ده لسه متطلعتش للسحابة.\nهتفضل محفوظة على الجهاز وهتترفع أول ما تسجّل دخول تاني.\n\nتسجّل خروج برضه؟')) return;
+    if(!await uiConfirm('فيه تعديلات على الجهاز ده لسه متطلعتش للسحابة.\nهتفضل محفوظة على الجهاز وهتترفع أول ما تسجّل دخول تاني.\n\nتسجّل خروج برضه؟')) return;
   }
   stopSyncListenerOnly();
   _authAllowed = false; _fastOpened = false; _locked = false;
@@ -12192,7 +12488,7 @@ async function authLogoutAndWipe(){
     alert('مش هينفع تمسح دلوقتي: فيه بيانات على الجهاز ده لسه ما اترفعتش للسحابة (أو المزامنة مش شغالة).\n\nاستنى لحد ما تظهر «✅ متزامن» (أو اضغط «زامن دلوقتي»)، أو نزّل نسخة احتياطية الأول.');
     return;
   }
-  if(!confirm('🧹 هتخرج من حسابك وتتمسح كل بيانات التطبيق من الجهاز ده.\nبياناتك في السحابة سليمة وهترجع لما تدخل تاني.\n\nمتأكد؟')) return;
+  if(!await uiConfirm('🧹 هتخرج من حسابك وتتمسح كل بيانات التطبيق من الجهاز ده.\nبياناتك في السحابة سليمة وهترجع لما تدخل تاني.\n\nمتأكد؟')) return;
   _wiping = true;   // ما نسجلش «آخر نشاط» تاني وإحنا خارجين
   stopSyncListenerOnly();
   APP_LOCAL_KEYS.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
@@ -12205,8 +12501,8 @@ function authCopyUid(){
   if(!_authUser) return;
   const uid = _authUser.uid;
   const done = ()=>{ const m = document.getElementById('authDeniedMsg'); if(m){ m.style.color='#11795a'; m.textContent = '✅ اتنسخ الـ UID'; } else alert('✅ اتنسخ الـ UID'); };
-  if(navigator.clipboard) navigator.clipboard.writeText(uid).then(done).catch(()=>prompt('انسخ الـ UID:', uid));
-  else prompt('انسخ الـ UID:', uid);
+  if(navigator.clipboard) navigator.clipboard.writeText(uid).then(done).catch(()=>uiCopy(uid, '📋 الـ UID'));
+  else uiCopy(uid, '📋 الـ UID');
 }
 
 function authOpenLocalOnly(){
@@ -12275,7 +12571,7 @@ async function resolveSyncCode(){
     if(!cands.length) code = 'main';                 // أول استخدام خالص
     else if(cands.length === 1) code = cands[0].id;
     else {
-      const ans = prompt('☁ لقيت أكتر من نسخة بيانات في السحابة.\nاختار رقم النسخة الأساسية (هتتثبت لكل الأجهزة):\n\n' +
+      const ans = await uiPrompt('☁ لقيت أكتر من نسخة بيانات في السحابة.\nاختار رقم النسخة الأساسية (هتتثبت لكل الأجهزة):\n\n' +
         cands.map((c,i)=>`${i+1} = ${c.sales} بيعة • آخر تعديل: ${c.when||'غير معروف'}${c.dev?(' • من '+c.dev):''}`).join('\n') +
         '\n\n(رقم 1 هو الأحدث)', '1');
       const k = Math.min(cands.length, Math.max(1, parseInt(ans, 10) || 1));
@@ -12479,6 +12775,7 @@ try {
   checkBackupReminder();
   authInit(); // 🔐 تسجيل الدخول الأول — والمزامنة بتبدأ بعده لو الحساب مسموح له
   try{ restoreLastTab(); }catch(e){ console.warn(e); }
+  try{ collapseLongHelp(); }catch(e){ console.warn(e); }
   if(location.hash === '#calc'){ const _cb = document.querySelector('.tabBtn[data-tab="calc"]'); if(_cb) _cb.click(); }
   window.__appLoaded = true; // علامة نجاح التشغيل (لكاشف الأخطاء المبكر)
 } catch(e) {
