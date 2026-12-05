@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1e1610">
+<script>try{ if(localStorage.getItem('tayyib_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; }catch(e){}</script>
+<!-- 🔤 خط IBM Plex Sans Arabic — بيتحمّل من غير ما يوقف الصفحة، ومن غير نت بيستخدم خط الجهاز -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <title>طيب المسلم — إدارة المشروع</title>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://www.gstatic.com">
@@ -15,95 +21,196 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
+  /* ══════════ 🎨 نظام التصميم ══════════ */
   :root{
-    --bg:#f5f2ed;
-    --sidebar:#1e1610;
-    --sidebar-hover:#2e2218;
-    --sidebar-active:#8a5a2b;
-    --card:#ffffff;
-    --accent:#8a5a2b;
-    --accent2:#c9a063;
-    --accent-light:#fdf6ec;
-    --text:#1e1610;
-    --muted:#8a7d70;
-    --good:#1e6b3c;
-    --good-bg:#eaf4ee;
-    --bad:#b83232;
-    --bad-bg:#fdf0f0;
-    --border:#e8e0d4;
-    --input-bg:#fdfaf7;
-    --shadow:0 1px 4px rgba(30,22,16,.07);
+    color-scheme:light;
+    --brand:#8a5a2b; --brand-strong:#71461f; --brand-soft:#f6ecdf; --brand-ring:rgba(138,90,43,.22); --gold:#c9a063;
+    --app-bg:#f5f1ea; --surface:#ffffff; --surface-2:#fbf8f3; --surface-3:#f3ece1;
+    --line:#e8dfd2; --line-strong:#d6c8b4;
+    --ink:#1f1712; --ink-2:#5c4f43; --ink-3:#86786a;
+    --ok:#1e6b3c; --ok-soft:#e8f3ec; --ok-line:#bfe0cb;
+    --danger:#b83232; --danger-soft:#fbeeee; --danger-line:#e8b4b0;
+    --warn:#8a5c00; --warn-soft:#fff5dc; --warn-line:#ecd08a;
+    --info:#1a4f9e; --info-soft:#e8f0fc; --orange:#b5540f; --orange-soft:#fdeadf;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+    --sh-1:0 1px 2px rgba(31,23,18,.05), 0 1px 3px rgba(31,23,18,.06);
+    --sh-2:0 6px 18px rgba(31,23,18,.10);
+    --sh-3:0 18px 50px rgba(31,23,18,.22);
+    --font:"IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+    --fs-min:12px;
+    --header-h:56px; --nav-h:64px; --side-w:236px;
+    --hdr-bg:#1e1610; --hdr-ink:#f3e9db; --hdr-ink-2:#bba68a; --on-brand:#ffffff;
+    /* الأسامي القديمة (الكود والـ style القديمة بتستخدمها) */
+    --bg:var(--app-bg); --card:var(--surface); --accent:var(--brand); --accent2:var(--gold); --accent-light:var(--brand-soft);
+    --text:var(--ink); --muted:var(--ink-3); --good:var(--ok); --good-bg:var(--ok-soft); --bad:var(--danger); --bad-bg:var(--danger-soft);
+    --border:var(--line); --input-bg:var(--surface-2); --shadow:var(--sh-1); --card-bg:var(--surface);
+    --sidebar:var(--hdr-bg); --sidebar-hover:#2e2218; --sidebar-active:var(--brand);
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --brand:#cf9a62; --brand-strong:#e0ad74; --brand-soft:#33261a; --brand-ring:rgba(207,154,98,.28); --gold:#d8b273;
+    --app-bg:#120e0b; --surface:#1c1612; --surface-2:#221b16; --surface-3:#2b221b;
+    --line:#3a2f26; --line-strong:#4d3f33;
+    --ink:#f1e8dc; --ink-2:#d2c3b1; --ink-3:#a8988a;
+    --ok:#62c78d; --ok-soft:#14301f; --ok-line:#2c5a3e;
+    --danger:#f08a84; --danger-soft:#3a1a19; --danger-line:#6b3330;
+    --warn:#e8bf5a; --warn-soft:#352a10; --warn-line:#6a5521;
+    --info:#86b6f5; --info-soft:#16263c; --orange:#f0a066; --orange-soft:#3a2416;
+    --sh-1:0 1px 2px rgba(0,0,0,.35); --sh-2:0 8px 22px rgba(0,0,0,.45); --sh-3:0 18px 50px rgba(0,0,0,.6);
+    --hdr-bg:#0c0907; --hdr-ink:#f1e8dc; --hdr-ink-2:#a8988a; --on-brand:#1c1612;
+  }
+  #tab-calc{
+    --app-surface:var(--surface); --app-surface-2:var(--surface-2); --app-line:var(--line); --app-line-strong:var(--line-strong);
+    --app-ink:var(--ink); --app-ink-3:var(--ink-3); --app-brand:var(--brand); --app-brand-strong:var(--brand-strong); --app-brand-soft:var(--brand-soft);
+    --app-brand-ring:var(--brand-ring); --app-danger:var(--danger); --app-danger-soft:var(--danger-soft); --app-warn:var(--warn); --app-warn-soft:var(--warn-soft);
+    --app-ok:var(--ok); --app-ok-soft:var(--ok-soft); --app-on-brand:var(--on-brand);
+    --calc-top:var(--header-h);
+  }
+  @media (max-width:1023px){ #tab-calc{ --calc-top:calc(var(--header-h) + 61px); } }
+  #calcHost{ font-family:var(--font); }
+  /* كشف الحساب ورقة للطباعة: فاتح دايماً حتى في الوضع الليلي */
+  #stmtModal{
+    --brand:#8a5a2b; --brand-soft:#f6ecdf; --gold:#c9a063; --app-bg:#f5f1ea; --surface:#fff; --surface-2:#fbf8f3; --surface-3:#f3ece1;
+    --line:#e8dfd2; --line-strong:#d6c8b4; --ink:#1f1712; --ink-2:#5c4f43; --ink-3:#86786a;
+    --ok:#1d8348; --ok-soft:#eef7f0; --danger:#c0392b; --danger-soft:#fdecea; --warn:#7a5b00; --warn-soft:#fff3cd; --info:#1d5fa8; --info-soft:#eef2fb;
+    color-scheme:light;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
 
   body{
-    font-family:"Segoe UI","Tahoma",sans-serif;
+    font-family:var(--font);
+    font-variant-numeric:tabular-nums;
     background:var(--bg);
     color:var(--text);
-    display:grid;
-    grid-template-rows:auto auto 1fr auto;
     min-height:100vh;
+    line-height:1.55;
+    font-size:14.5px;
+    -webkit-tap-highlight-color:transparent;
   }
+  /* مفيش سحب أفقي للصفحة نفسها — الجداول العريضة بتتسحب جوه مكانها */
+  html, body{ overflow-x:clip; }
 
   /* ─── HEADER ─── */
   header{
-    background:var(--sidebar);
-    color:#fff;
-    padding:14px 24px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:10px;
-    border-bottom:2px solid var(--accent);
+    position:sticky; top:0; z-index:70;
+    height:var(--header-h);
+    background:var(--hdr-bg);
+    color:var(--hdr-ink);
+    padding:0 var(--s4);
+    display:flex; justify-content:space-between; align-items:center; gap:var(--s3);
+    border-bottom:2px solid var(--brand);
   }
-  header h1{font-size:17px; font-weight:700; letter-spacing:.3px; color:#f0e6d6;}
-  header .sub{font-size:11px; color:#b39a7a; margin-top:2px;}
-  .header-actions{display:flex; gap:8px; flex-wrap:wrap;}
-  .header-actions .btn{
-    font-size:12px; padding:7px 14px;
-    background:rgba(255,255,255,.08);
-    border:1px solid rgba(255,255,255,.18);
-    color:#f0e6d6;
+  .hdr-brand{display:flex; align-items:center; gap:10px; min-width:0;}
+  .hdr-logo{width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:rgba(255,255,255,.07); font-size:18px; flex-shrink:0;}
+  header h1{font-size:16px; font-weight:700; letter-spacing:.2px; color:var(--hdr-ink); line-height:1.25; white-space:nowrap;}
+  header .sub{font-size:12px; color:var(--hdr-ink-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hdr-titles{min-width:0;}
+  .hdr-actions{display:flex; gap:6px; align-items:center; position:relative;}
+  .hdr-icon, .hdr-sync{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-width:40px; height:40px; padding:0 10px; border-radius:var(--r-pill);
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); color:var(--hdr-ink);
+    cursor:pointer; font:inherit; font-size:13px;
   }
-  .header-actions .btn:hover{background:rgba(255,255,255,.16);}
-  .header-actions .btn.danger{
-    background:rgba(184,50,50,.25);
-    border-color:rgba(184,50,50,.5);
-    color:#ffbcbc;
+  .hdr-icon:hover, .hdr-sync:hover{background:rgba(255,255,255,.14);}
+  .hdr-icon .ico{width:20px; height:20px;}
+  .sync-dot{width:10px; height:10px; border-radius:50%; background:#9a8b7c; flex-shrink:0; box-shadow:0 0 0 3px rgba(255,255,255,.08);}
+  .sync-dot.ok{background:#4cc27f;} .sync-dot.busy{background:#e8bf5a; animation:syncpulse 1s ease-in-out infinite;}
+  .sync-dot.warn{background:#e8bf5a;} .sync-dot.err{background:#f0645c;} .sync-dot.off{background:#9a8b7c;}
+  @keyframes syncpulse{50%{opacity:.35;}}
+  .hdr-menu{
+    position:absolute; top:calc(100% + 8px); left:0; min-width:230px; z-index:80;
+    background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:var(--r-md); box-shadow:var(--sh-3);
+    padding:6px; display:flex; flex-direction:column;
   }
+  .hdr-menu[hidden]{display:none;}
+  .hdr-menu .menu-head{padding:10px 12px 8px; font-size:13px; color:var(--ink-3); border-bottom:1px solid var(--line); margin-bottom:4px; overflow-wrap:anywhere;}
+  .hdr-menu button{display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:0 12px; border:0; border-radius:10px; background:none; color:var(--ink); font:inherit; font-size:14.5px; cursor:pointer; text-align:right;}
+  .hdr-menu button:hover{background:var(--surface-3);}
+  .hdr-menu .ico{width:18px; height:18px; color:var(--ink-3);}
 
-  /* ─── NAV TABS ─── */
-  nav{
-    background:#fff;
-    border-bottom:1px solid var(--border);
-    padding:0 16px;
-    display:flex;
-    gap:2px;
-    flex-wrap:wrap;
-    overflow-x:auto;
+  /* ─── NAV: القايمة (جانبية على الكمبيوتر / تبويبات فرعية على الموبايل) ─── */
+  .ico{width:20px; height:20px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  #tabNav{background:var(--surface); display:flex; gap:2px;}
+  #tabNav .tabBtn{
+    display:flex; align-items:center; gap:10px;
+    background:none; border:1px solid transparent; cursor:pointer;
+    font:inherit; color:var(--ink-2); white-space:nowrap; position:relative;
+    transition:background .15s, color .15s, border-color .15s;
   }
-  nav button{
-    background:none;
-    border:none;
-    border-bottom:3px solid transparent;
-    padding:11px 14px;
-    cursor:pointer;
-    font-size:13px;
-    color:var(--muted);
-    white-space:nowrap;
-    transition:color .15s, border-color .15s;
-    font-family:inherit;
+  #tabNav .tabBtn:hover{color:var(--brand);}
+  #tabNav .tabBtn.active{color:var(--brand); font-weight:700;}
+  .navGroupTitle{font-size:12.5px; font-weight:700; color:var(--ink-3); letter-spacing:.3px;}
+  .nav-badge{width:9px; height:9px; border-radius:50%; background:#e8a317; box-shadow:0 0 0 2px var(--surface); display:inline-block;}
+  .nav-badge[hidden]{display:none !important;}
+  #groupBar{display:none;}
+  #fabSale{display:none;}
+
+  @media (min-width:1024px){
+    #tabNav{
+      position:fixed; top:var(--header-h); right:0; bottom:0; width:var(--side-w); z-index:40;
+      flex-direction:column; overflow-y:auto; padding:var(--s3) 10px var(--s5);
+      border-left:1px solid var(--line);
+    }
+    .navGroupTitle{display:block; padding:var(--s4) 12px 6px;}
+    .navGroupTitle[data-group="home"]{display:none;}
+    #tabNav .tabBtn{width:100%; text-align:right; padding:0 12px; min-height:42px; border-radius:10px; font-size:14.5px;}
+    #tabNav .tabBtn:hover{background:var(--surface-3);}
+    #tabNav .tabBtn.active{background:var(--brand-soft);}
+    #tabNav .tabBtn.active::before{content:''; position:absolute; right:0; top:9px; bottom:9px; width:3px; border-radius:3px; background:var(--brand);}
+    #tabNav .tabBtn .nav-badge{margin-right:auto;}
+    main, footer, #backupBanner{margin-right:var(--side-w);}
   }
-  nav button:hover{color:var(--accent);}
-  nav button.active{
-    color:var(--accent);
-    border-bottom-color:var(--accent);
-    font-weight:600;
+  @media (max-width:1023px){
+    #tabNav{
+      position:sticky; top:var(--header-h); z-index:60;
+      flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+      gap:8px; padding:10px var(--s3);
+      background:color-mix(in srgb, var(--app-bg) 92%, transparent);
+      -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+      border-bottom:1px solid var(--line);
+    }
+    #tabNav::-webkit-scrollbar{display:none;}
+    #tabNav.single{display:none;}
+    .navGroupTitle{display:none;}
+    #tabNav .tabBtn{display:none; flex:0 0 auto; min-height:40px; padding:0 16px; border-radius:var(--r-pill); border-color:var(--line); background:var(--surface); font-size:14px; gap:6px;}
+    #tabNav .tabBtn .ico{display:none;}
+    #tabNav .tabBtn.in-group{display:inline-flex;}
+    #tabNav .tabBtn.active{background:var(--brand); border-color:var(--brand); color:var(--on-brand);}
+
+    #groupBar{
+      display:grid; grid-template-columns:repeat(5, 1fr);
+      position:fixed; left:0; right:0; bottom:0; z-index:65;
+      height:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom:env(safe-area-inset-bottom, 0px);
+      background:var(--surface); border-top:1px solid var(--line); box-shadow:0 -4px 16px rgba(31,23,18,.06);
+    }
+    #groupBar button{
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+      background:none; border:0; font:inherit; font-size:13px; color:var(--ink-3); cursor:pointer; position:relative; min-width:0;
+    }
+    #groupBar button .ico{width:24px; height:24px; padding:2px 14px; box-sizing:content-box; border-radius:var(--r-pill); transition:background .15s;}
+    #groupBar button.active{color:var(--brand); font-weight:700;}
+    #groupBar button.active .ico{background:var(--brand-soft);}
+    #groupBar .nav-badge{position:absolute; top:8px; left:calc(50% - 20px);}
+
+    #fabSale{
+      position:fixed; left:var(--s4); bottom:calc(var(--nav-h) + var(--s4) + env(safe-area-inset-bottom, 0px)); z-index:64;
+      align-items:center; gap:6px; height:52px; padding:0 20px 0 22px; border-radius:var(--r-pill); border:0;
+      background:var(--brand); color:var(--on-brand); font:inherit; font-size:15px; font-weight:700; box-shadow:var(--sh-2); cursor:pointer;
+    }
+    #fabSale .ico{width:22px; height:22px; stroke-width:2.4;}
+    body[data-group="sales"]:not([data-tab="sale"]) #fabSale{display:inline-flex;}
+
+    main{padding-bottom:calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px)) !important;}
+    footer{padding-bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px));}
+    .hdr-sync .hdr-sync-txt{display:none;}
+    .hdr-sync{padding:0; width:40px;}
   }
 
   /* ─── MAIN CONTENT ─── */
-  main{padding:20px; max-width:1100px; margin:0 auto; width:100%;}
+  main{padding:var(--s5) clamp(12px, 3vw, 32px); width:auto; min-width:0;}
+  main > .tab{max-width:1100px; margin:0 auto;}
   .tab{display:none;}
   .tab.active{display:block;}
 
@@ -137,7 +244,7 @@
   }
 
   /* ─── FORM ELEMENTS ─── */
-  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr)); gap:12px;}
   .field{display:flex; flex-direction:column; gap:4px;}
   label{font-size:12px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:.2px;}
   input, select, textarea{
@@ -157,7 +264,7 @@
     border-color:var(--accent2);
     box-shadow:0 0 0 3px rgba(201,160,99,.15);
   }
-  input[readonly]{background:#f3ede4; color:var(--muted);}
+  input[readonly]{background:var(--surface-3); color:var(--muted);}
   input[type="checkbox"], input[type="radio"]{
     width:17px; height:17px; min-width:17px; padding:0; flex:0 0 auto;
     -webkit-appearance:auto; appearance:auto; /* رجوع شكل علامة الصح (كانت متلغية بـ appearance:none) */
@@ -182,17 +289,17 @@
     transition:background .15s, transform .08s, box-shadow .15s;
     box-shadow:0 1px 3px rgba(138,90,43,.25);
   }
-  .btn:hover{background:#7a4e24; box-shadow:0 2px 6px rgba(138,90,43,.3);}
+  .btn:hover{background:var(--brand-strong); box-shadow:0 2px 6px rgba(138,90,43,.3);}
   .btn:active{transform:scale(.97);}
   .btn.secondary{
-    background:#fff;
+    background:var(--surface);
     color:var(--accent);
     border:1px solid var(--accent);
     box-shadow:none;
   }
   .btn.secondary:hover{background:var(--accent-light);}
   .btn.danger{background:var(--bad); box-shadow:0 1px 3px rgba(184,50,50,.2);}
-  .btn.danger:hover{background:#9e2222;}
+  .btn.danger:hover{background:color-mix(in srgb, var(--danger) 85%, #000);}
   .btn.small{padding:5px 10px; font-size:12px; font-weight:500;}
   .btn:disabled{opacity:.45; cursor:not-allowed; transform:none; box-shadow:none;}
 
@@ -218,7 +325,7 @@
     vertical-align:middle;
   }
   tr:last-child td{border-bottom:none;}
-  tr:hover td{background:#fdf8f2;}
+  tr:hover td{background:var(--surface-2);}
   .low{color:var(--bad); font-weight:700;}
 
   /* ─── PILLS ─── */
@@ -234,9 +341,9 @@
 
   /* ─── STATUS PILLS ─── */
   .statusPill{padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; border:none;}
-  .status-تجهيز{background:#fdf3e0; color:#8a5c00;}
-  .status-تسليم{background:#e8f0fc; color:#1a4f9e;}
-  .status-تحصيل{background:#fde8df; color:#a04010;}
+  .status-تجهيز{background:var(--warn-soft); color:var(--warn);}
+  .status-تسليم{background:var(--info-soft); color:var(--info);}
+  .status-تحصيل{background:var(--orange-soft); color:var(--orange);}
   .status-منتهي{background:var(--good-bg); color:var(--good);}
 
   /* ─── MISC ─── */
@@ -256,7 +363,7 @@
   /* ─── SALE MODE BUTTONS ─── */
   .modeBtns{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    grid-template-columns:repeat(auto-fit,minmax(min(160px, 100%),1fr));
     gap:8px;
     margin-bottom:16px;
     padding:14px;
@@ -300,7 +407,7 @@
     padding:8px 14px;
     border-radius:7px;
     border:2px solid var(--border);
-    background:#fff;
+    background:var(--surface);
     font-size:13px;
     font-weight:600;
     color:var(--muted);
@@ -316,7 +423,7 @@
     width:20px; height:20px;
     border:2px solid var(--border);
     border-radius:5px;
-    background:#fff;
+    background:var(--surface);
     display:flex; align-items:center; justify-content:center;
     transition:all .2s;
     flex-shrink:0;
@@ -346,7 +453,7 @@
     padding:8px 14px;
     border-radius:7px;
     border:2px solid var(--border);
-    background:#fff;
+    background:var(--surface);
     font-size:13px;
     font-weight:600;
     color:var(--muted);
@@ -360,9 +467,9 @@
   .tog input[type="checkbox"]{ display:none; }
   .tog .tog-box{
     width:20px; height:20px;
-    border:2px solid #ccc;
+    border:2px solid var(--line-strong);
     border-radius:5px;
-    background:#fff;
+    background:var(--surface);
     display:flex; align-items:center; justify-content:center;
     font-size:13px;
     font-weight:800;
@@ -391,7 +498,7 @@
     padding:9px 16px;
     border-radius:8px;
     border:2px solid var(--border);
-    background:#fff;
+    background:var(--surface);
     font-size:13px;
     font-weight:600;
     color:var(--muted);
@@ -403,9 +510,9 @@
   .fancy-check-wrap input[type="checkbox"]{ display:none; }
   .fancy-check-box{
     width:22px; height:22px;
-    border:2px solid #ccc;
+    border:2px solid var(--line-strong);
     border-radius:5px;
-    background:#fff;
+    background:var(--surface);
     display:flex; align-items:center; justify-content:center;
     font-size:14px;
     font-weight:800;
@@ -427,7 +534,7 @@
 
   /* ─── GRAND TOTAL / SUMMARY BOX ─── */
   .grandTotal{
-    background:linear-gradient(135deg, #fdf6ec, #f5ede0);
+    background:linear-gradient(135deg, var(--surface-2), var(--surface-3));
     border:1px solid var(--border);
     border-radius:8px;
     padding:16px;
@@ -449,10 +556,10 @@
 
   /* ─── BACKUP BANNER ─── */
   #backupBanner{
-    background:#fff8e1;
-    color:#7a5b00;
+    background:var(--warn-soft);
+    color:var(--warn);
     padding:10px 20px;
-    border-bottom:1px solid #f0d070;
+    border-bottom:1px solid var(--warn-line);
     font-size:13px;
     display:flex;
     align-items:center;
@@ -465,14 +572,14 @@
     color:var(--muted);
     font-size:12px;
     border-top:1px solid var(--border);
-    background:#fff;
+    background:var(--surface);
   }
 
   /* ─── SCROLLBAR ─── */
   /* ── التحكم المنفصل في الخصم من المخزون ── */
   .deduct-group{
     display:flex; align-items:center; flex-wrap:wrap; gap:10px;
-    background:#f7f2e9; border:1px dashed var(--border); border-radius:8px;
+    background:var(--surface-3); border:1px dashed var(--border); border-radius:8px;
     padding:8px 12px; margin:8px 0; font-size:13px;
   }
   .deduct-group .dg-title{ font-weight:bold; color:var(--accent); }
@@ -481,24 +588,24 @@
   .deduct-master{
     display:inline-flex; align-items:center; gap:6px; margin:8px 0 0;
     cursor:pointer; user-select:none; font-size:13px; font-weight:bold; color:var(--accent);
-    background:#f7f2e9; border:1px solid var(--border); border-radius:8px; padding:6px 12px;
+    background:var(--surface-3); border:1px solid var(--border); border-radius:8px; padding:6px 12px;
   }
   .deduct-master input[type="checkbox"]{ width:auto; margin:0; cursor:pointer; }
-  .deduct-master.on{ background:#fdecec; border-color:#e0a8a8; color:#c0392b; }
+  .deduct-master.on{ background:var(--danger-soft); border-color:var(--danger-line); color:var(--danger); }
 
   /* ── القوائم المنسدلة الذكية (بحث) ── */
   .combo-wrap{ position:relative; width:100%; }
   .combo-input{ width:100%; cursor:pointer; }
   .combo-list{
     position:absolute; top:100%; right:0; left:0; z-index:600;
-    background:#fff; border:1px solid var(--border); border-radius:8px;
+    background:var(--surface); border:1px solid var(--border); border-radius:8px;
     max-height:280px; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,0.15);
     margin-top:2px;
   }
-  .combo-item{ padding:8px 12px; cursor:pointer; font-size:14px; border-bottom:1px solid #f2ede4; }
-  .combo-item:hover{ background:#f7f2e9; }
-  .combo-item.selected{ background:#f0e8d8; font-weight:bold; }
-  .combo-item.disabled{ color:#bbb; cursor:not-allowed; background:#fafafa; }
+  .combo-item{ padding:8px 12px; cursor:pointer; font-size:14px; border-bottom:1px solid var(--line); }
+  .combo-item:hover{ background:var(--surface-3); }
+  .combo-item.selected{ background:var(--brand-soft); font-weight:bold; }
+  .combo-item.disabled{ color:var(--ink-3); cursor:not-allowed; background:var(--surface-2); }
   .combo-empty{ padding:10px 12px; color:var(--muted,#888); font-size:13px; }
   ::-webkit-scrollbar{width:6px; height:6px;}
   ::-webkit-scrollbar-track{background:transparent;}
@@ -543,24 +650,75 @@
   /* ───── 🔐 بوابة تسجيل الدخول ───── */
   #authGate{position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center;
     background:var(--bg,#f5f2ed); padding:20px; overflow:auto;}
-  #authGate .auth-card{width:100%; max-width:380px; background:#fff; border-radius:16px; padding:26px 22px;
-    box-shadow:0 10px 40px rgba(30,22,16,.12); border:1px solid #eadfcf; text-align:right;}
-  #authGate h2{margin:0 0 4px; font-size:20px; color:var(--text,#1e1610);}
-  #authGate .auth-sub{margin:0 0 18px; color:#7a6a58; font-size:13.5px; line-height:1.7;}
+  #authGate .auth-card{width:100%; max-width:380px; background:var(--surface); border-radius:16px; padding:26px 22px;
+    box-shadow:0 10px 40px rgba(30,22,16,.12); border:1px solid var(--line); text-align:right;}
+  #authGate h2{margin:0 0 4px; font-size:20px; color:var(--ink);}
+  #authGate .auth-sub{margin:0 0 18px; color:var(--ink-3); font-size:13.5px; line-height:1.7;}
   #authGate label{display:block; font-size:13px; font-weight:600; margin:12px 0 6px;}
-  #authGate input{width:100%; height:44px; border:1px solid #d9cbb6; border-radius:10px; padding:0 12px; font-size:15px; box-sizing:border-box; direction:ltr; text-align:left;}
+  #authGate input{width:100%; height:44px; background:var(--surface-2); color:var(--ink); border:1px solid var(--line-strong); border-radius:10px; padding:0 12px; font-size:15px; box-sizing:border-box; direction:ltr; text-align:left;}
   #authGate input:focus{outline:none; border-color:var(--accent,#8a5a2b); box-shadow:0 0 0 3px rgba(138,90,43,.18);}
   #authGate .auth-btn{width:100%; height:46px; margin-top:18px; border:0; border-radius:10px; background:var(--accent,#8a5a2b); color:#fff; font-size:15.5px; font-weight:700; cursor:pointer;}
   #authGate .auth-btn:disabled{opacity:.6; cursor:wait;}
-  #authGate .auth-btn.secondary{background:#fff; color:var(--accent,#8a5a2b); border:1px solid #d9cbb6; margin-top:10px;}
+  #authGate .auth-btn.secondary{background:var(--surface); color:var(--accent,#8a5a2b); border:1px solid var(--line-strong); margin-top:10px;}
   #authGate .auth-link{background:none; border:0; color:var(--accent,#8a5a2b); cursor:pointer; font-size:13px; margin-top:12px; padding:0; text-decoration:underline;}
-  #authGate .auth-msg{min-height:20px; margin-top:12px; font-size:13.5px; color:#c0392b; line-height:1.7;}
-  #authGate .auth-uid{direction:ltr; text-align:left; font-family:monospace; font-size:12.5px; background:#f7f2e9; padding:8px 10px; border-radius:8px; word-break:break-all; margin:6px 0;}
-  #authGate .auth-spin{width:34px; height:34px; border:3px solid #eadfcf; border-top-color:var(--accent,#8a5a2b); border-radius:50%; margin:6px auto 14px; animation:authspin 1s linear infinite;}
+  #authGate .auth-msg{min-height:20px; margin-top:12px; font-size:13.5px; color:var(--danger); line-height:1.7;}
+  #authGate .auth-uid{direction:ltr; text-align:left; font-family:monospace; font-size:12.5px; background:var(--surface-3); padding:8px 10px; border-radius:8px; word-break:break-all; margin:6px 0;}
+  #authGate .auth-spin{width:34px; height:34px; border:3px solid var(--line); border-top-color:var(--accent,#8a5a2b); border-radius:50%; margin:6px auto 14px; animation:authspin 1s linear infinite;}
   @keyframes authspin{to{transform:rotate(360deg);}}
   html.auth-locked, html.auth-locked body{overflow:hidden !important; max-width:100vw;}
-  #accountBox{background:#f7f2e9; border-radius:10px; padding:12px 14px; line-height:1.9;}
+  #accountBox{background:var(--surface-3); border-radius:10px; padding:12px 14px; line-height:1.9;}
   #accountBox code{direction:ltr; unicode-bidi:embed; font-size:12px; word-break:break-all;}
+
+
+  /* ══════════ 🎨 (أ) الأساس: مقاسات وجداول ووضع ليلي ══════════ */
+  .card{border-radius:var(--r-md); box-shadow:var(--sh-1); overflow-wrap:break-word;}
+  .grid > *, .row > *{min-width:0;}
+  input, select, textarea{max-width:100%;}
+  .tbl-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%;}
+  .tbl-wrap > table{min-width:100%;}
+  #backupBanner{align-items:center; gap:10px; flex-wrap:wrap;}
+  #backupBanner .btn{min-height:32px;}
+  footer{background:var(--surface); color:var(--ink-3);}
+  .cal-grid{grid-template-columns:repeat(7, minmax(0, 1fr));}
+  .cal-day{min-width:0; overflow:hidden;}
+  html[data-theme="dark"] .cal-day.has-sales{background:var(--brand-soft);}
+  html[data-theme="dark"] tr:hover td{background:var(--surface-2);}
+  html[data-theme="dark"] .btn.secondary{background:var(--surface);}
+  html[data-theme="dark"] .btn:not(.secondary):not(.danger){color:var(--on-brand);}
+  html[data-theme="dark"] .btn.danger{background:#a83a35; color:#fff;}
+  html[data-theme="dark"] .btn:not(.secondary):not(.danger):hover{background:var(--brand-strong);}
+  html[data-theme="dark"] input[readonly]{background:var(--surface-3);}
+  html[data-theme="dark"] .modeBtns, html[data-theme="dark"] .sale-section{background:var(--surface-2);}
+  html[data-theme="dark"] #authGate .auth-card{background:var(--surface);}
+  /* ستايل مكتوب جوه الكود بألوان فاتحة: نغمّقه في الوضع الليلي */
+  html[data-theme="dark"] main [style*="background:#f"], html[data-theme="dark"] main [style*="background: #f"],
+  html[data-theme="dark"] main [style*="background:#e"], html[data-theme="dark"] main [style*="background:#d"]{background:var(--surface-3) !important; color:var(--ink);}
+  html[data-theme="dark"] main [style*="color:#1e1610"], html[data-theme="dark"] main [style*="color:#333"], html[data-theme="dark"] main [style*="color:#555"]{color:var(--ink) !important;}
+  html[data-theme="dark"] img{opacity:.92;}
+
+  @media (max-width:1023px){
+    :root{ --fs-min:13px; }
+    body{font-size:15px;}
+    main{padding-top:var(--s4);}
+    .card{padding:var(--s4); margin-bottom:var(--s3);}
+    .card h2{font-size:16px;}
+    label{font-size:13px;}
+    .muted{font-size:13px;}
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea{font-size:16px; min-height:44px;}
+    textarea{min-height:88px;}
+    .btn{font-size:14px; min-height:44px; padding:0 16px; justify-content:center;}
+    .btn.small{font-size:13px; min-height:36px; padding:0 12px;}
+    table{font-size:14px;}
+    th{font-size:13px;}
+    .pill, .statusPill{font-size:13px;}
+    .sale-section-label{font-size:13px;}
+    .est{font-size:13px;}
+    .cal-day{min-height:58px; padding:4px 3px;}
+    .cal-day-summary{display:none;}
+    .cal-day.has-sales::after{content:''; position:absolute; bottom:7px; left:50%; width:7px; height:7px; margin-left:-3.5px; border-radius:50%; background:var(--brand);}
+    .cal-weekday{font-size:13px;}
+    #backupBanner{padding:10px var(--s4); font-size:14px;}
+  }
 
   /* ───── 📄 كشف الحساب ───── */
   #stmtModal{position:fixed; inset:0; z-index:9000; background:rgba(30,22,16,.55); overflow:auto; padding:18px 10px; display:none;}
@@ -581,7 +739,7 @@
   #stmtSheet .st-head{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; border-bottom:3px solid #8a5a2b; padding-bottom:12px; margin-bottom:14px;}
   #stmtSheet .st-brand{font-size:13px; color:#8a5a2b; font-weight:700;}
   #stmtSheet .st-meta{font-size:12px; color:#7a6a58; text-align:left;}
-  #stmtSheet .st-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px;}
+  #stmtSheet .st-cards{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(118px, 100%), 1fr)); gap:8px;}
   #stmtSheet .st-card{border:1px solid #eadfcf; border-radius:10px; padding:9px 10px; background:#fbf8f3;}
   #stmtSheet .st-card span{display:block; font-size:11px; color:#7a6a58;}
   #stmtSheet .st-card b{font-size:16px; direction:ltr; display:inline-block;}
@@ -601,7 +759,7 @@
     html.printing-stmt .stmt-dialog{box-shadow:none !important; max-width:none !important; border-radius:0 !important;}
     html.printing-stmt #stmtSheet{padding:0 !important;}
     html.printing-stmt #stmtSheet *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
-    html.printing-stmt #stmtSheet .st-cards{grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)) !important;}
+    html.printing-stmt #stmtSheet .st-cards{grid-template-columns:repeat(auto-fit, minmax(min(118px, 100%), 1fr)) !important;}
     html.printing-stmt #stmtSheet table, html.printing-stmt #stmtSheet .st-cards{page-break-inside:auto;}
     html.printing-stmt #stmtSheet tr{page-break-inside:avoid;}
   }
@@ -609,12 +767,13 @@
 </head>
 <body>
 <script>document.documentElement.classList.add('auth-locked');</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-sale" viewBox="0 0 24 24"><path d="M6 7.5h12l1 12.5H5L6 7.5z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></symbol><symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol><symbol id="i-debt" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol><symbol id="i-aging" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4 3 5.5 4 9-1 3.5-4 5-4 9M16 3c0 4-3 5.5-4 9 1 3.5 4 5 4 9"/></symbol><symbol id="i-bali" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="1.8"/><path d="M10 7.5h4v2l1 1.2V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8.3l1-1.2v-2z"/></symbol><symbol id="i-bottle" viewBox="0 0 24 24"><rect x="5.5" y="9" width="13" height="12" rx="3"/><path d="M9.5 9V6.5h5V9M10.5 6.5V3.5h3v3"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.4a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5" stroke-width="2.4"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol><symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1 1 8.5 3.7"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20.5h18"/><path d="M6.5 20.5V14M11 20.5V8.5M15.5 20.5V11.5M20 20.5V5.5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2l-5.5 9a2 2 0 0 0 1.7 2.8h11.6a2 2 0 0 0 1.7-2.8L14 9.2V3"/><path d="M7.5 15h9"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="17" height="12" rx="2"/><path d="M16 14h2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H9"/></symbol></defs></svg>
 <!-- 🔐 بوابة تسجيل الدخول: البيانات في السحابة مقفولة على حساب صاحب التطبيق بقواعد Firestore -->
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-card">
     <div id="authLoading" style="text-align:center;">
       <div class="auth-spin"></div>
-      <div id="authLoadingMsg" style="color:#7a6a58;">بيتأكد من تسجيل الدخول...</div>
+      <div id="authLoadingMsg" style="color:var(--ink-3);">بيتأكد من تسجيل الدخول...</div>
     </div>
 
     <form id="authLogin" style="display:none;" onsubmit="return authLogin(event)">
@@ -633,7 +792,7 @@
       <h2>🔒 التطبيق مقفول</h2>
       <p class="auth-sub" id="lockReason">اتقفل علشان محدش يفتحه من غير إذنك.</p>
       <p class="auth-sub" style="margin-top:-8px;">الحساب: <b id="lockEmail"></b></p>
-      <p class="auth-sub" id="lockHint" style="display:none; color:#8a5a2b;">أول فتح على الجهاز ده محتاج نت مرة واحدة — بعد كده بيفتح من غير نت.</p>
+      <p class="auth-sub" id="lockHint" style="display:none; color:var(--brand);">أول فتح على الجهاز ده محتاج نت مرة واحدة — بعد كده بيفتح من غير نت.</p>
       <label for="lockPassword">الباسورد</label>
       <input type="password" id="lockPassword" autocomplete="current-password" required>
       <button type="submit" class="auth-btn" id="lockBtn">🔓 فتح</button>
@@ -661,38 +820,58 @@
 </div>
 
 <header>
-  <div>
-    <h1>🌿 طيب المسلم — إدارة المخزون والمبيعات</h1>
-    <div class="sub">تتبع الزيوت · الزجاجات · التعتيق · الخامات · المبيعات</div>
+  <div class="hdr-brand">
+    <div class="hdr-logo" aria-hidden="true">🌿</div>
+    <div class="hdr-titles">
+      <h1>طيب المسلم</h1>
+      <div class="sub" id="hdrTabTitle">الرئيسية</div>
+    </div>
   </div>
-  <div class="header-actions">
-    <button class="btn" onclick="exportData()">⬇ تصدير نسخة</button>
-    <label style="margin:0;">
-      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
-      <span class="btn" onclick="document.getElementById('importFile').click()">⬆ استيراد</span>
-    </label>
+  <div class="hdr-actions">
+    <button type="button" class="hdr-sync" id="hdrSync" onclick="showTab('sync')" title="المزامنة"><span class="sync-dot off" id="hdrSyncDot"></span><span class="hdr-sync-txt" id="hdrSyncTxt">—</span></button>
+    <button type="button" class="hdr-icon" id="themeToggle" onclick="toggleTheme()" title="الوضع الليلي" aria-label="الوضع الليلي"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <button type="button" class="hdr-icon" id="hdrAccountBtn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-label="الحساب" title="الحساب"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></button>
+    <div class="hdr-menu" id="hdrAccountMenu" role="menu" hidden>
+      <div class="menu-head">الحساب: <b id="hdrAccountEmail">—</b></div>
+      <button type="button" role="menuitem" onclick="toggleAccountMenu(); lockApp('', true)"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>اقفل التطبيق دلوقتي</button>
+      <button type="button" role="menuitem" onclick="toggleAccountMenu(); showTab('sync')"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg>المزامنة والنسخ الاحتياطية</button>
+      <button type="button" role="menuitem" onclick="toggleAccountMenu(); authLogout()"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>تسجيل خروج</button>
+    </div>
   </div>
 </header>
 
-<div id="backupBanner" style="display:none; background:#fff3cd; color:#7a5b00; padding:10px 24px; border-bottom:1px solid var(--border); font-size:13px;"></div>
+<div id="backupBanner" style="display:none; background:var(--warn-soft); color:var(--warn); padding:10px 24px; border-bottom:1px solid var(--border); font-size:13px;"></div>
 
-<nav>
-  <button class="tabBtn active" data-tab="dashboard">🏠 الرئيسية</button>
-  <button class="tabBtn" data-tab="sale">تسجيل بيع</button>
-  <button class="tabBtn" data-tab="aging">التعتيق</button>
-  <button class="tabBtn" data-tab="baliMaking">صناعة البلي</button>
-  <button class="tabBtn" data-tab="readyPerfumes">العطور الجاهزة</button>
-  <button class="tabBtn" data-tab="customers">العملاء</button>
-  <button class="tabBtn" data-tab="debts">💳 الديون</button>
-  <button class="tabBtn" data-tab="inventory">المخزون</button>
-  <button class="tabBtn" data-tab="calc">🧮 حاسبة التكلفة</button>
-  <button class="tabBtn" data-tab="log">سجل المبيعات</button>
-  <button class="tabBtn" data-tab="shareholders">المساهمون</button>
-  <button class="tabBtn" data-tab="purchases">المشتريات</button>
-  <button class="tabBtn" data-tab="cash">السيولة</button>
-  <button class="tabBtn" data-tab="sync">☁ مزامنة</button>
-  <button class="tabBtn" data-tab="analysis">تحليل النتائج</button>
+<nav id="tabNav" aria-label="أقسام التطبيق">
+  <div class="navGroupTitle" data-group="home">الرئيسية</div>
+  <button class="tabBtn active" data-tab="dashboard" data-group="home"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
+  <div class="navGroupTitle" data-group="sales">البيع</div>
+  <button class="tabBtn" data-tab="sale" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-sale"/></svg><span>تسجيل بيع</span></button>
+  <button class="tabBtn" data-tab="log" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>سجل المبيعات</span></button>
+  <button class="tabBtn" data-tab="customers" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>العملاء</span></button>
+  <button class="tabBtn" data-tab="debts" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-debt"/></svg><span>الديون</span></button>
+  <div class="navGroupTitle" data-group="prod">الإنتاج</div>
+  <button class="tabBtn" data-tab="inventory" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>المخزون</span></button>
+  <button class="tabBtn" data-tab="aging" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-aging"/></svg><span>التعتيق</span></button>
+  <button class="tabBtn" data-tab="baliMaking" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-bali"/></svg><span>صناعة البلي</span></button>
+  <button class="tabBtn" data-tab="readyPerfumes" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-bottle"/></svg><span>العطور الجاهزة</span></button>
+  <button class="tabBtn" data-tab="purchases" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span>المشتريات</span></button>
+  <button class="tabBtn" data-tab="calc" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg><span>حاسبة التكلفة</span></button>
+  <div class="navGroupTitle" data-group="money">الفلوس</div>
+  <button class="tabBtn" data-tab="cash" data-group="money"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg><span>السيولة</span></button>
+  <button class="tabBtn" data-tab="shareholders" data-group="money"><svg class="ico" aria-hidden="true"><use href="#i-pie"/></svg><span>المساهمون</span></button>
+  <button class="tabBtn" data-tab="analysis" data-group="money"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><span>تحليل النتائج</span></button>
+  <div class="navGroupTitle" data-group="settings">الإعدادات</div>
+  <button class="tabBtn" data-tab="sync" data-group="settings"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg><span>المزامنة والنسخ</span><span class="nav-badge" data-badge="backup" hidden></span></button>
 </nav>
+<nav id="groupBar" aria-label="المجموعات">
+  <button type="button" data-group="home" onclick="openGroup('home')"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></button>
+  <button type="button" data-group="sales" onclick="openGroup('sales')"><svg class="ico" aria-hidden="true"><use href="#i-sale"/></svg><span>البيع</span></button>
+  <button type="button" data-group="prod" onclick="openGroup('prod')"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg><span>الإنتاج</span></button>
+  <button type="button" data-group="money" onclick="openGroup('money')"><svg class="ico" aria-hidden="true"><use href="#i-money"/></svg><span>الفلوس</span></button>
+  <button type="button" data-group="settings" onclick="openGroup('settings')"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>الإعدادات</span><span class="nav-badge" data-badge="backup" hidden></span></button>
+</nav>
+<button type="button" id="fabSale" onclick="showTab('sale')" aria-label="بيعة جديدة"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span>بيعة</span></button>
 
 <main>
 
@@ -700,13 +879,13 @@
   <div class="tab active" id="tab-dashboard">
     <div class="card">
       <h2>📊 نظرة سريعة على المشروع</h2>
-      <div class="grid" id="dashCards" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px;"></div>
+      <div class="grid" id="dashCards" style="grid-template-columns:repeat(auto-fit,minmax(min(170px, 100%),1fr)); gap:12px;"></div>
     </div>
 
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
         <h2 style="margin:0;">🗓 التقويم الشهري</h2>
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <button class="btn secondary small" onclick="shiftDashCalendarMonth(-1)">◀ الشهر السابق</button>
           <span id="dashCalendarMonthLabel" style="font-weight:bold; min-width:120px; text-align:center;"></span>
           <button class="btn secondary small" onclick="shiftDashCalendarMonth(1)">الشهر التالي ▶</button>
@@ -792,8 +971,8 @@
       <div id="scratchFields" class="sale-section">
         <div class="sale-section-label">② تفاصيل المنتج — تصنيع من الصفر</div>
         <!-- اختيار المكونات المشمولة -->
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:#f7f2e9;border-radius:8px;border:1px dashed var(--border);">
-          <span style="font-size:12px;font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--surface-3);border-radius:8px;border:1px dashed var(--border);">
+          <span style="font-size:max(var(--fs-min), 12px);font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
           <label class="fancy-check-wrap checked" id="incOilWrap" onclick="toggleFancyCheck('incOil','incOilWrap',event); toggleSaleComponentFields();">
             <input type="checkbox" id="incOil" checked><span class="fancy-check-box">✓</span><span>الزيت</span>
           </label>
@@ -856,8 +1035,8 @@
       <div id="agedFields" class="sale-section" style="display:none;">
         <div class="sale-section-label">② تفاصيل المنتج — من عبوة معتقة</div>
         <!-- اختيار المكونات المشمولة -->
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:#f7f2e9;border-radius:8px;border:1px dashed var(--border);">
-          <span style="font-size:12px;font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--surface-3);border-radius:8px;border:1px dashed var(--border);">
+          <span style="font-size:max(var(--fs-min), 12px);font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
           <label class="fancy-check-wrap checked" id="incAgedBottleWrap" onclick="toggleFancyCheck('incAgedBottle','incAgedBottleWrap',event); toggleAgedComponentFields();">
             <input type="checkbox" id="incAgedBottle" checked><span class="fancy-check-box">✓</span><span>الزجاجة</span>
           </label>
@@ -882,7 +1061,7 @@
             <input type="number" id="agedActualMl" min="1" step="0.5" placeholder="تلقائي" oninput="updateAgedBottleInfo()">
           </div>
           <div class="field" style="grid-column:1/-1;">
-            <span id="agedBottleInfo" class="muted" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fffdfa;">اختر عبوة وزجاجة</span>
+            <span id="agedBottleInfo" class="muted" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);">اختر عبوة وزجاجة</span>
           </div>
         </div>
       </div>
@@ -891,8 +1070,8 @@
       <div id="baliSaleFields" class="sale-section" style="display:none;">
         <div class="sale-section-label">② تفاصيل المنتج — من بلي جاهز</div>
         <!-- اختيار المكونات المشمولة -->
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:#f7f2e9;border-radius:8px;border:1px dashed var(--border);">
-          <span style="font-size:12px;font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--surface-3);border-radius:8px;border:1px dashed var(--border);">
+          <span style="font-size:max(var(--fs-min), 12px);font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
           <label class="fancy-check-wrap checked" id="incBaliStickerWrap" onclick="toggleFancyCheck('incBaliSticker','incBaliStickerWrap',event)">
             <input type="checkbox" id="incBaliSticker" checked><span class="fancy-check-box">✓</span><span>استيكر</span>
           </label>
@@ -908,7 +1087,7 @@
           </div>
           <div class="field">
             <label>المتاح في المخزون</label>
-            <span id="baliAvailableCount" class="muted" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fffdfa;">—</span>
+            <span id="baliAvailableCount" class="muted" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);">—</span>
           </div>
         </div>
         <div class="card" style="margin-top:10px; background:var(--accent-light); border-color:var(--border);">
@@ -1001,7 +1180,7 @@
           </div>
           <div class="field" id="remainingDebtRow" style="display:none;">
             <label>المتبقي كدين على العميل</label>
-            <span id="remainingDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fdf0f0;color:var(--bad);font-weight:bold;">0 جنيه</span>
+            <span id="remainingDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--danger-soft);color:var(--bad);font-weight:bold;">0 جنيه</span>
           </div>
           <div class="field" id="mfgCostRow">
             <label>تكلفة التصنيع للوحدة (جنيه)</label>
@@ -1077,7 +1256,7 @@
           </div>
           <div class="field" id="depositRemainingRow" style="display:none;">
             <label>الباقي يتحصّل عند التسليم</label>
-            <span id="depositRemainingDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#eef7f0;color:var(--good);font-weight:bold;">0 جنيه</span>
+            <span id="depositRemainingDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--ok-soft);color:var(--good);font-weight:bold;">0 جنيه</span>
           </div>
           <div class="field">
             <label>تكلفة الشحن الكاملة (جنيه)</label>
@@ -1089,7 +1268,7 @@
           </div>
           <div class="field">
             <label>صافي تكلفة الشحن عليك</label>
-            <span id="shippingNetDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fffdfa;color:var(--bad);font-weight:bold;">0 جنيه</span>
+            <span id="shippingNetDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--bad);font-weight:bold;">0 جنيه</span>
           </div>
         </div>
       </div>
@@ -1134,11 +1313,11 @@
         </div>
         <div class="field">
           <label>كمية الكحول (مل) — محسوبة</label>
-          <input type="number" id="agingAlcoholMl" readonly style="background:#f0ece4; color:var(--muted);">
+          <input type="number" id="agingAlcoholMl" readonly style="background:var(--surface-3); color:var(--muted);">
         </div>
         <div class="field">
           <label>⚖️ وزن الكحول (جم) — ×0.8</label>
-          <input type="number" id="agingAlcoholGrams" readonly style="background:#f0ece4; color:var(--muted);">
+          <input type="number" id="agingAlcoholGrams" readonly style="background:var(--surface-3); color:var(--muted);">
         </div>
         <div class="field">
           <label>⚖️ الوزن الإجمالي (جم) — قابل للكتابة</label>
@@ -1165,7 +1344,7 @@
     <div class="card">
       <h2>العبوات المشغولة الآن</h2>
       <table id="occupiedTable"></table>
-      <div id="topUpForm" style="display:none; margin-top:16px; padding:14px; background:#f5f0e6; border-radius:10px; border:1px solid var(--border);">
+      <div id="topUpForm" style="display:none; margin-top:16px; padding:14px; background:var(--surface-3); border-radius:10px; border:1px solid var(--border);">
         <h3 id="topUpTitle" style="margin:0 0 10px;">تزويد عبوة</h3>
         <div class="grid">
           <div class="field">
@@ -1178,7 +1357,7 @@
           </div>
           <div class="field">
             <label>⚖️ كحول محسوب تلقائياً</label>
-            <input type="text" id="topUpAlcoholMl" readonly style="background:#f0ece4; color:var(--muted);">
+            <input type="text" id="topUpAlcoholMl" readonly style="background:var(--surface-3); color:var(--muted);">
           </div>
         </div>
         <div id="topUpPreview" style="display:none; margin:10px 0;"></div>
@@ -1679,9 +1858,9 @@
           </div>
           <div class="field"><label>التاريخ</label><input type="date" id="saleEditDate"></div>
           <div class="field"><label>سعر البيع (جنيه)</label><input type="number" id="saleEditPrice" oninput="updateSaleEditDebtDisplay()"></div>
-          <div class="field" id="saleEditDepositRow"><label>💵 العربون المدفوع مقدم (جنيه)</label><input type="number" id="saleEditDeposit" min="0" oninput="updateSaleEditDebtDisplay()"><span id="saleEditDepositNote" class="muted" style="font-size:11px;"></span></div>
+          <div class="field" id="saleEditDepositRow"><label>💵 العربون المدفوع مقدم (جنيه)</label><input type="number" id="saleEditDeposit" min="0" oninput="updateSaleEditDebtDisplay()"><span id="saleEditDepositNote" class="muted" style="font-size:max(var(--fs-min), 11px);"></span></div>
           <div class="field" id="saleEditPaidNowRow"><label>المبلغ المدفوع فعلياً (جنيه)</label><input type="number" id="saleEditPaidNow" oninput="updateSaleEditDebtDisplay()"></div>
-          <div class="field" id="saleEditDebtRow"><label>المتبقي كدين</label><span id="saleEditDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fdf0f0;color:var(--bad);font-weight:bold;">0 جنيه</span></div>
+          <div class="field" id="saleEditDebtRow"><label>المتبقي كدين</label><span id="saleEditDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--danger-soft);color:var(--bad);font-weight:bold;">0 جنيه</span></div>
           <div class="field"><label>حالة العملية</label>
             <select id="saleEditStatus">
               <option value="تجهيز">تجهيز</option><option value="تسليم">تسليم</option>
@@ -1742,7 +1921,7 @@
       <h2>إغلاق اليوم — تحويل الأرباح لرأس المال</h2>
       <p class="muted">عند الضغط على "إغلاق اليوم": أرباح كل مساهم في القسم الأول تتحوّل لرأس ماله. <b>أرباح مازن في القسم الثاني تتحوّل لرصيده المحتجز وتفضل في القسم الثاني</b> — وما ترجعش للقسم الأول إلا لما رأس المال يبقى أكبر من إجمالي المساهمون، ووقتها يرجع بس المبلغ اللي يوصّلهم لنقطة التعادل. الأرباح المكتسبة تعود لصفر بعد التحويل.</p>
       <div class="row">
-        <button class="btn" onclick="closeDayProfits()" style="background:#1d8348;">إغلاق اليوم — تحويل الأرباح لرأس المال</button>
+        <button class="btn" onclick="closeDayProfits()" style="background:var(--ok);">إغلاق اليوم — تحويل الأرباح لرأس المال</button>
       </div>
       <div id="lastDayCloseInfo" class="muted" style="margin-top:8px;"></div>
     </div>
@@ -1953,7 +2132,7 @@
       <div class="grandTotal" id="cashSummaryBox"></div>
     </div>
 
-    <div class="card" id="mfgSettleCard" style="display:none; border:2px solid #e67e22;">
+    <div class="card" id="mfgSettleCard" style="display:none; border:2px solid var(--orange);">
       <h2>⏳ تسوية تكاليف التصنيع</h2>
       <p class="muted">تكاليف التصنيع معلّقة ولم تُخصم من السيولة بعد. اضغط «تسوية» لخصمها من الكاش.</p>
       <div id="mfgSettleInfo"></div>
@@ -2017,11 +2196,19 @@
     </div>
     <div class="card">
       <h2>🗂 سجل النسخ الاحتياطية (على الجهاز ده)</h2>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn" onclick="exportData()">⬇ نزّل نسخة احتياطية (ملف)</button>
+        <label style="margin:0;">
+          <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+          <span class="btn secondary" onclick="document.getElementById('importFile').click()">⬆ استرجاع من ملف</span>
+        </label>
+        <span class="muted" id="lastBackupInfo"></span>
+      </div>
       <p class="muted">التطبيق بياخد نسخة تلقائي: عند الفتح، وقبل أي تحديث أو دمج جاي من الجهاز التاني، وقبل أي استرجاع أو استيراد. بيحتفظ بآخر <b>40 نسخة مختلفة</b>. تقدر ترجع لأي واحدة أو تنزّلها كملف.</p>
       <div style="overflow-x:auto;"><table id="backupSlotsTable"></table></div>
       <div class="row" style="margin-top:10px;">
         <button class="btn secondary" onclick="renderBackupSlots()">↻ تحديث القائمة</button>
-        <button class="btn secondary" onclick="restoreAutoBackup()" style="background:#fff3cd; color:#7a5b00; border-color:#e0c76a;">🔄 استرجاع النسخة السريعة</button>
+        <button class="btn secondary" onclick="restoreAutoBackup()" style="background:var(--warn-soft); color:var(--warn); border-color:var(--warn-line);">🔄 استرجاع النسخة السريعة</button>
       </div>
     </div>
     <div class="card">
@@ -2040,17 +2227,17 @@
       <details style="margin-top:8px;">
         <summary style="cursor:pointer;font-weight:bold;color:var(--accent);">📜 الجزء الخاص بطيب المسلم في قواعد Firestore</summary>
         <p class="muted" style="margin:8px 0;">الملف الكامل موجود في المستودع باسم <code>firestore.rules</code>. الـ UID اللي تحت هو بتاع حسابك الحالي.</p>
-<pre id="rulesUidSnippet" style="direction:ltr;text-align:left;background:#f7f2e9;padding:10px;border-radius:8px;overflow-x:auto;font-size:12px;"></pre>
+<pre id="rulesUidSnippet" style="direction:ltr;text-align:left;background:var(--surface-3);padding:10px;border-radius:8px;overflow-x:auto;font-size:max(var(--fs-min), 12px);"></pre>
       </details>
     </div>
-    <div class="card" style="border:2px solid #e6a9a2;">
+    <div class="card" style="border:2px solid var(--danger-line);">
       <h2>⚠️ منطقة خطر</h2>
       <p class="muted" style="line-height:1.9;">«إعادة ضبط» بتمسح <b>كل</b> البيانات (المبيعات، المخزون، العملاء، المساهمين، الديون...) — ولو المزامنة شغالة <b>بتتمسح من كل الأجهزة</b>. بيتاخد نسخة احتياطية على الجهاز ده الأول.</p>
       <div class="row" style="align-items:center; gap:8px;">
         <input type="text" id="resetConfirmInput" placeholder="اكتب: امسح" autocomplete="off" style="max-width:170px;" oninput="document.getElementById('resetBtn').disabled = this.value.trim() !== 'امسح'">
         <button class="btn danger" id="resetBtn" disabled onclick="resetData()">↺ إعادة ضبط كل البيانات</button>
       </div>
-      <hr style="border:none; border-top:1px dashed #e6a9a2; margin:14px 0;">
+      <hr style="border:none; border-top:1px dashed var(--danger-line); margin:14px 0;">
       <p class="muted" style="line-height:1.9;">«بيانات تجربة» بتضيف مبيعات وعمليات <b>وهمية</b> (أكتر من 200 ألف جنيه على 3 شهور) <b>فوق بياناتك الحقيقية</b> وبتتزامن لكل الأجهزة. استخدمها بس على حساب فاضي للتجربة.</p>
       <div class="row" style="align-items:center; gap:8px;">
         <input type="text" id="testDataConfirmInput" placeholder="اكتب: تجربة" autocomplete="off" style="max-width:170px;" oninput="document.getElementById('testDataBtn').disabled = this.value.trim() !== 'تجربة'">
@@ -2164,14 +2351,14 @@
 
 <!-- Exchange Modal -->
 <div id="exchangeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; overflow:auto;">
-  <div style="background:#fff; max-width:700px; margin:40px auto; border-radius:12px; padding:24px;">
+  <div style="background:var(--surface); max-width:700px; margin:40px auto; border-radius:12px; padding:24px;">
     <h2 style="color:var(--accent);">استبدال بلي</h2>
     <p class="muted" id="exchangeSaleInfo"></p>
     <h3>البلي المُرجَع من العميل</h3>
     <div id="exchangeReturnGrid"></div>
     <h3>البلي الجديد للعميل</h3>
     <div id="exchangeNewGrid"></div>
-    <div id="exchangeSummary" style="margin:14px 0; padding:10px; background:#f7f4ef; border-radius:8px;"></div>
+    <div id="exchangeSummary" style="margin:14px 0; padding:10px; background:var(--surface-3); border-radius:8px;"></div>
     <div class="row">
       <button class="btn" onclick="confirmExchange()">تأكيد الاستبدال</button>
       <button class="btn secondary" onclick="closeExchangeModal()">إلغاء</button>
@@ -2199,7 +2386,7 @@
         <button class="btn secondary small" onclick="stmtQuick('all')">من البداية</button>
       </div>
       <div class="sp"></div>
-      <button class="btn" onclick="printStatement()" style="background:#1d8348;">🖨 حفظ PDF</button>
+      <button class="btn" onclick="printStatement()" style="background:var(--ok);">🖨 حفظ PDF</button>
       <button class="btn secondary" onclick="closeStatement()">✕ إغلاق</button>
     </div>
     <div id="stmtSheet"></div>
@@ -2208,24 +2395,25 @@
 <template id="calcTemplate">
 <style>
   :host{
-    --bg:#F5F5F2;
-    --surface:#FFFFFF;
-    --surface-2:#FAFAF8;
-    --border:#E4E2DC;
-    --border-strong:#D3D0C8;
-    --text:#1C1F23;
-    --muted:#667085;
-    --faint:#98A2B3;
-    --accent:#0E7C70;
-    --accent-hover:#0B6A60;
-    --accent-soft:#E7F3F1;
-    --accent-ring:rgba(14,124,112,.18);
-    --danger:#C0392B;
-    --danger-soft:#FDECEA;
-    --warn:#A75A0C;
-    --warn-soft:#FEF4E6;
-    --pos:#11795A;
-    --pos-soft:#E8F5EF;
+    /* نفس نظام ألوان التطبيق (المتغيرات بتعدّي جوه الـ Shadow DOM) — وبيمشي مع الوضع الليلي */
+    --bg:var(--app-bg, #F5F1EA);
+    --surface:var(--app-surface, #FFFFFF);
+    --surface-2:var(--app-surface-2, #FBF8F3);
+    --border:var(--app-line, #E8DFD2);
+    --border-strong:var(--app-line-strong, #D6C8B4);
+    --text:var(--app-ink, #1F1712);
+    --muted:var(--app-ink-3, #86786A);
+    --faint:var(--app-ink-3, #98A2B3);
+    --accent:var(--app-brand, #8A5A2B);
+    --accent-hover:var(--app-brand-strong, #71461F);
+    --accent-soft:var(--app-brand-soft, #F6ECDF);
+    --accent-ring:var(--app-brand-ring, rgba(138,90,43,.22));
+    --danger:var(--app-danger, #B83232);
+    --danger-soft:var(--app-danger-soft, #FBEEEE);
+    --warn:var(--app-warn, #8A5C00);
+    --warn-soft:var(--app-warn-soft, #FFF5DC);
+    --pos:var(--app-ok, #1E6B3C);
+    --pos-soft:var(--app-ok-soft, #E8F3EC);
     --c-oil:#D9A441;
     --c-fix:#A8674A;
     --c-alc:#4F9BB8;
@@ -2246,8 +2434,8 @@
 
   /* ---------- Header ---------- */
   .app-header{
-    position:sticky; top:0; z-index:40;
-    background:rgba(245,245,242,.94);
+    position:sticky; top:var(--calc-top, 0px); z-index:40;
+    background:color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter:saturate(1.4) blur(8px);
     -webkit-backdrop-filter:saturate(1.4) blur(8px);
     border-bottom:1px solid var(--border);
@@ -2260,7 +2448,7 @@
   .brand{display:flex; align-items:center; gap:10px; flex:1; min-width:0;}
   .brand-mark{
     width:38px; height:38px; border-radius:11px;
-    background:var(--accent); color:#fff;
+    background:var(--accent); color:var(--app-on-brand, #fff);
     display:grid; place-items:center; font-size:19px; flex-shrink:0;
   }
   .brand h1{font-size:17px; margin:0; font-weight:700; line-height:1.25;}
@@ -2297,7 +2485,7 @@
   .tabs-wrap{max-width:1240px; margin:0 auto; padding:0 20px 12px;}
   .tabs{
     display:inline-flex; gap:4px; padding:4px;
-    background:#EAE8E3; border-radius:12px;
+    background:var(--border); border-radius:12px;
     max-width:100%; overflow-x:auto;
   }
   .tab-btn{
@@ -2363,7 +2551,7 @@
     flex:1; min-width:0; border:0; outline:0; background:transparent;
     padding:0 12px; height:44px; font-size:15px; font-variant-numeric:tabular-nums;
   }
-  .input-wrap input::placeholder{color:#B4B9C2;}
+  .input-wrap input::placeholder{color:var(--faint); opacity:.75;}
   .suffix{
     display:flex; align-items:center; padding:0 11px;
     color:var(--muted); font-size:12.5px; white-space:nowrap;
@@ -2391,12 +2579,12 @@
     cursor:pointer; white-space:nowrap; text-decoration:none;
     transition:background .15s, border-color .15s, color .15s;
   }
-  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-primary{background:var(--accent); color:var(--app-on-brand, #fff);}
   .btn-primary:hover{background:var(--accent-hover);}
   .btn-secondary{background:var(--surface); border-color:var(--border-strong);}
   .btn-secondary:hover{background:var(--surface-2); border-color:var(--faint);}
   .btn-ghost{background:transparent; color:var(--muted);}
-  .btn-ghost:hover{background:#ECEAE5; color:var(--text);}
+  .btn-ghost:hover{background:var(--surface-2); color:var(--text);}
   .btn-ghost.danger:hover{background:var(--danger-soft); color:var(--danger);}
   .btn-sm{height:34px; padding:0 12px; font-size:13.5px; border-radius:9px;}
   .btn-block{width:100%;}
@@ -2429,7 +2617,7 @@
   .pv-total b{font-size:24px; color:var(--accent); line-height:1.2;}
 
   /* ---------- Breakdown ---------- */
-  .bar{display:flex; gap:2px; height:8px; border-radius:999px; overflow:hidden; background:#EEECE7; margin-bottom:10px;}
+  .bar{display:flex; gap:2px; height:8px; border-radius:999px; overflow:hidden; background:var(--border); margin-bottom:10px;}
   .bar i{display:block; height:100%; min-width:3px;}
   .rows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;}
   .rows li{display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:10px; font-size:13.5px;}
@@ -2488,7 +2676,7 @@
   .summary{background:var(--accent-soft); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:4px; font-size:13.5px;}
   .summary div{display:flex; justify-content:space-between; gap:10px;}
   .summary span{color:var(--muted);}
-  .summary .sum-total{border-top:1px dashed rgba(14,124,112,.35); margin-top:4px; padding-top:7px; font-weight:700; font-size:15px;}
+  .summary .sum-total{border-top:1px dashed var(--border-strong); margin-top:4px; padding-top:7px; font-weight:700; font-size:15px;}
   .summary .sum-total span, .summary .sum-total b{color:var(--accent);}
 
   .tier-edit{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px;}
@@ -2841,7 +3029,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </template>
 
-<footer>طيب المسلم — تطبيق محلي يعمل على هذا المتصفح فقط، البيانات محفوظة على هذا الجهاز.</footer>
+<footer>طيب المسلم — بياناتك محفوظة على الجهاز ده ومتزامنة مع حسابك.</footer>
 
 <script>
 // ── كاشف أخطاء مبكر: بلوك مستقل يشتغل حتى لو البلوك الرئيسي فيه خطأ Syntax ──
@@ -3462,6 +3650,126 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
   });
 });
 
+
+// ═══════════════════════════════════════════════════════════════════════
+// 🧭 التنقل: 5 مجموعات — شريط تحت على الموبايل، وقايمة جانبية على الكمبيوتر
+// ═══════════════════════════════════════════════════════════════════════
+const NAV_GROUPS = {
+  home:     { label:'الرئيسية',  tabs:['dashboard'] },
+  sales:    { label:'البيع',     tabs:['sale','log','customers','debts'] },
+  prod:     { label:'الإنتاج',   tabs:['inventory','aging','baliMaking','readyPerfumes','purchases','calc'] },
+  money:    { label:'الفلوس',    tabs:['cash','shareholders','analysis'] },
+  settings: { label:'الإعدادات', tabs:['sync'] },
+};
+const TAB_GROUP = {}; Object.keys(NAV_GROUPS).forEach(g => NAV_GROUPS[g].tabs.forEach(t => { TAB_GROUP[t] = g; }));
+const LAST_TAB_KEY = 'tayyib_last_tab', GROUP_TABS_KEY = 'tayyib_group_tabs', THEME_KEY = 'tayyib_theme';
+function currentTab(){ const b = document.querySelector('.tabBtn.active'); return b ? b.dataset.tab : 'dashboard'; }
+// افتح تبويب بالاسم (بنفس منطق الضغط على الزرار، فالرسم والتحديث بيحصلوا زي الأول)
+function showTab(name){
+  const b = document.querySelector('.tabBtn[data-tab="' + name + '"]');
+  if(!b) return false;
+  b.click();
+  return true;
+}
+function openGroup(g){
+  let m = {}; try{ m = JSON.parse(localStorage.getItem(GROUP_TABS_KEY) || '{}') || {}; }catch(e){}
+  const tabs = (NAV_GROUPS[g] || NAV_GROUPS.home).tabs;
+  showTab(tabs.includes(m[g]) ? m[g] : tabs[0]);
+}
+function syncNavState(){
+  const tab = currentTab(), g = TAB_GROUP[tab] || 'home';
+  document.querySelectorAll('.tabBtn').forEach(b => b.classList.toggle('in-group', TAB_GROUP[b.dataset.tab] === g));
+  document.querySelectorAll('#groupBar [data-group]').forEach(b => {
+    const on = b.dataset.group === g; b.classList.toggle('active', on);
+    if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  const nav = document.getElementById('tabNav'); if(nav) nav.classList.toggle('single', NAV_GROUPS[g].tabs.length < 2);
+  document.body.dataset.group = g; document.body.dataset.tab = tab;
+  const act = document.querySelector('.tabBtn.active');
+  const t = document.getElementById('hdrTabTitle'); if(t && act){ const sp = act.querySelector('span'); t.textContent = sp ? sp.textContent : ''; }
+  if(act && window.innerWidth < 1024 && act.scrollIntoView){ try{ act.scrollIntoView({ block:'nearest', inline:'center' }); }catch(e){} }
+}
+function _rememberTab(tab){
+  try{
+    localStorage.setItem(LAST_TAB_KEY, tab);
+    const m = JSON.parse(localStorage.getItem(GROUP_TABS_KEY) || '{}') || {};
+    m[TAB_GROUP[tab] || 'home'] = tab; localStorage.setItem(GROUP_TABS_KEY, JSON.stringify(m));
+  }catch(e){}
+}
+document.querySelectorAll('.tabBtn').forEach(btn => btn.addEventListener('click', () => {
+  _rememberTab(btn.dataset.tab); syncNavState();
+  if(window.scrollY > 0) window.scrollTo(0, 0);
+}));
+// التطبيق بيفتكر آخر تبويب
+function restoreLastTab(){
+  let t = null; try{ t = localStorage.getItem(LAST_TAB_KEY); }catch(e){}
+  if(t && t !== 'dashboard' && TAB_GROUP[t]) showTab(t); else syncNavState();
+}
+
+// ── 🌙 الوضع الليلي (زرار في الهيدر، وبيتحفظ على الجهاز) ──
+function applyTheme(t){
+  const dark = t === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const b = document.getElementById('themeToggle');
+  if(b){ b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#' + (dark ? 'i-sun' : 'i-moon') + '"/></svg>'; b.title = dark ? 'الوضع العادي' : 'الوضع الليلي'; b.setAttribute('aria-label', b.title); }
+  const mc = document.querySelector('meta[name="theme-color"]'); if(mc) mc.content = dark ? '#0c0907' : '#1e1610';
+  if(window.Chart && Chart.defaults){ Chart.defaults.color = dark ? '#d2c3b1' : '#5c4f43'; Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)'; }
+}
+function toggleTheme(){
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+  applyTheme(t);
+  if(currentTab() === 'analysis' && typeof renderAnalysisTab === 'function'){ try{ renderAnalysisTab(); }catch(e){} }
+}
+applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+// ── 👤 قايمة الحساب في الهيدر ──
+function toggleAccountMenu(ev){
+  if(ev && ev.stopPropagation) ev.stopPropagation();
+  const m = document.getElementById('hdrAccountMenu'); if(!m) return;
+  if(m.hidden){
+    const em = document.getElementById('hdrAccountEmail');
+    let mail = ''; try{ mail = (_authUser && _authUser.email) || ((_authMarker() || {}).email) || ''; }catch(e){}
+    if(em) em.textContent = mail || '—';
+  }
+  m.hidden = !m.hidden;
+}
+document.addEventListener('click', e => { const m = document.getElementById('hdrAccountMenu'); if(m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ const m = document.getElementById('hdrAccountMenu'); if(m) m.hidden = true; } });
+
+// ── ☁ نقطة حالة المزامنة في الهيدر ──
+function updateHeaderSync(state, extra){
+  const dot = document.getElementById('hdrSyncDot'), txt = document.getElementById('hdrSyncTxt'), btn = document.getElementById('hdrSync');
+  if(!dot) return;
+  const map = { synced:['ok','متزامن'], syncing:['busy','بيزامن…'], pending:['warn','مستني النت'], error:['err','خطأ في المزامنة'], off:['off','المزامنة متوقفة'] };
+  const v = map[state] || ['off', '—'];
+  dot.className = 'sync-dot ' + v[0];
+  if(txt) txt.textContent = v[1];
+  if(btn){ btn.title = v[1] + (extra && state !== 'synced' ? ' — ' + String(extra).replace(/<[^>]*>/g, '') : ''); btn.setAttribute('aria-label', btn.title); }
+}
+
+// ── 📱 الجداول العريضة بتتسحب جوه مكانها بدل ما الصفحة كلها تتسحب ──
+function wrapTables(){
+  document.querySelectorAll('main table').forEach(t => {
+    if(t.closest('.tbl-wrap') || t.closest('#stmtSheet')) return;
+    const p = t.parentElement; if(!p) return;
+    if(p.children.length === 1 && p.tagName === 'DIV' && /(auto|scroll)/.test(p.style.overflowX || p.style.overflow || '')){ p.classList.add('tbl-wrap'); return; }
+    const w = document.createElement('div'); w.className = 'tbl-wrap';
+    p.insertBefore(w, t); w.appendChild(t);
+  });
+}
+(function(){
+  const mainEl = document.querySelector('main'); if(!mainEl || !window.MutationObserver) return;
+  let queued = false;
+  new MutationObserver(muts => {
+    if(queued) return;
+    for(const m of muts) for(const n of m.addedNodes){
+      if(n.nodeType === 1 && (n.tagName === 'TABLE' || (n.querySelector && n.querySelector('table')))){ queued = true; Promise.resolve().then(() => { queued = false; wrapTables(); }); return; }
+    }
+  }).observe(mainEl, { childList:true, subtree:true });
+  wrapTables();
+})();
+
 // ---------- التحكم المنفصل في الخصم من المخزون ----------
 // يقرأ مربع اختيار خصم مكوّن معيّن — لو العنصر مش موجود يعتبره "يُخصم" (الوضع الطبيعي)
 // ──────── السماح بالمخزون بالسالب — تأكيد بدل المنع (v27) ────────
@@ -4032,7 +4340,7 @@ function renderDashboard(){
         const days = Math.floor((Date.now() - new Date(s.date).getTime())/86400000);
         const daysLabel = days>0 ? `<span class="muted">(من ${days} يوم)</span>` : '';
         h += `<tr><td>${s.customer}</td><td>${s.oil||'—'} — ${s.bottle||'—'}</td><td>${s.date} ${daysLabel}</td>
-          <td style="font-weight:bold;">${sfmt(saleDueOnDelivery(s))}${(Number(s.deposit)||0)>0.01 ? `<br><span class="muted" style="font-size:11px;font-weight:normal;">💵 عربون ${sfmt(s.deposit)} من ${sfmt(s.salePrice)}</span>` : ''}</td>
+          <td style="font-weight:bold;">${sfmt(saleDueOnDelivery(s))}${(Number(s.deposit)||0)>0.01 ? `<br><span class="muted" style="font-size:max(var(--fs-min), 11px);font-weight:normal;">💵 عربون ${sfmt(s.deposit)} من ${sfmt(s.salePrice)}</span>` : ''}</td>
           <td><button class="btn small" onclick="collectSaleQuick('${s.id}')">اتحصّل ✓</button></td></tr>`;
       });
       h += `<tr><td colspan="3"><b>الإجمالي</b></td><td colspan="2" style="color:var(--bad); font-weight:bold;">${sfmt(streetMoney)} جنيه</td></tr>`;
@@ -4344,7 +4652,7 @@ function renderMixComponents(){
   if(!wrap) return;
   let h = '';
   _mixComponents.forEach((comp, idx)=>{
-    h += `<div class="grid" style="margin-bottom:8px; padding:8px; background:#fff; border-radius:6px; border:1px solid var(--border);">
+    h += `<div class="grid" style="margin-bottom:8px; padding:8px; background:var(--surface); border-radius:6px; border:1px solid var(--border);">
       <div class="field">
         <label>المكوّن ${idx+1} — النوع</label>
         <select onchange="setMixComponentSource(${idx}, this.value)">
@@ -4971,7 +5279,7 @@ function salePreviewHtml(c){
         ${c.isMix && c.alcFromMixMl > 0 ? `<tr><td style="padding-right:20px;color:var(--muted);">↳ كحول جاي مع العبوة المعتقة</td><td colspan="${c.qty>1?2:1}">${fmt(c.alcFromMixMl)} مل <span class="muted">(اتخصم من الكحول المضاف)</span></td></tr>` : ''}
         ${c.alcoholGrams > 0 ? `<tr><td>الكحول</td><td><b>${fmt(c.alcoholGrams)} جم</b> <span class="muted">(${fmt(c.alcoholMl)} مل)</span> = ${sfmt(c.alcoholCost)} جنيه</td>${c.qty>1?`<td>${sfmt(c.alcoholCost*c.qty)}</td>`:''}</tr>` : ''}
         ${c.fixGrams > 0 ? `<tr><td>المثبت</td><td>${fmt(c.fixGrams)} جم = ${sfmt(c.fixCost)} جنيه</td>${c.qty>1?`<td>${sfmt(c.fixCost*c.qty)}</td>`:''}</tr>` : ''}
-        ${c.totalWeight > 0 ? `<tr style="background:#f5f0e6;"><td>⚖️ الوزن الافتراضي</td><td colspan="${c.qty>1?2:1}"><b>${fmt(c.totalWeight)} جم</b> <span class="muted">(${c.isMix?'مكس':'زيت'} ${fmt(c.isMix ? (c.mixTakenG||c.oilGrams) : c.oilGrams)} + كحول مضاف ${fmt(c.alcoholGrams)}${c.fixGrams>0?' + مثبت '+fmt(c.fixGrams):''})</span></td></tr>` : ''}
+        ${c.totalWeight > 0 ? `<tr style="background:var(--surface-3);"><td>⚖️ الوزن الافتراضي</td><td colspan="${c.qty>1?2:1}"><b>${fmt(c.totalWeight)} جم</b> <span class="muted">(${c.isMix?'مكس':'زيت'} ${fmt(c.isMix ? (c.mixTakenG||c.oilGrams) : c.oilGrams)} + كحول مضاف ${fmt(c.alcoholGrams)}${c.fixGrams>0?' + مثبت '+fmt(c.fixGrams):''})</span></td></tr>` : ''}
         ${c.bottleName ? `<tr><td>الزجاجة (${c.bottleName}${c.ml!==sizeToMl(c.bottleName)?' — فعلي: '+fmt(c.ml)+' مل':''})</td><td>${sfmt(c.bottleCost)} جنيه</td>${c.qty>1?`<td>${sfmt(c.bottleCost*c.qty)}</td>`:''}</tr>` : ''}
         <tr><td>الاستيكر</td><td>${c.useSticker? sfmt(c.stickerCost)+' جنيه':'لم يُستخدم'}</td>${c.qty>1?`<td>${c.useSticker?sfmt(c.stickerCost*c.qty):'—'}</td>`:''}</tr>
         <tr><td>📦 العلبة</td><td>${c.useBox? sfmt(c.boxCost)+' جنيه':'لم تُستخدم'}</td>${c.qty>1?`<td>${c.useBox?sfmt(c.boxCost*c.qty):'—'}</td>`:''}</tr>
@@ -4990,7 +5298,7 @@ function salePreviewHtml(c){
       <table>
         <tr><th>البند</th><th>للوحدة</th>${c.qty>1?'<th>الإجمالي (×'+c.qty+')</th>':''}</tr>
         <tr><td>المسحوب من العبوة المعتقة (${c.oilName}, ${c.percent.toFixed(1)}%)</td><td>${fmt(c.ml)} مل = ${sfmt(c.contentCostPerUnit)} جنيه</td>${c.qty>1?`<td>${sfmt(c.contentCost)}</td>`:''}</tr>
-        <tr style="background:#f5f0e6;"><td>⚖️ الوزن الافتراضي (للوحدة)</td><td colspan="${c.qty>1?2:1}"><b>${fmt(c.agedTotalWeight)} جم</b> <span class="muted">(زيت ${fmt(c.agedOilG)} + كحول ${fmt(c.agedAlcG)})</span>${c.qty>1?` — الإجمالي: <b>${fmt(c.agedTotalWeight*c.qty)} جم</b>`:''}</td></tr>
+        <tr style="background:var(--surface-3);"><td>⚖️ الوزن الافتراضي (للوحدة)</td><td colspan="${c.qty>1?2:1}"><b>${fmt(c.agedTotalWeight)} جم</b> <span class="muted">(زيت ${fmt(c.agedOilG)} + كحول ${fmt(c.agedAlcG)})</span>${c.qty>1?` — الإجمالي: <b>${fmt(c.agedTotalWeight*c.qty)} جم</b>`:''}</td></tr>
         ${c.bottleName ? `<tr><td>الزجاجة (${c.bottleName})</td><td>${sfmt(c.bottleCostPerUnit)} جنيه</td>${c.qty>1?`<td>${sfmt(c.bottleCost)}</td>`:''}</tr>` : ''}
         <tr><td>الاستيكر</td><td>${_acf.sticker ? sfmt(DATA.materials.sticker.pricePerUnit)+' جنيه':'لم يُستخدم'}</td>${c.qty>1?`<td>${_acf.sticker?sfmt(c.stickerCost):'—'}</td>`:''}</tr>
         <tr><td>📦 العلبة</td><td>${c.useBox ? sfmt(c.boxCostPerUnit)+' جنيه':'لم تُستخدم'}</td>${c.qty>1?`<td>${c.useBox?sfmt(c.boxCost):'—'}</td>`:''}</tr>
@@ -5173,7 +5481,7 @@ function renderSaleCart(){
       <td style="white-space:nowrap;">
         <button class="btn secondary small" onclick="toggleCartLineDetails('${l.id}')">🔍 تفاصيل</button>
         <button class="btn danger small" onclick="removeCartLine('${l.id}')">🗑</button></td></tr>
-      <tr id="cartDet_${l.id}" style="display:none;"><td colspan="7" style="border-top:none;background:#fffdfa;">${cartLineDetailsHtml(l)}</td></tr>`;
+      <tr id="cartDet_${l.id}" style="display:none;"><td colspan="7" style="border-top:none;background:var(--surface-2);">${cartLineDetailsHtml(l)}</td></tr>`;
   });
   h += `<tr><th colspan="2">الإجمالي (${SALE_CART.length} صنف)</th><th>${t.qty}</th><th>${sfmt(gCost)}</th><th>${sfmt(gPrice)}</th>
     <th style="color:${gProfit>=0?'var(--good)':'var(--bad)'}">${sfmt(gProfit)}</th><th></th></tr></table>`;
@@ -5714,7 +6022,7 @@ function agingGToMl(u, grams){
 // نص جاهز: الوزن بالجرام والحجم بالمل جنبه
 function agingWV(u, grams){
   const g = Number(grams)||0;
-  return `${fmt(g)} جم <span class="muted" style="font-size:12px;">(${fmt(agingGToMl(u,g))} مل)</span>`;
+  return `${fmt(g)} جم <span class="muted" style="font-size:max(var(--fs-min), 12px);">(${fmt(agingGToMl(u,g))} مل)</span>`;
 }
 
 // v33.6: قيمة المحتوى (زيت + كحول) لعبوة تعتيق
@@ -5741,7 +6049,7 @@ function renderAgingTab(){
     h += `<tr><td>${type}</td><td>${units.length}</td><td class="pill good">${avail}</td><td class="pill bad">${occ}</td>
       <td>${fmt(tG)}</td><td>${tG>0?sfmt(avgPerGram)+' جنيه/جم':'—'}</td><td>${tG>0?'<b>'+sfmt(tVal)+' جنيه</b>':'—'}</td></tr>`;
   });
-  h += `<tr style="background:#f5f0e6;"><th colspan="4">الإجمالي</th><th>${fmt(allG)} جم</th>
+  h += `<tr style="background:var(--surface-3);"><th colspan="4">الإجمالي</th><th>${fmt(allG)} جم</th>
     <th>${allG>0?sfmt(allVal/allG)+' جنيه/جم':'—'}</th><th>${sfmt(allVal)} جنيه</th></tr>`;
   document.getElementById('agingStatusTable').innerHTML = h;
 
@@ -5760,7 +6068,7 @@ function renderAgingTab(){
       const v = agingUnitValue(u);   // v33.6
       const _dens = agingDensity(u);
       h += `<tr><td>${u.type}</td><td>${genderIcon(gKey)} ${u.oil}</td><td>${u.percent.toFixed(1)}%</td>
-        <td class="muted" style="font-size:12px;">${fmt(v.total)} جم<br>${fmt(agingGToMl(u, v.total))} مل</td>
+        <td class="muted" style="font-size:max(var(--fs-min), 12px);">${fmt(v.total)} جم<br>${fmt(agingGToMl(u, v.total))} مل</td>
         <td style="font-weight:bold;">${fmt(u.remainingMl)} جم</td>
         <td style="font-weight:bold; color:var(--accent);" title="الكثافة: ${_dens.toFixed(3)} جم/مل (زيت ${u.percent.toFixed(1)}% + كحول ${(100-u.percent).toFixed(1)}%)">${fmt(agingGToMl(u, u.remainingMl))} مل</td>
         <td>${v.perGram>0?sfmt(v.perGram)+' جنيه/جم':'—'}</td>
@@ -5999,7 +6307,7 @@ function previewAging(){
       <tr><th>البند</th><th>القيمة</th></tr>
       <tr><td>الزيت (${oilName})</td><td>${fmt(oilGrams)} جم = ${sfmt(oilCost)} جنيه</td></tr>
       <tr><td>الكحول</td><td><b>${fmt(alcoholGrams)} جم</b> <span class="muted">(${fmt(alcoholMl)} مل)</span> = ${sfmt(alcoholCost)} جنيه</td></tr>
-      <tr style="background:#f5f0e6;"><td>⚖️ الوزن الإجمالي</td><td><b>${fmt(totalWeight)} جم</b></td></tr>
+      <tr style="background:var(--surface-3);"><td>⚖️ الوزن الإجمالي</td><td><b>${fmt(totalWeight)} جم</b></td></tr>
       <tr><td>نسبة التركيز</td><td>${percent.toFixed(1)}%</td></tr>
       <tr><td>عبوة التعتيق</td><td>${type}</td></tr>
       <tr><th>إجمالي تكلفة المحتوى</th><th>${sfmt(totalCost)} جنيه</th></tr>
@@ -6183,7 +6491,7 @@ function renameInventoryItem(cat, oldName){
 }
 
 function renameBtn(cat, name){
-  return `<button class="btn secondary small" title="تعديل الاسم" onclick="renameInventoryItem('${cat}','${escAttr(name)}')" style="padding:2px 7px;font-size:12px;margin-right:6px;">✏️</button>`;
+  return `<button class="btn secondary small" title="تعديل الاسم" onclick="renameInventoryItem('${cat}','${escAttr(name)}')" style="padding:2px 7px;font-size:max(var(--fs-min), 12px);margin-right:6px;">✏️</button>`;
 }
 
 function renderInventory(){
@@ -6216,7 +6524,7 @@ function renderInventory(){
     h += '<tr><th>الزيت</th><th>الفئة</th><th>المتبقي (جم)</th><th>سعر الجرام</th><th>القيمة</th></tr>';
     items.forEach(([name,o])=>{
       const g = o.gender||'';
-      const genderSel = `<select style="width:110px;font-size:12px;" onchange="setOilGender('${escAttr(name)}',this.value)">
+      const genderSel = `<select style="width:110px;font-size:max(var(--fs-min), 12px);" onchange="setOilGender('${escAttr(name)}',this.value)">
         <option value="" ${g===''?'selected':''}>— غير محدد —</option>
         <option value="رجالي" ${g==='رجالي'?'selected':''}>🔵 رجالي</option>
         <option value="حريمي" ${g==='حريمي'?'selected':''}>🌸 حريمي</option>
@@ -6394,7 +6702,7 @@ function movesRowHtml(moves, colSpan){
         return `<span style="color:${isIn?'var(--good)':'var(--bad)'};">${m.kind} ${isIn?'+':'−'}${sfmt(m.amount)}</span> <span class="muted">(${m.date})</span>`;
       }).join(' &nbsp;•&nbsp; ')
     : '<span class="muted">لا توجد حركات مسجلة بعد</span>';
-  return `<tr><td colspan="${colSpan}" style="border-top:none; padding-top:0; font-size:12px;">🧾 آخر الحركات: ${txt}</td></tr>`;
+  return `<tr><td colspan="${colSpan}" style="border-top:none; padding-top:0; font-size:max(var(--fs-min), 12px);">🧾 آخر الحركات: ${txt}</td></tr>`;
 }
 
 // ──────── عرض تبويب المساهمون ────────
@@ -6438,11 +6746,11 @@ function renderShareholders(){
   const _gaveCellA = p => {
     if(p._linkedTo === 'owner') return '<span class="muted">—</span>';
     if(_chP && _chP.id === p.id){
-      return `<b style="color:#1d8348;" title="اللي دخل حساب لله الشهر ده: 10% ثابتة + نص القسم الثاني">📥 ${sfmt(_chRecvMonth)}</b>` +
-        ((_gaveMonth[p.id]||0) ? `<div class="muted" style="font-size:10px;">منها ${sfmt(_gaveMonth[p.id])} من نصيبه كمساهم</div>` : '');
+      return `<b style="color:var(--ok);" title="اللي دخل حساب لله الشهر ده: 10% ثابتة + نص القسم الثاني">📥 ${sfmt(_chRecvMonth)}</b>` +
+        ((_gaveMonth[p.id]||0) ? `<div class="muted" style="font-size:max(var(--fs-min), 10px);">منها ${sfmt(_gaveMonth[p.id])} من نصيبه كمساهم</div>` : '');
     }
     const g = _gaveMonth[p.id] || 0;
-    return g ? `<b style="color:#1d8348;">${sfmt(g)}</b>` : '<span class="muted">0</span>';
+    return g ? `<b style="color:var(--ok);">${sfmt(g)}</b>` : '<span class="muted">0</span>';
   };
   let _totalGaveA = 0;
   sh.sectionA.forEach(p => { if(p._linkedTo !== 'owner') _totalGaveA += _gaveMonth[p.id] || 0; });
@@ -6461,7 +6769,7 @@ function renderShareholders(){
     totalExpA += expP;
 
     if(_editingPartnerA === p.id){
-      h += `<tr style="background:#fdf8ef;">
+      h += `<tr style="background:var(--surface-2);">
         <td><input type="text" id="editA_name_${p.id}" value="${escAttr(p.name)}" style="width:100px;"></td>
         <td><input type="number" id="editA_contribution_${p.id}" value="${p.contribution}" style="width:100px;"></td>
         <td>${fmt(pct)}%</td>
@@ -6477,9 +6785,9 @@ function renderShareholders(){
         </td>
       </tr>`;
     } else {
-      const linkedBadge = (p._linkedTo && !isOwner) ? ' <span class="pill" style="background:#e6effa;color:#1d5fa8;font-size:10px;">قسم٢</span>' : '';
+      const linkedBadge = (p._linkedTo && !isOwner) ? ' <span class="pill" style="background:var(--info-soft);color:var(--info);font-size:max(var(--fs-min), 10px);">قسم٢</span>' : '';
       h += `<tr>
-        <td>${p.name}${linkedBadge}${(_chP && _chP.id === p.id) ? ' <span class="pill" style="background:#eaf6ee;color:#1d8348;font-size:10px;">🤲 لله</span>' : ''}</td>
+        <td>${p.name}${linkedBadge}${(_chP && _chP.id === p.id) ? ' <span class="pill" style="background:var(--ok-soft);color:var(--ok);font-size:max(var(--fs-min), 10px);">🤲 لله</span>' : ''}</td>
         <td>${sfmt(p.contribution)}</td>
         <td>${fmt(pct)}%</td>
         <td style="color:var(--good);">${sfmt(saleP)}</td>
@@ -6489,10 +6797,10 @@ function renderShareholders(){
         <td>${sfmt(p.withdrawn||0)}</td>
         <td style="color:${balance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(balance)}</td>
         <td>
-          <button class="btn small" onclick="quickAddCapital('A','${p.id}')" style="background:#1d8348;">➕ رأس مال</button>
+          <button class="btn small" onclick="quickAddCapital('A','${p.id}')" style="background:var(--ok);">➕ رأس مال</button>
           <button class="btn secondary small" onclick="quickWithdraw('A','${p.id}')">سحب</button>
           <button class="btn secondary small" onclick="startPartnerAEdit('${p.id}')">تعديل</button>
-          ${p._linkedTo === 'owner' ? '' : `<button class="btn small" onclick="openStatement('${p.id}')" style="background:#8a5a2b;">📄 كشف</button>`}
+          ${p._linkedTo === 'owner' ? '' : `<button class="btn small" onclick="openStatement('${p.id}')" style="background:var(--brand);">📄 كشف</button>`}
           ${p._linkedTo ? '' : '<button class="btn small danger" onclick="removePartnerA(\''+p.id+'\')">حذف</button>'}
         </td>
       </tr>`;
@@ -6500,7 +6808,7 @@ function renderShareholders(){
     h += movesRowHtml(p.moves, 10);
   });
   const totalNetA = totalSalesA + totalExpA;
-  h += `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(displayTotalA)}</b></td><td><b>100%</b> <span class="muted" style="font-size:10px;">(بدون مازن)</span></td><td><b>${sfmt(totalSalesA)}</b></td><td><b>${sfmt(totalExpA)}</b></td><td><b>${sfmt(totalNetA)}</b></td><td><b style="color:#1d8348;">${_totalGaveA ? sfmt(_totalGaveA) : ''}</b></td><td></td><td></td><td></td></tr>`;
+  h += `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(displayTotalA)}</b></td><td><b>100%</b> <span class="muted" style="font-size:max(var(--fs-min), 10px);">(بدون مازن)</span></td><td><b>${sfmt(totalSalesA)}</b></td><td><b>${sfmt(totalExpA)}</b></td><td><b>${sfmt(totalNetA)}</b></td><td><b style="color:var(--ok);">${_totalGaveA ? sfmt(_totalGaveA) : ''}</b></td><td></td><td></td><td></td></tr>`;
   document.getElementById('sectionATable').innerHTML = h;
 
   /* ─── القسم الثاني ─── */
@@ -6523,7 +6831,7 @@ function renderShareholders(){
   // المستثمر (اتشال من القسم الثاني — v27)
   if(!_investorRemoved){
   if(_editingSectionB === 'investor'){
-    h += `<tr style="background:#fdf8ef;">
+    h += `<tr style="background:var(--surface-2);">
       <td>${investor.name}</td>
       <td><input type="number" id="editB_contribution_investor" value="${investor.contribution}" style="width:100px;"></td>
       <td>${fmt(investorPct)}%</td>
@@ -6549,7 +6857,7 @@ function renderShareholders(){
       <td><span class="muted">—</span></td>
       <td>${sfmt(investor.withdrawn||0)}</td>
       <td style="color:${invBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(invBalance)}</td>
-      <td><button class="btn small" onclick="quickAddCapital('B_investor')" style="background:#1d8348;">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_investor')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('investor')">تعديل</button></td>
+      <td><button class="btn small" onclick="quickAddCapital('B_investor')" style="background:var(--ok);">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_investor')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('investor')">تعديل</button></td>
     </tr>`;
   }
   const _invLinked = sh.sectionA.find(p=>p._linkedTo==='investor');
@@ -6559,14 +6867,14 @@ function renderShareholders(){
   // المالك
   const ownerParked = Number(owner.parked)||0;
   if(_editingSectionB === 'owner'){
-    h += `<tr style="background:#fdf8ef;">
+    h += `<tr style="background:var(--surface-2);">
       <td>${owner.name}</td>
-      <td>${sfmt(ownerParked)} <span class="muted" style="font-size:10px;">محتجز</span></td>
+      <td>${sfmt(ownerParked)} <span class="muted" style="font-size:max(var(--fs-min), 10px);">محتجز</span></td>
       <td>${fmt(ownerPct)}%</td>
       <td style="color:var(--good);">${sfmt(ownSale)}</td>
       <td style="color:var(--bad);">${sfmt(ownExp)}</td>
       <td style="color:${ownNet>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(ownNet)}</td>
-      <td>${(_gaveMonth.owner||0) ? `<b style="color:#1d8348;">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
+      <td>${(_gaveMonth.owner||0) ? `<b style="color:var(--ok);">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
       <td><input type="number" id="editB_withdrawn_owner" value="${owner.withdrawn||0}" style="width:80px;"></td>
       <td style="color:${ownBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(ownBalance)}</td>
       <td>
@@ -6577,15 +6885,15 @@ function renderShareholders(){
   } else {
     h += `<tr>
       <td>${owner.name}</td>
-      <td>${sfmt(ownerParked)} <span class="muted" style="font-size:10px;">محتجز</span></td>
+      <td>${sfmt(ownerParked)} <span class="muted" style="font-size:max(var(--fs-min), 10px);">محتجز</span></td>
       <td>${fmt(ownerPct)}%</td>
       <td style="color:var(--good);">${sfmt(ownSale)}</td>
       <td style="color:var(--bad);">${sfmt(ownExp)}</td>
       <td style="color:${ownNet>=0?'var(--good)':'var(--bad)'}; font-weight:bold;">${sfmt(ownNet)}</td>
-      <td>${(_gaveMonth.owner||0) ? `<b style="color:#1d8348;">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
+      <td>${(_gaveMonth.owner||0) ? `<b style="color:var(--ok);">${sfmt(_gaveMonth.owner)}</b>` : '<span class="muted">0</span>'}</td>
       <td>${sfmt(owner.withdrawn||0)}</td>
       <td style="color:${ownBalance<0?'var(--bad)':'var(--good)'}; font-weight:bold;">${sfmt(ownBalance)}</td>
-      <td><button class="btn small" onclick="quickAddCapital('B_owner')" style="background:#1d8348;">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_owner')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('owner')">تعديل</button> <button class="btn small" onclick="openStatement('owner')" style="background:#8a5a2b;">📄 كشف</button></td>
+      <td><button class="btn small" onclick="quickAddCapital('B_owner')" style="background:var(--ok);">➕ رأس مال</button> <button class="btn secondary small" onclick="quickWithdraw('B_owner')">سحب</button> <button class="btn secondary small" onclick="startSectionBEdit('owner')">تعديل</button> <button class="btn small" onclick="openStatement('owner')" style="background:var(--brand);">📄 كشف</button></td>
     </tr>`;
   }
   // سجل حركات الرصيد المحتجز
@@ -6596,7 +6904,7 @@ function renderShareholders(){
         return `<span style="color:${isIn?'var(--good)':'var(--bad)'};">${m.kind} ${isIn?'+':'−'}${sfmt(m.amount)}</span> <span class="muted">(${m.date})</span>`;
       }).join(' &nbsp;•&nbsp; ')
     : '<span class="muted">لا توجد حركات موازنة بعد</span>';
-  h += `<tr><td colspan="10" style="border-top:none; padding-top:0; font-size:12px;">⚖️ حركات الرصيد المحتجز: ${_pTxt}</td></tr>`;
+  h += `<tr><td colspan="10" style="border-top:none; padding-top:0; font-size:max(var(--fs-min), 12px);">⚖️ حركات الرصيد المحتجز: ${_pTxt}</td></tr>`;
   document.getElementById('sectionBTable').innerHTML = h;
 
   /* ─── الملخص المالي ─── */
@@ -6604,8 +6912,8 @@ function renderShareholders(){
   const grandExp = totalExpA + invExp + ownExp;
   const grandNet = grandSales + grandExp;
   document.getElementById('shareholdersSummaryBox').innerHTML = `
-    أرباح المبيعات: <b style="color:#1d8348;">${sfmt(grandSales)}</b> جنيه<br>
-    المصروفات: <b style="color:#c0392b;">${sfmt(grandExp)}</b> جنيه<br>
+    أرباح المبيعات: <b style="color:var(--ok);">${sfmt(grandSales)}</b> جنيه<br>
+    المصروفات: <b style="color:var(--danger);">${sfmt(grandExp)}</b> جنيه<br>
     <b style="font-size:20px; color:${grandNet>=0?'#1d8348':'#c0392b'};">صافي الأرباح: ${sfmt(grandNet)} جنيه</b>
     <br><span class="muted">عند إغلاق اليوم: الصافي يُضاف على رأس المال، وأرباح القسم الثاني تتحوّل لرصيد مازن المحتجز في القسم الثاني (بترجع للقسم الأول تلقائيًا لما تبقى فيه مساحة تحت رأس المال).</span>
   `;
@@ -6619,29 +6927,29 @@ function renderShareholders(){
     splitBox.innerHTML = `
       ${_chToday ? `
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <div style="flex:1; min-width:120px; background:#eaf6ee; border-radius:10px; padding:12px; text-align:center;">
-          <div class="muted" style="font-size:12px;">رأس المال (القسم الأول)</div>
-          <div style="font-size:24px; font-weight:bold; color:#1d8348;">${fmt(_split.aPct - CHARITY_FIXED_PCT)}%</div>
+        <div style="flex:1; min-width:120px; background:var(--ok-soft); border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:max(var(--fs-min), 12px);">رأس المال (القسم الأول)</div>
+          <div style="font-size:24px; font-weight:bold; color:var(--ok);">${fmt(_split.aPct - CHARITY_FIXED_PCT)}%</div>
         </div>
-        <div style="flex:1; min-width:120px; background:#fdf6ec; border-radius:10px; padding:12px; text-align:center;">
-          <div class="muted" style="font-size:12px;">🤲 حساب لله (${escAttr(_chToday.partner.name)})</div>
-          <div style="font-size:24px; font-weight:bold; color:#8a5a2b;">${fmt(CHARITY_FIXED_PCT + _split.bPct / 2)}%</div>
-          <div class="muted" style="font-size:11px;">${CHARITY_FIXED_PCT}% ثابتة + ${fmt(_split.bPct / 2)}% نص القسم الثاني</div>
+        <div style="flex:1; min-width:120px; background:var(--surface-2); border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:max(var(--fs-min), 12px);">🤲 حساب لله (${escAttr(_chToday.partner.name)})</div>
+          <div style="font-size:24px; font-weight:bold; color:var(--brand);">${fmt(CHARITY_FIXED_PCT + _split.bPct / 2)}%</div>
+          <div class="muted" style="font-size:max(var(--fs-min), 11px);">${CHARITY_FIXED_PCT}% ثابتة + ${fmt(_split.bPct / 2)}% نص القسم الثاني</div>
         </div>
-        <div style="flex:1; min-width:120px; background:#eef2fb; border-radius:10px; padding:12px; text-align:center;">
-          <div class="muted" style="font-size:12px;">مازن (نص القسم الثاني)</div>
-          <div style="font-size:24px; font-weight:bold; color:#1d5fa8;">${fmt(_split.bPct / 2)}%</div>
+        <div style="flex:1; min-width:120px; background:var(--info-soft); border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:max(var(--fs-min), 12px);">مازن (نص القسم الثاني)</div>
+          <div style="font-size:24px; font-weight:bold; color:var(--info);">${fmt(_split.bPct / 2)}%</div>
         </div>
       </div>
-      <p class="muted" style="margin:0 0 10px; font-size:12px;">+ حساب لله بياخد كمان نصيبه العادي كمساهم من نسبة رأس المال (${fmt(_split.aPct - CHARITY_FIXED_PCT)}%) حسب مساهمته.</p>` : `
+      <p class="muted" style="margin:0 0 10px; font-size:max(var(--fs-min), 12px);">+ حساب لله بياخد كمان نصيبه العادي كمساهم من نسبة رأس المال (${fmt(_split.aPct - CHARITY_FIXED_PCT)}%) حسب مساهمته.</p>` : `
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <div style="flex:1; min-width:140px; background:#eaf6ee; border-radius:10px; padding:12px; text-align:center;">
-          <div class="muted" style="font-size:12px;">القسم الأول</div>
-          <div style="font-size:24px; font-weight:bold; color:#1d8348;">${fmt(_split.aPct)}%</div>
+        <div style="flex:1; min-width:140px; background:var(--ok-soft); border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:max(var(--fs-min), 12px);">القسم الأول</div>
+          <div style="font-size:24px; font-weight:bold; color:var(--ok);">${fmt(_split.aPct)}%</div>
         </div>
-        <div style="flex:1; min-width:140px; background:#eef2fb; border-radius:10px; padding:12px; text-align:center;">
-          <div class="muted" style="font-size:12px;">القسم الثاني (مازن)</div>
-          <div style="font-size:24px; font-weight:bold; color:#1d5fa8;">${fmt(_split.bPct)}%</div>
+        <div style="flex:1; min-width:140px; background:var(--info-soft); border-radius:10px; padding:12px; text-align:center;">
+          <div class="muted" style="font-size:max(var(--fs-min), 12px);">القسم الثاني (مازن)</div>
+          <div style="font-size:24px; font-weight:bold; color:var(--info);">${fmt(_split.bPct)}%</div>
         </div>
       </div>`}
       <table>
@@ -6650,7 +6958,7 @@ function renderShareholders(){
         ${moved ? `
         <tr><td>س = إجمالي القسم الأول ÷ 50</td><td>${sfmt(_x)}</td></tr>
         <tr><td>ص = الفرق (القسم الأول − رأس المال)</td><td>${sfmt(_y)}</td></tr>
-        <tr><td><b>النقاط المنقولة = ص ÷ س</b></td><td><b style="color:#1d8348;">${fmt(_split.shift)} نقطة</b></td></tr>` : `
+        <tr><td><b>النقاط المنقولة = ص ÷ س</b></td><td><b style="color:var(--ok);">${fmt(_split.shift)} نقطة</b></td></tr>` : `
         <tr><td colspan="2" class="muted">إجمالي القسم الأول أقل من أو يساوي رأس المال → القسمة 50/50 زي ما هي ✅</td></tr>`}
       </table>
       <p class="muted" style="margin-top:8px;">القاعدة: لو إجمالي القسم الأول بقى أكبر من رأس المال، بنخصم (ص ÷ س) نقطة من القسم الثاني ونضيفها للقسم الأول. أقصى نقل ممكن 50 نقطة.</p>
@@ -6659,14 +6967,14 @@ function renderShareholders(){
         <div style="font-weight:bold; margin-bottom:6px;">⚖️ الموازنة التلقائية لحساب مازن</div>
         <table style="margin:0;">
           <tr><td>رصيد مازن في القسم الأول</td><td><b>${sfmt(Math.max(Number((sh.sectionA.find(p=>p._linkedTo==='owner')||{}).contribution)||0,0))}</b> جنيه</td></tr>
-          <tr><td>الرصيد المحتجز في القسم الثاني</td><td><b style="color:#1d5fa8;">${sfmt(Number(owner.parked)||0)}</b> جنيه</td></tr>
+          <tr><td>الرصيد المحتجز في القسم الثاني</td><td><b style="color:var(--info);">${sfmt(Number(owner.parked)||0)}</b> جنيه</td></tr>
           <tr><td>إجمالي مطالبات مازن (الاتنين)</td><td><b>${sfmt(Math.max(Number((sh.sectionA.find(p=>p._linkedTo==='owner')||{}).contribution)||0,0) + (Number(owner.parked)||0))}</b> جنيه</td></tr>
           <tr><td>الفرق الحقيقي (كل المطالبات − رأس المال)</td><td><b style="color:${(displayTotalA + (Number(owner.parked)||0) - _split.capital) > 0 ? '#c0392b' : '#1d8348'};">${sfmt(displayTotalA + (Number(owner.parked)||0) - _split.capital)}</b> جنيه</td></tr>
         </table>
-        ${(_abInfo.movedToB||0) > 0 ? `<div style="margin-top:8px; color:#1d5fa8;">↩️ اتنقل دلوقتي <b>${sfmt(_abInfo.movedToB)}</b> جنيه من القسم الأول للرصيد المحتجز.</div>` : ''}
-        ${(_abInfo.movedToA||0) > 0 ? `<div style="margin-top:8px; color:#1d8348;">↪️ اترجّع دلوقتي <b>${sfmt(_abInfo.movedToA)}</b> جنيه من الرصيد المحتجز للقسم الأول.</div>` : ''}
-        ${(_abInfo.shortfall||0) > 1 ? `<div style="margin-top:8px; color:#c0392b;"><b>⚠️ رصيد مازن خلص</b> ولسه فيه عجز <b>${sfmt(_abInfo.shortfall)}</b> جنيه — الخصم من نقاط القسم الثاني هيشتغل على الباقي.</div>` : ''}
-        <div class="muted" style="margin-top:8px; font-size:12px;">
+        ${(_abInfo.movedToB||0) > 0 ? `<div style="margin-top:8px; color:var(--info);">↩️ اتنقل دلوقتي <b>${sfmt(_abInfo.movedToB)}</b> جنيه من القسم الأول للرصيد المحتجز.</div>` : ''}
+        ${(_abInfo.movedToA||0) > 0 ? `<div style="margin-top:8px; color:var(--ok);">↪️ اترجّع دلوقتي <b>${sfmt(_abInfo.movedToA)}</b> جنيه من الرصيد المحتجز للقسم الأول.</div>` : ''}
+        ${(_abInfo.shortfall||0) > 1 ? `<div style="margin-top:8px; color:var(--danger);"><b>⚠️ رصيد مازن خلص</b> ولسه فيه عجز <b>${sfmt(_abInfo.shortfall)}</b> جنيه — الخصم من نقاط القسم الثاني هيشتغل على الباقي.</div>` : ''}
+        <div class="muted" style="margin-top:8px; font-size:max(var(--fs-min), 12px);">
           ⚠️ الموازنة بتشيل فلوس مازن من معادلة النسبة عشان ما يعاقبش نفسه — لكنها <b>مش بتسدّ العجز</b>. «الفرق الحقيقي» فوق هو الرقم اللي يهمك ماليًا.
           ${DATA._lastAutoBalance ? '<br>آخر موازنة: ' + DATA._lastAutoBalance : ''}
         </div>
@@ -6686,29 +6994,29 @@ function renderShareholders(){
         2️⃣ <b>نص القسم الثاني</b> (نص حصة مازن) أياً كانت النسبة المتحركة<br>
         3️⃣ <b>نصيبه العادي</b> كمساهم حسب مساهمته<br>
         القاعدة بتتطبق على العمليات بتاريخ يوم التفعيل وبعده بس — التوزيعات القديمة ما بتتغيرش.</p>
-        ${_ch && !_chP ? '<p style="color:#c0392b;">⚠️ الحساب اللي كان متفعّل اتمسح من القسم الأول — اختار حساب تاني.</p>' : ''}
+        ${_ch && !_chP ? '<p style="color:var(--danger);">⚠️ الحساب اللي كان متفعّل اتمسح من القسم الأول — اختار حساب تاني.</p>' : ''}
         <div class="row" style="align-items:center; gap:8px;">
           <select id="charityPartnerSel" style="min-width:180px;"><option value="">— اختار الحساب —</option>${opts}</select>
-          <button class="btn" onclick="activateCharity()" style="background:#1d8348;">🤲 تفعيل من النهارده</button>
+          <button class="btn" onclick="activateCharity()" style="background:var(--ok);">🤲 تفعيل من النهارده</button>
         </div>`;
     } else {
       const active = !!_chToday;
       const nameOf = id => id === 'owner' ? (sh.sectionB.owner.name || 'مازن') : ((sh.sectionA.find(p => p.id === id) || {}).name || '؟');
       const givers = Object.keys(_gaveMonth).filter(k => Math.abs(_gaveMonth[k]) > 0.0001)
         .sort((a, b) => (_gaveMonth[b] || 0) - (_gaveMonth[a] || 0));
-      const rows = givers.map(k => `<tr><td>${escAttr(nameOf(k))}${k === _chP.id ? ' <span class="muted" style="font-size:11px;">(من نصيبه كمساهم)</span>' : ''}</td><td><b>${sfmt(_gaveMonth[k])}</b> جنيه</td></tr>`).join('');
+      const rows = givers.map(k => `<tr><td>${escAttr(nameOf(k))}${k === _chP.id ? ' <span class="muted" style="font-size:max(var(--fs-min), 11px);">(من نصيبه كمساهم)</span>' : ''}</td><td><b>${sfmt(_gaveMonth[k])}</b> جنيه</td></tr>`).join('');
       chBox.innerHTML = `
         <div style="margin-bottom:10px;">الحساب: <b>${escAttr(_chP.name)}</b> &nbsp;•&nbsp;
-          ${active ? `<span style="color:#1d8348;">✅ مفعّل من ${_ch.startDate}</span>` : `<span style="color:#c0392b;">⏸ متوقف${_ch.endDate ? ' من ' + _ch.endDate : ''}</span> (كان مفعّل من ${_ch.startDate})`}</div>
+          ${active ? `<span style="color:var(--ok);">✅ مفعّل من ${_ch.startDate}</span>` : `<span style="color:var(--danger);">⏸ متوقف${_ch.endDate ? ' من ' + _ch.endDate : ''}</span> (كان مفعّل من ${_ch.startDate})`}</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-          <div style="flex:1; min-width:130px; background:#eaf6ee; border-radius:10px; padding:10px; text-align:center;">
-            <div class="muted" style="font-size:12px;">📥 دخل الحساب في ${_monthLbl}</div>
-            <div style="font-size:22px; font-weight:bold; color:#1d8348;">${sfmt(_chRecvMonth)}</div></div>
-          <div style="flex:1; min-width:130px; background:#f7f2e9; border-radius:10px; padding:10px; text-align:center;">
-            <div class="muted" style="font-size:12px;">منها ${CHARITY_FIXED_PCT}% الثابتة</div>
+          <div style="flex:1; min-width:130px; background:var(--ok-soft); border-radius:10px; padding:10px; text-align:center;">
+            <div class="muted" style="font-size:max(var(--fs-min), 12px);">📥 دخل الحساب في ${_monthLbl}</div>
+            <div style="font-size:22px; font-weight:bold; color:var(--ok);">${sfmt(_chRecvMonth)}</div></div>
+          <div style="flex:1; min-width:130px; background:var(--surface-3); border-radius:10px; padding:10px; text-align:center;">
+            <div class="muted" style="font-size:max(var(--fs-min), 12px);">منها ${CHARITY_FIXED_PCT}% الثابتة</div>
             <div style="font-size:18px; font-weight:bold;">${sfmt(_chFixedMonth)}</div></div>
-          <div style="flex:1; min-width:130px; background:#eef2fb; border-radius:10px; padding:10px; text-align:center;">
-            <div class="muted" style="font-size:12px;">ومنها نص القسم الثاني</div>
+          <div style="flex:1; min-width:130px; background:var(--info-soft); border-radius:10px; padding:10px; text-align:center;">
+            <div class="muted" style="font-size:max(var(--fs-min), 12px);">ومنها نص القسم الثاني</div>
             <div style="font-size:18px; font-weight:bold;">${sfmt(_chBMonth)}</div></div>
         </div>
         <table>
@@ -6716,9 +7024,9 @@ function renderShareholders(){
           ${rows || '<tr><td colspan="2" class="muted">لسه مفيش توزيعات الشهر ده بالنظام الجديد</td></tr>'}
           ${rows ? `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(_chRecvMonth)}</b> جنيه</td></tr>` : ''}
         </table>
-        <p class="muted" style="font-size:12px; margin-top:8px;">التنازل = نصيبه بالنظام القديم − نصيبه بالنظام الجديد، ومتسجّل لحظة كل توزيع. المصروفات بتقلله (الحساب بيشيل زي ما بياخد). وده غير نصيب حساب لله العادي كمساهم.</p>
+        <p class="muted" style="font-size:max(var(--fs-min), 12px); margin-top:8px;">التنازل = نصيبه بالنظام القديم − نصيبه بالنظام الجديد، ومتسجّل لحظة كل توزيع. المصروفات بتقلله (الحساب بيشيل زي ما بياخد). وده غير نصيب حساب لله العادي كمساهم.</p>
         ${active ? '<button class="btn secondary small" onclick="stopCharity()">⏸ إيقاف من النهارده</button>'
-                 : '<button class="btn small" onclick="activateCharity()" style="background:#1d8348;">🤲 تفعيل تاني من النهارده</button>'}`;
+                 : '<button class="btn small" onclick="activateCharity()" style="background:var(--ok);">🤲 تفعيل تاني من النهارده</button>'}`;
     }
   }
 
@@ -7028,9 +7336,9 @@ function renderStatement(){
   const to = document.getElementById('stmtTo').value;
   const box = document.getElementById('stmtSheet');
   if(!from || !to){ box.innerHTML = '<p class="muted">اختار التاريخين.</p>'; return; }
-  if(from > to){ box.innerHTML = '<p style="color:#c0392b;">«من تاريخ» لازم يكون قبل «لحد تاريخ».</p>'; return; }
+  if(from > to){ box.innerHTML = '<p style="color:var(--danger);">«من تاريخ» لازم يكون قبل «لحد تاريخ».</p>'; return; }
   const S = buildStatementData(_stmtWho, from, to);
-  if(!S){ box.innerHTML = '<p style="color:#c0392b;">المساهم ده مش موجود.</p>'; return; }
+  if(!S){ box.innerHTML = '<p style="color:var(--danger);">المساهم ده مش موجود.</p>'; return; }
   box.innerHTML = statementHTML(S);
   box.dataset.title = `كشف حساب - ${S.name} - ${from} الى ${to}`;
 }
@@ -7887,7 +8195,7 @@ function confirmMonthlyReconcile(){
   if(typeof renderInventory === 'function') renderInventory();
   const logEl = document.getElementById('monthlyReconcileLog');
   if(logEl){
-    logEl.innerHTML = `<div class="preview"><b>✅ تم تعديل المخزون</b><br><pre style="font-family:inherit; font-size:12px;">${logText}</pre></div>`;
+    logEl.innerHTML = `<div class="preview"><b>✅ تم تعديل المخزون</b><br><pre style="font-family:inherit; font-size:max(var(--fs-min), 12px);">${logText}</pre></div>`;
   }
   alert('تم تعديل المخزون بناءً على الجرد الفعلي ✅');
 }
@@ -8965,7 +9273,7 @@ function renderCustomers(){
   sorted.forEach(c=>{
     if(_inlineEditId === c.id){
       const optHtml = (arr, val, addNew) => arr.map(a=>`<option value="${a}" ${a===val?'selected':''}>${a}</option>`).join('') + (addNew?'<option value="__new__">➕ جديد...</option>':'');
-      h += `<tr id="inline-row-${c.id}" style="background:#fdf6ec;">
+      h += `<tr id="inline-row-${c.id}" style="background:var(--surface-2);">
         <td><input data-field="name" value="${c.name||''}" style="width:100%;min-width:80px;"></td>
         <td><input data-field="phone" value="${c.phone||''}" style="width:100%;min-width:80px;"></td>
         <td><select data-field="contactMethod">${_contactMethods.map(m=>`<option ${m===c.contactMethod?'selected':''}>${m}</option>`).join('')}</select></td>
@@ -8985,7 +9293,7 @@ function renderCustomers(){
     } else {
       h += `<tr><td>${c.name}</td><td>${c.phone||'—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.area||'—'}</td><td>${c.street||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
-        <button class="btn small" style="background:var(--good);color:#fff;" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
+        <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
     }
   });
@@ -9073,6 +9381,7 @@ function goToSaleWithCustomer(id){
   const saleBtn = document.querySelector('.tabBtn[data-tab="sale"]');
   if(saleBtn) saleBtn.classList.add('active');
   document.getElementById('tab-sale').classList.add('active');
+  _rememberTab('sale'); syncNavState(); window.scrollTo(0, 0);
   // اختر العميل
   const sel = document.getElementById('customerSelect');
   if(sel) sel.value = id;
@@ -9269,11 +9578,11 @@ function renderSalesLog(){
 
   let out = '';
   if(showCancelled){
-    out += `<div class="dayHeader" style="background:#fdf0f0; color:var(--bad);">
+    out += `<div class="dayHeader" style="background:var(--danger-soft); color:var(--bad);">
       ❌ عرض الطلبات الملغية فقط (${filtered.length}) — امسح البحث أو رجّع الفلتر لـ«الكل» عشان ترجع للسجل العادي.
     </div>`;
   } else if(hiddenCancelledCount > 0){
-    out += `<div class="dayHeader" style="background:#f6f6f6; color:#777; font-weight:normal;">
+    out += `<div class="dayHeader" style="background:var(--surface-3); color:var(--ink-3); font-weight:normal;">
       🙈 فيه <b>${hiddenCancelledCount}</b> طلب ملغي مخفي — اكتب «ملغي» في البحث أو اختر «الطلبات الملغية فقط» من الفلتر لعرضهم.
     </div>`;
   }
@@ -9324,17 +9633,17 @@ function renderSalesLog(){
         : '—';
       const shippingLabel = s.shippingTotal > 0 ? `<span title="كاملة: ${sfmt(s.shippingTotal)} | عميل: ${sfmt(s.shippingPaid)}" style="color:var(--bad)">−${sfmt(s.shippingNet)}</span>` : '—';
       h += `<tr><td>${s.customer}</td><td>${s.source||'غير محدد'}</td><td>${modeLabel(s.mode)}</td><td>${productLabel}</td><td>${qty}</td><td>${wtLabel}</td>
-        <td>${sfmt(s.cost)}</td><td>${sfmt(s.salePrice)}${(()=>{ const _d=(DATA.debts||[]).find(d=>d.saleId===s.id && !d.settled); return _d && Number(_d.remaining)>0.01 ? `<br><span style="color:var(--bad);font-size:11px;font-weight:bold;">💳 متبقي ${sfmt(_d.remaining)}</span>` : ''; })()}${depositBadgeHtml(s)}</td><td>${shippingLabel}</td>
+        <td>${sfmt(s.cost)}</td><td>${sfmt(s.salePrice)}${(()=>{ const _d=(DATA.debts||[]).find(d=>d.saleId===s.id && !d.settled); return _d && Number(_d.remaining)>0.01 ? `<br><span style="color:var(--bad);font-size:max(var(--fs-min), 11px);font-weight:bold;">💳 متبقي ${sfmt(_d.remaining)}</span>` : ''; })()}${depositBadgeHtml(s)}</td><td>${shippingLabel}</td>
         <td style="color:${s.profit>=0?'var(--good)':'var(--bad)'}">${sfmt(s.profit)}</td>
         <td><select class="statusPill status-${s.status}" onchange="updateSaleStatus('${s.id}', this.value)" ${cancelled?'disabled':''}>${statusOptions(s.status)}</select></td>
         <td><select class="statusPill" onchange="updateOrderStatus('${s.id}', this.value)">${orderStatusOptions(s.orderStatus||'تم التأكيد')}</select></td>
-        <td><button class="btn small" onclick="copyOrderInfo('${s.id}')" title="نسخ معلومات الطلبية (العميل، العنوان، الرقم، المبالغ، الملاحظات، الأصناف)" style="background:#1d5fa8;">📋 نسخ</button>
+        <td><button class="btn small" onclick="copyOrderInfo('${s.id}')" title="نسخ معلومات الطلبية (العميل، العنوان، الرقم، المبالغ، الملاحظات، الأصناف)" style="background:var(--info);">📋 نسخ</button>
         <button class="btn secondary small" onclick="openSaleEdit('${s.id}')">تعديل</button>
         <button class="btn secondary small" onclick="editRecordDate('sales','${s.id}','date','renderSalesLog')">تاريخ</button>
         ${s.mode==='multi' && Array.isArray(s.items) ? `<button class="btn secondary small" onclick="toggleMultiSaleDetails('${s.id}')">🧺 الأصناف</button>` : ''}
         ${s.mode==='bali' && s.orderStatus!=='ملغي' ? `<button class="btn small" onclick="openExchangeModal('${s.id}')">استبدال</button>` : ''}
         <button class="btn danger small" onclick="deleteSale('${s.id}')" title="حذف نهائي — بيتعامل زي الإلغاء وبعدين بيشيل البيعة من السجل">🗑 حذف</button></td></tr>
-      ${s.mode==='multi' && Array.isArray(s.items) ? `<tr id="multiDet_${s.id}" style="display:none;"><td colspan="13" style="border-top:none;background:#fffdfa;">${multiSaleItemsHtml(s)}</td></tr>` : ''}
+      ${s.mode==='multi' && Array.isArray(s.items) ? `<tr id="multiDet_${s.id}" style="display:none;"><td colspan="13" style="border-top:none;background:var(--surface-2);">${multiSaleItemsHtml(s)}</td></tr>` : ''}
       <tr><td colspan="13" style="border-top:none; padding-top:0;"><span class="muted">السجل: ${historyText}${cancelled&&s.cancelReason?` | سبب الإلغاء: ${s.cancelReason}`:''}${s.orderStatus==='طلب التأجيل'&&s.followUpDate?` | متابعة: ${s.followUpDate}`:''}</span></td></tr>`;
     });
     h += '</table>';
@@ -9415,7 +9724,7 @@ function _ordToast(msg){
   let t = document.getElementById('ordToast');
   if(!t){
     t = document.createElement('div'); t.id = 'ordToast';
-    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9500;background:#1e1610;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9500;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
     document.body.appendChild(t);
   }
   t.textContent = msg; t.style.display = 'block';
@@ -9443,11 +9752,11 @@ function depositBadgeHtml(s){
   const dep = Number(s.deposit)||0;
   if(dep <= 0.01) return '';
   if(s.orderStatus==='ملغي'){
-    return `<br><span style="color:#7a5b00;font-size:11px;font-weight:bold;">💵 عربون ${sfmt(dep)} — اترد ${sfmt(s.depositRefund||0)} / فضل ${sfmt(s.depositKept||0)}</span>`;
+    return `<br><span style="color:var(--warn);font-size:max(var(--fs-min), 11px);font-weight:bold;">💵 عربون ${sfmt(dep)} — اترد ${sfmt(s.depositRefund||0)} / فضل ${sfmt(s.depositKept||0)}</span>`;
   }
   const due = saleDueOnDelivery(s);
   const tail = s.status==='منتهي' ? '✅' : (due > 0.01 ? `| باقي ${sfmt(due)}` : '| مدفوع كامل مقدم');
-  return `<br><span style="color:var(--good);font-size:11px;font-weight:bold;">💵 عربون ${sfmt(dep)} ${tail}</span>`;
+  return `<br><span style="color:var(--good);font-size:max(var(--fs-min), 11px);font-weight:bold;">💵 عربون ${sfmt(dep)} ${tail}</span>`;
 }
 
 // v33.7: تفاصيل أصناف البيعة المجمّعة في السجل
@@ -9467,7 +9776,7 @@ function multiSaleItemsHtml(s){
   });
   const sumCost = its.reduce((t,i)=>t+(Number(i.cost)||0),0);
   const sumPrice = its.reduce((t,i)=>t+(Number(i.salePrice)||0),0);
-  h += `<tr style="background:#f5f0e6;"><th colspan="3">إجمالي الأصناف</th><th>${its.reduce((t,i)=>t+(Number(i.qty)||0),0)}</th>
+  h += `<tr style="background:var(--surface-3);"><th colspan="3">إجمالي الأصناف</th><th>${its.reduce((t,i)=>t+(Number(i.qty)||0),0)}</th>
     <th>${sfmt(sumCost)}</th><th>${sfmt(sumPrice)}</th><th>${sfmt(sumPrice-sumCost)}</th></tr></table>`;
   if(Number(s.shippingTotal)>0){
     h += `<p class="muted">+ شحن: تكلفة كاملة ${sfmt(s.shippingTotal)} — دفع العميل ${sfmt(s.shippingPaid)} — صافي عليك ${sfmt(s.shippingNet)} جنيه.</p>`;
@@ -9943,7 +10252,7 @@ function renderOrUpdateChart(id, config){
   if(typeof Chart === 'undefined'){   // مكتبة الرسوم لسه ما اتحمّلتش (أو مفيش نت) — الجداول شغالة عادي
     if(!document.getElementById(id + '_na')){
       const n = document.createElement('div'); n.id = id + '_na'; n.className = 'muted';
-      n.style.cssText = 'font-size:12.5px; text-align:center; padding:8px;';
+      n.style.cssText = 'font-size:max(var(--fs-min), 12.5px); text-align:center; padding:8px;';
       n.textContent = 'الرسم البياني محتاج نت — افتح التبويب تاني بعد شوية.';
       ctx.parentNode.insertBefore(n, ctx);
     }
@@ -10970,7 +11279,7 @@ function renderPurchases(){
   const sorted = [...DATA.expenses].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   sorted.forEach(e=>{
     total += Number(e.amount)||0;
-    const pendingTag = e._mfgPending ? ' <span style="background:#e67e22;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;">معلّق</span>' : '';
+    const pendingTag = e._mfgPending ? ' <span style="background:var(--orange);color:var(--surface);padding:2px 6px;border-radius:4px;font-size:max(var(--fs-min), 11px);">معلّق</span>' : '';
     h += `<tr><td>${e.date}</td><td>${e.affectsInventory?'شراء مخزون':'مصروف'}${pendingTag}</td><td>${e.category||'—'}</td><td>${e.description||'—'}</td><td>${sfmt(e.amount)}</td><td>${e.affectsProfit?'نعم':'لا'}</td><td>${e.affectsInventory?'نعم':'لا'}</td>
       <td><button class="btn secondary" onclick="removeExpense('${e.id}')">حذف</button></td></tr>`;
   });
@@ -11098,7 +11407,7 @@ function renderCash(){
     مصروفات ومشتريات: −${sfmt(c.cashOut)} جنيه<br>
     سحوبات يدوية: −${sfmt(c.manualOut)} جنيه<br>
     <b style="font-size:20px; color:${c.balance>=0?'#1d8348':'#c0392b'};">رصيد الكاش الحالي: ${sfmt(c.balance)} جنيه</b>
-    ${c.mfgPending > 0 ? `<br><span style="color:#e67e22; font-weight:bold;">⏳ تكاليف تصنيع معلّقة: ${sfmt(c.mfgPending)} جنيه (لم تُخصم بعد)</span>` : ''}
+    ${c.mfgPending > 0 ? `<br><span style="color:var(--orange); font-weight:bold;">⏳ تكاليف تصنيع معلّقة: ${sfmt(c.mfgPending)} جنيه (لم تُخصم بعد)</span>` : ''}
     ${totalDebts > 0 ? `<br><span style="color:var(--bad); font-weight:bold;">💳 ديون قائمة على العملاء: ${sfmt(totalDebts)} جنيه (لم تدخل الكاش بعد)</span>` : ''}
     <br><span class="muted">ملاحظة: بيع المساهم لا يدخل كاش (بيتخصم من رأس ماله). البيعة العادية (بدون دفع جزئي) لسه مش «منتهي» مش متحسبة كاش لحد ما تخلص. أما البيعة بدفع جزئي فبتدخل الكاش بالمبلغ المدفوع فوراً بغض النظر عن حالة تجهيز الطلب، والباقي بيدخل الكاش لما تحصّله من تاب الديون. والعربون بيدخل الكاش فوراً، والباقي بيدخل لما البيعة توصل «منتهي» — ولو الطلب اتلغى، المبلغ المسترد بيظهر هنا كحركة «خروج».</span>
   `;
@@ -11151,20 +11460,19 @@ function removeCashAdjustment(id){
 
 // ---------- تذكير النسخة الاحتياطية ----------
 function checkBackupReminder(){
+  const last = Number(localStorage.getItem('tayyib_last_backup')) || 0;
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  const due = days === null || days >= 7;
+  document.querySelectorAll('[data-badge="backup"]').forEach(b => { b.hidden = !due; });
+  const info = document.getElementById('lastBackupInfo');
+  if(info) info.textContent = days === null ? 'لسه ما نزّلتش نسخة على الجهاز ده.' : (days === 0 ? 'آخر نسخة نزّلتها: النهارده ✓' : `آخر نسخة نزّلتها: من ${days} يوم`);
   const el = document.getElementById('backupBanner');
   if(!el) return;
-  const last = localStorage.getItem('tayyib_last_backup');
-  if(!last){
-    el.style.display='block';
-    el.innerHTML = '⚠️ لسه معملتش نسخة احتياطية — بياناتك متخزّنة في المتصفح بس وممكن تضيع لو اتمسح. اضغط «تصدير نسخة احتياطية» فوق دلوقتي.';
-    return;
-  }
-  const days = Math.floor((Date.now() - Number(last)) / 86400000);
-  if(days >= 7){
-    el.style.display='block';
-    el.innerHTML = `⚠️ آخر نسخة احتياطية من ${days} يوم. اعمل نسخة جديدة من «تصدير نسخة احتياطية» للأمان.`;
+  if(days !== null && days > 7){
+    el.style.display = 'flex';
+    el.innerHTML = `<span>⚠️ آخر نسخة احتياطية نزّلتها على الجهاز من ${days} يوم.</span> <button class="btn small" onclick="exportData()">⬇ نزّل نسخة دلوقتي</button> <button class="btn secondary small" onclick="this.parentElement.style.display='none'">بعدين</button>`;
   } else {
-    el.style.display='none';
+    el.style.display = 'none';
   }
 }
 
@@ -11249,8 +11557,8 @@ function renderSizeMeter(){
   el.innerHTML = `<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:13px;">
       <span>📦 حجم البيانات: <b>${Math.round(raw/1024)} ك.ب</b>${z ? ` — مضغوطة في السحابة <b>${Math.round(z/1024)} ك.ب</b>` : ''}</span>
       <span>${fmt(pct)}% من حد السحابة</span></div>
-    <div style="height:8px; background:#eee6da; border-radius:99px; overflow:hidden; margin-top:4px;"><div style="height:100%; width:${Math.max(pct, 1)}%; background:${warn ? '#c0392b' : '#1d8348'};"></div></div>
-    ${warn ? '<div style="color:#c0392b; font-size:12.5px; margin-top:4px;">⚠️ البيانات قرّبت من حد السحابة (950 ك.ب) — لازم نقسّمها قريب.</div>' : ''}`;
+    <div style="height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:4px;"><div style="height:100%; width:${Math.max(pct, 1)}%; background:${warn ? '#c0392b' : '#1d8348'};"></div></div>
+    ${warn ? '<div style="color:var(--danger); font-size:max(var(--fs-min), 12.5px); margin-top:4px;">⚠️ البيانات قرّبت من حد السحابة (950 ك.ب) — لازم نقسّمها قريب.</div>' : ''}`;
 }
 
 let _syncPushing = false, _syncPushAgain = false, _pendingRemote = null;
@@ -11400,6 +11708,7 @@ function setSyncStatus(state, extra){
   if(dBtn) dBtn.style.display = syncCode ? '' : 'none';
   const dev = document.getElementById('syncDeviceName');
   if(dev) dev.textContent = getDeviceName();
+  updateHeaderSync(state, extra);
 }
 
 function friendlyFirebaseError(e){
@@ -11518,7 +11827,7 @@ function applyRemoteState(remoteJSON, remoteRev, meta){
       saveLocalOnly();
       refreshActiveTab();
       showSyncToast(`🔀 اتدمجت تعديلات من ${(meta&&meta.deviceName)||'جهاز تاني'} مع تعديلات الجهاز ده — من غير ما حاجة تتمسح.` +
-        (conflicts.length ? `<br><span style="font-size:12px;">⚠️ ${conflicts.length} خانة اتعدلت في الجهازين بقيم مختلفة (اتاخدت قيمة الجهاز ده). راجع آخر العمليات، ولو فيه حاجة غلط ارجع لنسخة من «سجل النسخ الاحتياطية».</span>` : ''));
+        (conflicts.length ? `<br><span style="font-size:max(var(--fs-min), 12px);">⚠️ ${conflicts.length} خانة اتعدلت في الجهازين بقيم مختلفة (اتاخدت قيمة الجهاز ده). راجع آخر العمليات، ولو فيه حاجة غلط ارجع لنسخة من «سجل النسخ الاحتياطية».</span>` : ''));
       if(conflicts.length) console.warn('تعارضات الدمج:', conflicts);
     }
   }catch(e){
@@ -11650,11 +11959,11 @@ function showSyncToast(html){
   let el = document.getElementById('syncToast');
   if(!el){
     el = document.createElement('div'); el.id = 'syncToast';
-    el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#1f3a2e;color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;line-height:1.6;cursor:pointer;';
+    el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;max-width:92vw;background:#1f3a2e;color:var(--surface);padding:12px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;line-height:1.6;cursor:pointer;';
     el.onclick = ()=>{ el.style.display='none'; };
     document.body.appendChild(el);
   }
-  el.innerHTML = html + '<div style="font-size:11px;opacity:.7;margin-top:4px;">(اضغط للإخفاء)</div>';
+  el.innerHTML = html + '<div style="font-size:max(var(--fs-min), 11px);opacity:.7;margin-top:4px;">(اضغط للإخفاء)</div>';
   el.style.display = 'block';
   clearTimeout(el._t); el._t = setTimeout(()=>{ el.style.display='none'; }, 15000);
 }
@@ -11874,7 +12183,8 @@ async function authLogout(){
 // 🧹 خروج + مسح بيانات التطبيق ده بس من الجهاز (السحابة سليمة، والتطبيقات التانية على نفس الموقع ما بتتلمسش)
 const APP_LOCAL_KEYS = ['tayyib_inventory_app_v2','tayyib_inventory_app','tayyib_inventory','tayyib_app','inventory_app','tayyib_auto_backup','tayyib_backup_slots',
   'tayyib_backup_time','tayyib_last_backup','tayyib_slots_migrated','tayyib_sync_code','tayyib_sync_base','tayyib_sync_base_rev','tayyib_sync_base_code',
-  'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active'];
+  'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active',
+  'tayyib_theme','tayyib_last_tab','tayyib_group_tabs'];
 async function authLogoutAndWipe(){
   let unsynced = false;
   try{ unsynced = !syncCode || !getSyncBase() || hasLocalUnsyncedChanges(); }catch(e){ unsynced = true; }
@@ -11917,13 +12227,13 @@ function renderAccountBox(){
     if(!_authUser){ box.innerHTML = '<span class="muted">مش مسجّل دخول.</span>'; }
     else box.innerHTML =
       '👤 داخل بـ: <b>' + escAttr(_authUser.email || '—') + '</b>' +
-      (_authAllowed ? ' <span style="color:#11795a;">✓ مسموح</span>' : ' <span style="color:#c0392b;">✗ مش مسموح</span>') +
+      (_authAllowed ? ' <span style="color:var(--ok);">✓ مسموح</span>' : ' <span style="color:var(--danger);">✗ مش مسموح</span>') +
       '<br>UID: <code>' + escAttr(_authUser.uid) + '</code> ' +
-      '<button class="btn secondary" style="padding:4px 10px;font-size:12px;" onclick="authCopyUid()">📋 نسخ</button>' +
+      '<button class="btn secondary" style="padding:4px 10px;font-size:max(var(--fs-min), 12px);" onclick="authCopyUid()">📋 نسخ</button>' +
       '<div style="margin-top:10px;">🔒 قفل تلقائي بعد: <select onchange="setLockMinutes(this.value)" style="width:auto; display:inline-block;">' +
         [0, 15, 30, 60, 120].map(v => `<option value="${v}" ${lockMinutes() === v ? 'selected' : ''}>${v ? v + ' دقيقة من غير استخدام' : 'مش بيقفل'}</option>`).join('') +
       '</select></div>' +
-      '<div class="muted" style="font-size:12px; margin-top:4px;">الفتح بنفس باسورد حسابك، وبيشتغل من غير نت.</div>' +
+      '<div class="muted" style="font-size:max(var(--fs-min), 12px); margin-top:4px;">الفتح بنفس باسورد حسابك، وبيشتغل من غير نت.</div>' +
       '<div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap;">' +
         '<button class="btn secondary" onclick="lockApp(\'\', true)">🔒 اقفل دلوقتي</button>' +
         '<button class="btn secondary" onclick="authLogout()">⎋ تسجيل خروج</button>' +
@@ -12168,6 +12478,7 @@ try {
   initSearchableSelects();
   checkBackupReminder();
   authInit(); // 🔐 تسجيل الدخول الأول — والمزامنة بتبدأ بعده لو الحساب مسموح له
+  try{ restoreLastTab(); }catch(e){ console.warn(e); }
   if(location.hash === '#calc'){ const _cb = document.querySelector('.tabBtn[data-tab="calc"]'); if(_cb) _cb.click(); }
   window.__appLoaded = true; // علامة نجاح التشغيل (لكاشف الأخطاء المبكر)
 } catch(e) {
