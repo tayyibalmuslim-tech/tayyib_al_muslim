@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""
+🧪 اختبارات تطبيق «طيب المسلم» — ببيانات وهمية بتتعمل جوّه الاختبار نفسه.
+   مفيش أي بيانات حقيقية في المستودع، ومفيش أي اتصال بالسحابة الحقيقية:
+   Firebase بيتبدّل بـ«سحابة وهمية» في الذاكرة.
+
+التشغيل (أول مرة بس):
+    pip install playwright
+    python -m playwright install chromium
+وبعدين:
+    python tests/run_tests.py
+    CHROME=/usr/bin/google-chrome python tests/run_tests.py    # لو عايز متصفح معيّن
+    python tests/run_tests.py path/to/index.html               # لو عايز تختبر ملف تاني
+
+النتيجة: سطر PASS/FAIL لكل اختبار، وفي الآخر «N/M passed». لو فيه FAIL الأمر بيخرج بكود 1.
+"""
+import asyncio, json, os, sys
+from pathlib import Path
+from playwright.async_api import async_playwright
+
+APP = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / 'index.html'
+CHROME = os.environ.get('CHROME') or None
+
+# ═══════════════ ☁️ Firebase وهمي (compat): Firestore في الذاكرة + تسجيل دخول بباسورد «good» ═══════════════
+# window.__MODE='denied' → الحساب مش مسموح له | window.__LAT=ms → السيرفر بطيء | الجلسة بتفضل بعد إعادة التحميل زي Firebase
+FAKE_FIREBASE = r'''
+(function(){
+  var MODE = (window.__MODE = window.__MODE || 'allowed');
+  // السحابة الوهمية بتفضل موجودة بعد إعادة تحميل الصفحة (زي السحابة الحقيقية)
+  try{ var kept = sessionStorage.getItem('__fakeCloud'); if(kept) window.__STORE = JSON.parse(kept); }catch(e){}
+  var STORE = (window.__STORE = window.__STORE || {});
+  window.addEventListener('pagehide', function(){ try{ sessionStorage.setItem('__fakeCloud', JSON.stringify(STORE)); }catch(e){} });
+  var user = window.__USER || (function(){ try{ return JSON.parse(sessionStorage.getItem('__fakeUser') || 'null'); }catch(e){ return null; } })(), listeners = [];
+  function denied(){ var e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; return e; }
+  function snapOf(path){ var id = path.split('/').pop(); return { id:id, exists:(path in STORE), metadata:{hasPendingWrites:false}, data:function(){ return STORE[path]; } }; }
+  function docRef(path){
+    return {
+      path: path,
+      get: function(){ var L = window.__LAT || 0; return new Promise(function(res, rej){ setTimeout(function(){ if(MODE === 'denied') rej(denied()); else res(snapOf(path)); }, L); }); },
+      onSnapshot: function(cb, err){ setTimeout(function(){ if(MODE === 'denied'){ err && err(denied()); return; } cb(snapOf(path)); }, 20); return function(){}; },
+      set: function(d){ if(MODE === 'denied') return Promise.reject(denied()); STORE[path] = JSON.parse(JSON.stringify(d)); return Promise.resolve(); },
+      delete: function(){ if(MODE === 'denied') return Promise.reject(denied()); delete STORE[path]; return Promise.resolve(); },
+      collection: function(n){ return col(path + '/' + n); }
+    };
+  }
+  function col(path){
+    return {
+      doc: function(id){ return docRef(path + '/' + id); },
+      orderBy: function(){ return this; }, limit: function(){ return this; },
+      get: function(){
+        if(MODE === 'denied') return Promise.reject(denied());
+        var docs = Object.keys(STORE).filter(function(k){ return k.indexOf(path + '/') === 0 && k.slice(path.length + 1).indexOf('/') < 0; }).sort().map(snapOf);
+        return Promise.resolve({ docs: docs, forEach: function(f){ docs.forEach(f); } });
+      }
+    };
+  }
+  var fs = { collection: col, runTransaction: function(fn){
+    if(MODE === 'denied') return Promise.reject(denied());
+    return fn({ get: function(ref){ return ref.get(); }, set: function(ref, d){ STORE[ref.path] = JSON.parse(JSON.stringify(d)); } });
+  } };
+  var auth = {
+    currentUser: user,
+    onAuthStateChanged: function(cb){ listeners.push(cb); setTimeout(function(){ cb(user); }, 30); return function(){}; },
+    signInWithEmailAndPassword: function(e, p){
+      if(p !== 'good'){ var er = new Error('bad'); er.code = 'auth/invalid-credential'; return Promise.reject(er); }
+      user = { email:e, uid:'UID_TEST_123' }; auth.currentUser = user;
+      try{ sessionStorage.setItem('__fakeUser', JSON.stringify(user)); }catch(_){}
+      listeners.forEach(function(l){ l(user); }); return Promise.resolve({ user:user });
+    },
+    signOut: function(){ user = null; auth.currentUser = null; try{ sessionStorage.removeItem('__fakeUser'); }catch(_){} listeners.forEach(function(l){ l(null); }); return Promise.resolve(); },
+    sendPasswordResetEmail: function(){ return Promise.resolve(); }
+  };
+  var f = { apps: [], initializeApp: function(){ f.apps.push({}); return {}; }, auth: function(){ return auth; } };
+  f.firestore = function(){ return fs; };
+  f.firestore.FieldValue = { serverTimestamp: function(){ return { toMillis: function(){ return Date.now(); } }; } };
+  window.firebase = f;
+})();
+'''
+NO_CHARTS = "window.Chart = function(){ this.destroy = function(){}; };"   # مكتبة الرسوم من الإنترنت مش لازمة للاختبار
+
+# ═══════════════ 🌱 بيانات وهمية — بتتعمل بدوال التطبيق نفسه (زي ما المستخدم بيضيفها) ═══════════════
+SEED = r"""() => {
+  const setv = (id, v) => { document.getElementById(id).value = v; };
+  // زيوت وهمية
+  [['زيت تجربة 1', 900, 1800, 'رجالي'], ['زيت تجربة 2', 700, 2400, 'حريمي'], ['زيت تجربة 3', 800, 1500, 'يونيسكس'], ['زيت تجربة 4', 600, 3000, 'رجالي']]
+    .forEach(([n, g, kg, gen]) => { setv('newOilName', n); setv('newOilGrams', g); setv('newOilPriceKg', kg); setv('newOilGender', gen); addOil(); });
+  // عبوات تعتيق
+  [['لتر', 3, 60], ['300 مل', 4, 25], ['200 مل', 4, 20], ['100 مل', 4, 12]]
+    .forEach(([t, c, p]) => { setv('newContainerName', t); setv('newContainerCount', c); setv('newContainerPrice', p); addContainer(); });
+  // مساهمين وهميين
+  [['شريك تجربة 1', 10000], ['شريك تجربة 2', 6000], ['شريك تجربة 3', 4000]]
+    .forEach(([n, c]) => { setv('newPartnerName', n); setv('newPartnerContribution', c); addPartnerA(); });
+  // 3 شهور عمليات (خلط، تعبئة، تعتيق، مبيعات) بدالة «بيانات تجربة» اللي في التطبيق
+  setv('testDataConfirmInput', 'تجربة');
+  generateTestData();
+  // مصروفين (من تبويب المشتريات والمصروفات)
+  [['2026-11-10', 'إعلانات', 'مصروف تجربة', 350], ['2026-11-20', 'أخرى', 'مصروف تجربة 2', 120]]
+    .forEach(([d, c, t, a]) => { setv('purchaseKind', 'expense'); setv('purchaseDate', d); setv('purchaseCategory', c); setv('purchaseDesc', t); setv('purchaseAmount', a); addPurchase(); });
+  return { sales: DATA.sales.length, dists: DATA.shareholders.distributions.length, oils: Object.keys(DATA.oils).length };
+}"""
+
+results = []
+def check(name, cond, detail=''):
+    results.append(bool(cond))
+    print(('PASS ' if cond else 'FAIL ') + name + ('' if cond else f'  —  {detail}'), flush=True)
+
+GATE = "getComputedStyle(document.getElementById('authGate')).display !== 'none'"
+def view(v): return f"(!!document.getElementById('{v}') && getComputedStyle(document.getElementById('{v}')).display !== 'none' && {GATE})"
+
+async def open_app(browser, store=None, init='', mode='allowed', ctx_opts=None, before_goto=None):
+    ctx = await browser.new_context(**(ctx_opts or {}))
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    async def route(r):
+        u = r.request.url
+        if u.startswith('file://'): return await r.continue_()
+        if 'firebase-app-compat' in u: return await r.fulfill(status=200, content_type='application/javascript', body=FAKE_FIREBASE)
+        if u.endswith('-compat.js'): return await r.fulfill(status=200, content_type='application/javascript', body='')
+        return await r.abort()   # مفيش أي اتصال بره
+    await page.route('**/*', route)
+    await page.add_init_script(f"window.__MODE = {json.dumps(mode)}; window.__STORE = {json.dumps(store or {})};" + NO_CHARTS + init)
+    if before_goto: await before_goto(page)
+    await page.goto(APP.as_uri())
+    await page.wait_for_timeout(900)
+    return ctx, page, errors
+
+async def login(page, pw='good'):
+    await page.fill('#authEmail', 'test@example.com'); await page.fill('#authPassword', pw)
+    await page.click('#authLoginBtn'); await page.wait_for_timeout(1300)
+
+async def seeded(browser, **kw):
+    """تطبيق متسجل دخول فيه بيانات وهمية ومتزامن مع السحابة الوهمية (الرمز X)"""
+    store = {'tayyib_sync/_config': {'activeCode': 'X'}}
+    ctx, page, errs = await open_app(browser, store=store, **kw)
+    await login(page)
+    info = await page.evaluate(SEED)
+    await page.wait_for_timeout(2500)   # الرفع التلقائي
+    return ctx, page, errs, info
+
+# ═════════════════════════════════════ الاختبارات ═════════════════════════════════════
+async def t_auth(b):
+    ctx, page, errs = await open_app(b)
+    check('🔐 أول فتح: شاشة تسجيل الدخول ظاهرة', await page.evaluate(view('authLogin')))
+    await login(page, 'wrong')
+    check('🔐 باسورد غلط → رسالة خطأ والتطبيق مقفول', await page.evaluate(view('authLogin')) and (await page.evaluate("document.getElementById('authLoginMsg').textContent")).strip() != '')
+    await login(page)
+    check('🔐 باسورد صح → التطبيق اتفتح', not await page.evaluate(GATE))
+    check('🔐 من غير أخطاء', not errs, errs)
+    await ctx.close()
+    ctx, page, errs = await open_app(b, mode='denied')
+    await login(page)
+    check('🔐 حساب مش مسموح له → شاشة «مش مسموح» ومفيش بيانات اتحمّلت', await page.evaluate(view('authDenied')) and await page.evaluate("DATA.sales.length === 0"))
+    await ctx.close()
+
+async def t_seed_and_tabs(b):
+    ctx, page, errs, info = await seeded(b)
+    check(f'🌱 بيانات وهمية اتعملت ({info["sales"]} بيعة، {info["dists"]} توزيع ربح، {info["oils"]} زيوت)', info['sales'] > 0 and info['dists'] > 0, info)
+    for t in ['dashboard', 'sale', 'inventory', 'log', 'aging', 'debts', 'shareholders', 'cash', 'customers', 'purchases', 'analysis', 'sync', 'calc']:
+        await page.click(f'.tabBtn[data-tab="{t}"]'); await page.wait_for_timeout(120)
+    check('🗂 كل التبويبات بتفتح بالبيانات من غير أخطاء', not errs, errs)
+    st = await page.evaluate("document.getElementById('syncStatus').innerText")
+    check('☁️ البيانات اترفعت للسحابة الوهمية', 'متزامن' in st, st)
+    await ctx.close()
+
+async def t_money(b):
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      const sh = DATA.shareholders, sp = computeSectionSplit();
+      let worst = 0;
+      sh.distributions.forEach(d => { const s = d.entries.reduce((t, e) => t + (Number(e.amount)||0), 0); worst = Math.max(worst, Math.abs(s - d.totalProfit)); });
+      return { sum: sp.aPct + sp.bPct, worst };
+    }""")
+    check('💰 نسبة القسمين مجموعها 100%', abs(r['sum'] - 100) < 1e-9, r)
+    check('💰 كل توزيع ربح: مجموع اللي اتوزع = الربح بالظبط', r['worst'] < 1e-6, r)
+
+    # توزيع 1000 من غير «حساب لله» → حسب المساهمات
+    r = await page.evaluate("""() => {
+      const sh = DATA.shareholders, A = sh.sectionA.filter(p => p._linkedTo !== 'owner');
+      const before = Object.fromEntries(A.map(p => [p.id, Number(p.earned)||0])); before.owner = Number(sh.sectionB.owner.earned)||0;
+      const sp = computeSectionSplit(); const T = A.reduce((t, p) => t + Math.max(Number(p.contribution)||0, 0), 0);
+      distributeProfit(1000, todayLocal(), 'test', 'T1');
+      let total = 0, bad = 0;
+      A.forEach(p => { const got = (Number(p.earned)||0) - before[p.id]; total += got; const exp = 1000 * sp.aPct / 100 * Math.max(Number(p.contribution)||0, 0) / T; if(Math.abs(got - exp) > 1e-6) bad++; });
+      total += (Number(sh.sectionB.owner.earned)||0) - before.owner;
+      return { total, bad };
+    }""")
+    check('💰 توزيع 1000: كل مساهم ياخد حسب مساهمته، والمجموع 1000', abs(r['total'] - 1000) < 1e-6 and r['bad'] == 0, r)
+
+    # «حساب لله» على المساهم التالت
+    await page.click('.tabBtn[data-tab="shareholders"]'); await page.wait_for_timeout(300)
+    pid = await page.evaluate("DATA.shareholders.sectionA.find(p => p.name === 'شريك تجربة 3').id")
+    await page.select_option('#charityPartnerSel', pid)
+    await page.evaluate("activateCharity()"); await page.wait_for_timeout(300)
+    r = await page.evaluate("""(pid) => {
+      const sh = DATA.shareholders, A = sh.sectionA.filter(p => p._linkedTo !== 'owner');
+      const before = Object.fromEntries(A.map(p => [p.id, Number(p.earned)||0])); before.owner = Number(sh.sectionB.owner.earned)||0;
+      const sp = computeSectionSplit(); const T = A.reduce((t, p) => t + Math.max(Number(p.contribution)||0, 0), 0);
+      distributeProfit(1000, todayLocal(), 'test', 'T2');
+      const d = sh.distributions.find(x => x.sourceId === 'T2');
+      const got = id => (id === 'owner' ? Number(sh.sectionB.owner.earned)||0 : Number(A.find(p => p.id === id).earned)||0) - before[id];
+      const c = Math.max(Number(A.find(p => p.id === pid).contribution)||0, 0);
+      const expCharity = 1000 * ((sp.aPct - 10) / 100 * c / T + 0.10 + sp.bPct / 100 / 2);
+      let total = got('owner'); A.forEach(p => total += got(p.id));
+      const gaveSum = Object.values(d.charity.gave).reduce((t, x) => t + x, 0);
+      return { active: !!d.charity, total, charity: got(pid), expCharity, owner: got('owner'), expOwner: 1000 * sp.bPct / 100 / 2, gaveSum, recv: d.charity.fixedAmount + d.charity.bAmount };
+    }""", pid)
+    check('🤲 حساب لله: 10% ثابتة + نص القسم التاني + نصيبه كمساهم', r['active'] and abs(r['charity'] - r['expCharity']) < 1e-6, r)
+    check('🤲 حساب لله: حصة صاحب المشروع بقت النص، والمجموع لسه 1000', abs(r['owner'] - r['expOwner']) < 1e-6 and abs(r['total'] - 1000) < 1e-6, r)
+    check('🤲 مجموع اللي اتنازل عنه كل مساهم = اللي وصل لحساب لله', abs(r['gaveSum'] - r['recv']) < 1e-6, r)
+
+    # كشف الحساب: من البداية لحد النهارده
+    r = await page.evaluate("""() => {
+      const sh = DATA.shareholders, from = '2000-01-01', to = todayLocal();
+      const ids = ['owner'].concat(sh.sectionA.filter(p => p._linkedTo !== 'owner').map(p => p.id));
+      let netSum = 0, proj = 0, capBad = [], htmlOk = true;
+      ids.forEach(id => {
+        const S = buildStatementData(id, from, to); if(!S){ htmlOk = false; return; }
+        netSum += S.net; proj = S.R.projSales + S.R.projExp;
+        if(S.cap){ const c = S.cap; const moves = c.carried + c.added + c.withdrawn + c.other; if(Math.abs(c.opening + moves - c.closing) > 1e-6) capBad.push(id); }
+        try{ if(!statementHTML(S)) htmlOk = false; }catch(e){ htmlOk = false; }
+      });
+      return { netSum, proj, capBad, htmlOk, n: ids.length };
+    }""")
+    check(f'📄 كشف حساب {r["n"]} أشخاص: مجموع أرباحهم = ربح المشروع كله', abs(r['netSum'] - r['proj']) < 1e-6 and r['htmlOk'], r)
+    check('📄 كشف الحساب: رأس مال البداية + الحركات = رأس مال النهاية', not r['capBad'], r)
+    check('💰 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_fast_open(b):
+    store = {'tayyib_sync/_config': {'activeCode': 'X'}}
+    ctx, page, errs = await open_app(b, store=store)
+    await login(page)
+    await page.evaluate(SEED); await page.wait_for_timeout(2500)
+    snap = await page.evaluate("JSON.stringify(window.__STORE)")
+    await ctx.close()
+    known = """window.__USER = {email:'test@example.com', uid:'UID_TEST_123'};
+      try{ localStorage.setItem('tayyib_auth_ok_v1', JSON.stringify({uid:'UID_TEST_123', email:'test@example.com', at:Date.now()}));
+           localStorage.setItem('tayyib_last_active', String(Date.now())); localStorage.setItem('tayyib_sync_code', 'X'); }catch(e){}"""
+    ctx, page, errs = await open_app(b, store=json.loads(snap), init=known + "window.__LAT = 3000;")
+    check('⚡ جهاز معروف: التطبيق بيفتح على طول (والسيرفر بياخد 3 ثواني)', not await page.evaluate(GATE))
+    st = ''
+    for _ in range(30):
+        await page.wait_for_timeout(500)
+        st = await page.evaluate("document.getElementById('syncStatus').innerText")
+        if 'متزامن' in st: break
+    check('⚡ المزامنة بتكمل في الخلفية', 'متزامن' in st and await page.evaluate("DATA.sales.length > 0"), st)
+    check('⚡ من غير أخطاء', not errs, errs)
+    await ctx.close()
+    ctx, page, errs = await open_app(b, store=json.loads(snap), init=known, mode='denied')
+    await page.wait_for_timeout(600)
+    check('⚡ جهاز معروف بس الصلاحية اتشالت → بيتقفل فوراً', await page.evaluate(view('authDenied')) and await page.evaluate("localStorage.getItem('tayyib_auth_ok_v1') === null"))
+    await ctx.close()
+
+async def t_compression(b):
+    ctx, page, errs, info = await seeded(b)
+    doc = await page.evaluate("window.__STORE['tayyib_sync/X']")
+    check('🗜 مستند السحابة مضغوط (jsonz)', isinstance(doc.get('jsonz'), str) and doc.get('enc') == 'gzip-b64', list(doc))
+    same = await page.evaluate("(async () => { const d = window.__STORE['tayyib_sync/X']; return (await gunzipFromB64(d.jsonz)) === JSON.stringify(DATA); })()")
+    check('🗜 فك الضغط بيرجّع نفس البيانات بالظبط', same)
+    check('🗜 json العادي لسه بيتكتب للنسخ القديمة (طول ما الحجم صغير)', isinstance(doc.get('json'), str))
+    big = await page.evaluate("""(async () => { const p = await cloudPayload('{"a":"' + 'ب'.repeat(400000) + '"}'); return { plain: 'json' in p, z: typeof p.jsonz === 'string' }; })()""")
+    check('🗜 بيانات كبيرة (أكتر من 600 ك.ب) → مضغوطة بس', big == {'plain': False, 'z': True}, big)
+    for i in range(34):
+        await page.evaluate(f"saveCloudHistory(syncDocRef(), JSON.stringify(DATA), {i}, 'اختبار', true)")
+        await page.wait_for_timeout(15)
+    await page.wait_for_timeout(400)
+    n = await page.evaluate("Object.keys(window.__STORE).filter(k => k.startsWith('tayyib_sync/X/history/')).length")
+    check('🧾 سجل السحابة بيحتفظ بآخر 30 نسخة بس', n == 30, n)
+    # جهاز جديد: المستند مضغوط بس
+    z = doc['jsonz']; sales = await page.evaluate("DATA.sales.length")
+    await ctx.close()
+    ctx, page, errs = await open_app(b, store={'tayyib_sync/_config': {'activeCode': 'Z'}, 'tayyib_sync/Z': {'jsonz': z, 'enc': 'gzip-b64', 'rev': 5}})
+    await login(page); await page.wait_for_timeout(800)
+    check('🗜 جهاز جديد بيقرا مستند مضغوط بس', await page.evaluate("DATA.sales.length") == sales)
+    check('🗜 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_dates(b):
+    async def clock(pg): await pg.clock.install(time="2026-12-05T00:30:00+02:00")
+    ctx, page, errs = await open_app(b, ctx_opts={'timezone_id': 'Africa/Cairo'}, before_goto=clock)
+    await login(page)
+    r = await page.evaluate("({ local: todayLocal(), utc: new Date().toISOString().slice(0,10), sale: document.getElementById('saleDate').value, m0: _stmtMonthRange(0), m1: _stmtMonthRange(-1) })")
+    check('📅 12:30 بالليل في القاهرة → النهارده 5 ديسمبر (مش 4 زي جرينتش)', r['local'] == '2026-12-05' and r['utc'] == '2026-12-04' and r['sale'] == '2026-12-05', r)
+    check('📅 فترات كشف الحساب بتوقيت مصر', r['m0'] == {'from': '2026-12-01', 'to': '2026-12-05'} and r['m1'] == {'from': '2026-11-01', 'to': '2026-11-30'}, r)
+    await ctx.close()
+
+async def t_danger(b):
+    ctx, page, errs, info = await seeded(b)
+    check('⚠️ زرار «إعادة ضبط» مش في الهيدر', await page.evaluate("!document.querySelector('header [onclick=\"resetData()\"]')"))
+    await page.click('.tabBtn[data-tab="sync"]'); await page.wait_for_timeout(200)
+    check('⚠️ مقفول لحد ما تكتب «امسح»', await page.evaluate("document.getElementById('resetBtn').disabled"))
+    await page.fill('#resetConfirmInput', 'امسحي')
+    check('⚠️ كلمة غلط → يفضل مقفول', await page.evaluate("document.getElementById('resetBtn').disabled"))
+    check('⚠️ «بيانات تجربة» برّه تبويب التحليل ومقفولة لحد ما تكتب «تجربة»', await page.evaluate("!document.querySelector('#tab-analysis [onclick=\"generateTestData()\"]') && document.getElementById('testDataBtn').disabled"))
+    await page.fill('#resetConfirmInput', 'امسح'); await page.click('#resetBtn'); await page.wait_for_timeout(500)
+    check('⚠️ بعد «امسح» → إعادة الضبط اشتغلت', await page.evaluate("DATA.sales.length") == 0)
+    await ctx.close()
+
+async def t_lock(b):
+    idle = "try{ var s = sessionStorage.getItem('__setIdle'); if(s){ localStorage.setItem('tayyib_last_active', s); sessionStorage.removeItem('__setIdle'); } }catch(e){}"
+    ctx, page, errs = await open_app(b, store={'tayyib_sync/_config': {'activeCode': 'X'}}, init=idle)
+    await login(page)
+    check('🔒 بصمة الباسورد اتحفظت (من غير الباسورد نفسه)', await page.evaluate("(() => { const s = JSON.parse(localStorage.getItem('tayyib_lock_v1') || 'null'); return !!(s && s.hash && s.salt) && !JSON.stringify(s).includes('good'); })()"))
+    await page.evaluate("lockApp('', true)"); await page.wait_for_timeout(200)
+    check('🔒 «اقفل دلوقتي» → شاشة القفل', await page.evaluate(view('authLockedView')))
+    await page.fill('#lockPassword', 'bad'); await page.click('#lockBtn'); await page.wait_for_timeout(700)
+    check('🔒 باسورد غلط → يفضل مقفول', await page.evaluate(view('authLockedView')))
+    await page.fill('#lockPassword', 'good'); await page.click('#lockBtn'); await page.wait_for_timeout(700)
+    check('🔒 باسورد صح → يفتح', not await page.evaluate(GATE))
+    await page.evaluate("sessionStorage.setItem('__setIdle', String(Date.now() - 31 * 60000))")
+    await page.reload(); await page.wait_for_timeout(1100)
+    check('🔒 فتحته بعد 31 دقيقة من غير استخدام → مقفول', await page.evaluate(view('authLockedView')))
+    await page.evaluate("firebase.auth = undefined")   # كأن مفيش نت
+    await page.fill('#lockPassword', 'good'); await page.click('#lockBtn'); await page.wait_for_timeout(700)
+    check('🔒 الفتح بيشتغل من غير نت (بالبصمة اللي على الجهاز)', not await page.evaluate(GATE))
+    check('🔒 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_wipe(b):
+    ctx, page, errs = await open_app(b, store={'tayyib_sync/_config': {'activeCode': 'X'}}, init="try{ localStorage.setItem('other_app_key', 'keep'); }catch(e){}")
+    await login(page)
+    await page.evaluate(SEED); await page.wait_for_timeout(2500)
+    await page.evaluate("authLogoutAndWipe()"); await page.wait_for_timeout(1500)
+    r = await page.evaluate("({ keys: Object.keys(localStorage), sales: (JSON.parse(localStorage.getItem('tayyib_inventory_app_v2') || '{}').sales || []).length })")
+    check('🧹 «خروج ومسح الجهاز»: بيانات التطبيق اتمسحت', r['sales'] == 0 and not any(k.startswith('tayyib') and k != 'tayyib_inventory_app_v2' for k in r['keys']), r)
+    check('🧹 مفاتيح التطبيقات التانية على نفس الموقع ما اتلمستش', 'other_app_key' in r['keys'], r)
+    check('🧹 رجع لشاشة الدخول، والسحابة لسه فيها البيانات', await page.evaluate(view('authLogin')) and await page.evaluate("'tayyib_sync/X' in window.__STORE"))
+    await ctx.close()
+
+async def main():
+    if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
+    print(f'🧪 بيختبر: {APP}\n')
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
+        for t in (t_auth, t_seed_and_tabs, t_money, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe):
+            try: await t(b)
+            except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
+        await b.close()
+    ok = sum(results)
+    print(f'\n{ok}/{len(results)} passed')
+    sys.exit(0 if ok == len(results) else 1)
+
+asyncio.run(main())
