@@ -6,9 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <title>طيب المسلم — إدارة المشروع</title>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<!-- ⚡ مكتبات Firebase بتتحمّل في الخلفية (defer): الصفحة وبياناتك المحفوظة بتظهر من غير ما تستناها -->
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
   :root{
     --bg:#f5f2ed;
@@ -622,6 +627,18 @@
       <button type="submit" class="auth-btn" id="authLoginBtn">دخول</button>
       <button type="button" class="auth-link" onclick="authResetPassword()">نسيت الباسورد؟</button>
       <div class="auth-msg" id="authLoginMsg" role="alert"></div>
+    </form>
+
+    <form id="authLockedView" style="display:none;" onsubmit="return unlockApp(event)">
+      <h2>🔒 التطبيق مقفول</h2>
+      <p class="auth-sub" id="lockReason">اتقفل علشان محدش يفتحه من غير إذنك.</p>
+      <p class="auth-sub" style="margin-top:-8px;">الحساب: <b id="lockEmail"></b></p>
+      <p class="auth-sub" id="lockHint" style="display:none; color:#8a5a2b;">أول فتح على الجهاز ده محتاج نت مرة واحدة — بعد كده بيفتح من غير نت.</p>
+      <label for="lockPassword">الباسورد</label>
+      <input type="password" id="lockPassword" autocomplete="current-password" required>
+      <button type="submit" class="auth-btn" id="lockBtn">🔓 فتح</button>
+      <button type="button" class="auth-link" onclick="authLogout()">تسجيل خروج</button>
+      <div class="auth-msg" id="lockMsg" role="alert"></div>
     </form>
 
     <div id="authDenied" style="display:none;">
@@ -9908,6 +9925,16 @@ let _charts = {};
 function renderOrUpdateChart(id, config){
   const ctx = document.getElementById(id);
   if(!ctx) return;
+  if(typeof Chart === 'undefined'){   // مكتبة الرسوم لسه ما اتحمّلتش (أو مفيش نت) — الجداول شغالة عادي
+    if(!document.getElementById(id + '_na')){
+      const n = document.createElement('div'); n.id = id + '_na'; n.className = 'muted';
+      n.style.cssText = 'font-size:12.5px; text-align:center; padding:8px;';
+      n.textContent = 'الرسم البياني محتاج نت — افتح التبويب تاني بعد شوية.';
+      ctx.parentNode.insertBefore(n, ctx);
+    }
+    return;
+  }
+  { const n = document.getElementById(id + '_na'); if(n) n.remove(); }
   if(_charts[id]){ _charts[id].destroy(); }
   _charts[id] = new Chart(ctx, config);
 }
@@ -11685,7 +11712,7 @@ function authShow(view, msg){
   const g = document.getElementById('authGate'); if(!g) return;
   g.style.display = 'flex';
   document.documentElement.classList.add('auth-locked'); window.scrollTo(0, 0);
-  ['authLoading','authLogin','authDenied','authOffline'].forEach(id=>{
+  ['authLoading','authLogin','authDenied','authOffline','authLockedView'].forEach(id=>{
     const el = document.getElementById(id); if(el) el.style.display = (id===view) ? 'block' : 'none';
   });
   if(msg !== undefined){ const m = document.getElementById(view+'Msg'); if(m) m.textContent = msg; }
@@ -11713,7 +11740,12 @@ async function authLogin(ev){
   const msg = document.getElementById('authLoginMsg');
   if(!email || !pwEl.value){ msg.textContent = 'اكتب الإيميل والباسورد.'; return false; }
   btn.disabled = true; msg.textContent = '';
-  try{ await firebase.auth().signInWithEmailAndPassword(email, pwEl.value); pwEl.value = ''; }
+  if(typeof firebase === 'undefined' || !firebase.auth){ msg.textContent = 'لسه بيحمّل — استنى ثانية وجرّب تاني.'; btn.disabled = false; return false; }
+  const _pw = pwEl.value;
+  try{
+    const cred = await firebase.auth().signInWithEmailAndPassword(email, _pw); pwEl.value = '';
+    try{ await _lockStoreHash(_pw, (cred && cred.user && cred.user.uid) || ''); }catch(e){}   // بصمة للقفل (تشتغل من غير نت)
+  }
   catch(e){ msg.textContent = authErrText(e); }
   finally{ btn.disabled = false; }
   return false;
@@ -11732,9 +11764,30 @@ async function authLogout(){
     if(!confirm('فيه تعديلات على الجهاز ده لسه متطلعتش للسحابة.\nهتفضل محفوظة على الجهاز وهتترفع أول ما تسجّل دخول تاني.\n\nتسجّل خروج برضه؟')) return;
   }
   stopSyncListenerOnly();
-  _authAllowed = false;
+  _authAllowed = false; _fastOpened = false; _locked = false;
+  _clearAuthMarker(); try{ localStorage.removeItem(LOCK_KEY); }catch(e){}
   authNotify();
   try{ await firebase.auth().signOut(); }catch(e){ console.warn(e); }
+}
+
+// 🧹 خروج + مسح بيانات التطبيق ده بس من الجهاز (السحابة سليمة، والتطبيقات التانية على نفس الموقع ما بتتلمسش)
+const APP_LOCAL_KEYS = ['tayyib_inventory_app_v2','tayyib_inventory_app','tayyib_inventory','tayyib_app','inventory_app','tayyib_auto_backup','tayyib_backup_slots',
+  'tayyib_backup_time','tayyib_last_backup','tayyib_slots_migrated','tayyib_sync_code','tayyib_sync_base','tayyib_sync_base_rev','tayyib_sync_base_code',
+  'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active'];
+async function authLogoutAndWipe(){
+  let unsynced = false;
+  try{ unsynced = !syncCode || !getSyncBase() || hasLocalUnsyncedChanges(); }catch(e){ unsynced = true; }
+  if(unsynced){
+    alert('مش هينفع تمسح دلوقتي: فيه بيانات على الجهاز ده لسه ما اترفعتش للسحابة (أو المزامنة مش شغالة).\n\nاستنى لحد ما تظهر «✅ متزامن» (أو اضغط «زامن دلوقتي»)، أو نزّل نسخة احتياطية الأول.');
+    return;
+  }
+  if(!confirm('🧹 هتخرج من حسابك وتتمسح كل بيانات التطبيق من الجهاز ده.\nبياناتك في السحابة سليمة وهترجع لما تدخل تاني.\n\nمتأكد؟')) return;
+  _wiping = true;   // ما نسجلش «آخر نشاط» تاني وإحنا خارجين
+  stopSyncListenerOnly();
+  APP_LOCAL_KEYS.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+  try{ indexedDB.deleteDatabase(SNAP_DB_NAME); }catch(e){}
+  try{ if(typeof firebase !== 'undefined' && firebase.auth) await firebase.auth().signOut(); }catch(e){}
+  location.reload();
 }
 
 function authCopyUid(){
@@ -11766,7 +11819,14 @@ function renderAccountBox(){
       (_authAllowed ? ' <span style="color:#11795a;">✓ مسموح</span>' : ' <span style="color:#c0392b;">✗ مش مسموح</span>') +
       '<br>UID: <code>' + escAttr(_authUser.uid) + '</code> ' +
       '<button class="btn secondary" style="padding:4px 10px;font-size:12px;" onclick="authCopyUid()">📋 نسخ</button>' +
-      '<div class="row" style="margin-top:10px;"><button class="btn secondary" onclick="authLogout()">⎋ تسجيل خروج</button></div>';
+      '<div style="margin-top:10px;">🔒 قفل تلقائي بعد: <select onchange="setLockMinutes(this.value)" style="width:auto; display:inline-block;">' +
+        [0, 15, 30, 60, 120].map(v => `<option value="${v}" ${lockMinutes() === v ? 'selected' : ''}>${v ? v + ' دقيقة من غير استخدام' : 'مش بيقفل'}</option>`).join('') +
+      '</select></div>' +
+      '<div class="muted" style="font-size:12px; margin-top:4px;">الفتح بنفس باسورد حسابك، وبيشتغل من غير نت.</div>' +
+      '<div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap;">' +
+        '<button class="btn secondary" onclick="lockApp(\'\', true)">🔒 اقفل دلوقتي</button>' +
+        '<button class="btn secondary" onclick="authLogout()">⎋ تسجيل خروج</button>' +
+        '<button class="btn secondary" onclick="authLogoutAndWipe()">🧹 خروج ومسح بيانات الجهاز ده</button></div>';
   }
   const pre = document.getElementById('rulesUidSnippet');
   if(pre) pre.textContent = authRulesSnippet(_authUser ? _authUser.uid : 'UID_بتاعك');
@@ -11836,33 +11896,164 @@ async function authEnsureSync(){
 }
 window.addEventListener('online', ()=>{ if(_authAllowed && !syncCode) authEnsureSync(); });
 
+
+// ═══════════════════════════════════════════════════════════════════════
+// ⚡ فتح فوري على الجهاز المعروف + 🔒 قفل تلقائي
+// ───────────────────────────────────────────────────────────────────────
+// • لو الحساب ده اتأكدت صلاحيته قبل كده على الجهاز ده: التطبيق بيفتح على طول ببياناته المحفوظة،
+//   والمزامنة والتأكد من الصلاحية بيحصلوا في الخلفية. لو طلع مش مسموح → بيتقفل فوراً.
+// • السحابة محمية بقواعد Firestore في كل الأحوال.
+// • القفل: بعد مدة من غير استخدام (افتراضي 30 دقيقة) — الفتح بباسورد الحساب (بصمة PBKDF2 على الجهاز، فبيشتغل من غير نت).
+// ═══════════════════════════════════════════════════════════════════════
+const AUTH_OK_KEY = 'tayyib_auth_ok_v1', LOCK_KEY = 'tayyib_lock_v1', LOCK_MIN_KEY = 'tayyib_lock_minutes', LAST_ACTIVE_KEY = 'tayyib_last_active';
+let _locked = false, _fastOpened = false, _wiping = false, _lastActive = Date.now(), _lastActiveSaved = 0;
+// تحويل بايتات ↔ نص (base64) — للبصمة وللضغط
+function _bufToB64(buf){ const u = new Uint8Array(buf); let s = ''; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function _b64ToBuf(b64){ const s = atob(b64); const u = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function _authMarker(){ try{ const m = JSON.parse(localStorage.getItem(AUTH_OK_KEY) || 'null'); return (m && m.uid) ? m : null; }catch(e){ return null; } }
+function _setAuthMarker(user){ try{ localStorage.setItem(AUTH_OK_KEY, JSON.stringify({ uid:user.uid, email:user.email || '', at:Date.now() })); }catch(e){} }
+function _clearAuthMarker(){ try{ localStorage.removeItem(AUTH_OK_KEY); }catch(e){} }
+function lockMinutes(){ const v = localStorage.getItem(LOCK_MIN_KEY); const n = v === null ? 30 : Number(v); return (isFinite(n) && n >= 0) ? n : 30; }
+function setLockMinutes(v){ try{ localStorage.setItem(LOCK_MIN_KEY, String(Number(v) || 0)); }catch(e){} _touchActive(true); renderAccountBox(); }
+function _touchActive(force){ if(_wiping) return; _lastActive = Date.now(); if(force || _lastActive - _lastActiveSaved > 20000){ _lastActiveSaved = _lastActive; try{ localStorage.setItem(LAST_ACTIVE_KEY, String(_lastActive)); }catch(e){} } }
+function _idleTooLong(){ const mins = lockMinutes(); if(!mins) return false; const last = Math.max(_lastActive || 0, Number(localStorage.getItem(LAST_ACTIVE_KEY)) || 0); return Date.now() - last > mins * 60000; }
+
+async function _pbkdf2(pw, saltBytes){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', salt:saltBytes, iterations:150000, hash:'SHA-256' }, key, 256);
+  return _bufToB64(bits);
+}
+async function _lockStoreHash(pw, uid){
+  if(!uid || !pw || !(window.crypto && crypto.subtle)) return;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await _pbkdf2(pw, salt);
+  localStorage.setItem(LOCK_KEY, JSON.stringify({ uid, salt:_bufToB64(salt), hash, v:1 }));
+}
+function _lockSaved(){ try{ return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); }catch(e){ return null; } }
+
+function lockApp(reason, force){
+  if(_locked) return;
+  const m = _authMarker();
+  if(!m && !_authUser) return;                              // مفيش حساب أصلاً
+  const g = document.getElementById('authGate');
+  if(!force && g && g.style.display !== 'none') return;     // البوابة ظاهرة لسبب تاني
+  _locked = true;
+  const em = document.getElementById('lockEmail'); if(em) em.textContent = (_authUser && _authUser.email) || (m && m.email) || '';
+  const rs = document.getElementById('lockReason'); if(rs) rs.textContent = reason || 'اتقفل علشان محدش يفتحه من غير إذنك.';
+  const pw = document.getElementById('lockPassword'); if(pw) pw.value = '';
+  const msg = document.getElementById('lockMsg'); if(msg) msg.textContent = '';
+  const hint = document.getElementById('lockHint');
+  if(hint){ const sv = _lockSaved(), u = (_authUser && _authUser.uid) || (m && m.uid) || ''; hint.style.display = (sv && sv.uid === u) ? 'none' : ''; }
+  if(typeof closeStatement === 'function'){ try{ closeStatement(); }catch(e){} }
+  authShow('authLockedView');
+  setTimeout(() => { const p = document.getElementById('lockPassword'); if(p) p.focus(); }, 80);
+}
+async function unlockApp(ev){
+  if(ev) ev.preventDefault();
+  const pwEl = document.getElementById('lockPassword'), msg = document.getElementById('lockMsg'), btn = document.getElementById('lockBtn');
+  const pw = pwEl.value;
+  if(!pw){ msg.textContent = 'اكتب الباسورد.'; return false; }
+  btn.disabled = true; msg.textContent = '';
+  try{
+    const m = _authMarker();
+    const uid = (_authUser && _authUser.uid) || (m && m.uid) || '';
+    const email = (_authUser && _authUser.email) || (m && m.email) || '';
+    const saved = _lockSaved();
+    let ok = false;
+    if(saved && saved.uid === uid && window.crypto && crypto.subtle){
+      ok = (await _pbkdf2(pw, _b64ToBuf(saved.salt))) === saved.hash;
+    } else if(typeof firebase !== 'undefined' && firebase.auth && email){
+      try{ await firebase.auth().signInWithEmailAndPassword(email, pw); ok = true; try{ await _lockStoreHash(pw, uid); }catch(e){} }
+      catch(e){ msg.textContent = authErrText(e); return false; }
+    } else {
+      msg.textContent = 'محتاج نت المرة دي عشان نتأكد من الباسورد.'; return false;
+    }
+    if(!ok){ msg.textContent = 'الباسورد غلط.'; pwEl.value = ''; return false; }
+    _locked = false; pwEl.value = ''; _touchActive(true);
+    if(_authAllowed || _fastOpened) authHide();
+    else authShow('authLoading', 'بيتأكد من تسجيل الدخول...');
+    return false;
+  } finally { btn.disabled = false; }
+}
+['pointerdown','keydown','touchstart','wheel'].forEach(t => document.addEventListener(t, () => { if(!_locked) _touchActive(false); }, { passive:true, capture:true }));
+setInterval(() => { if(!_locked && _idleTooLong()) lockApp('اتقفل بعد ' + lockMinutes() + ' دقيقة من غير استخدام.'); }, 30000);
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible'){ if(!_locked && _idleTooLong()) lockApp('اتقفل بعد ' + lockMinutes() + ' دقيقة من غير استخدام.'); }
+  else if(!_locked) _touchActive(true);
+});
+
+// Firebase بيتحمّل defer — بنستنى DOMContentLoaded (بيحصل بعد ما المكتبات تخلص)
+function _whenFirebaseReady(cb){
+  const ok = () => { try{ return typeof firebase !== 'undefined' && !!firebase.auth && !!fbInit(); }catch(e){ return false; } };
+  if(ok()) return cb(true);
+  const go = () => cb(ok());
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true });
+  else setTimeout(go, 0);
+}
+function _revokeAccess(user){
+  _clearAuthMarker(); _authAllowed = false; _fastOpened = false; _locked = false;
+  stopSyncListenerOnly(); authNotify(); renderAccountBox();
+  const info = document.getElementById('authDeniedInfo');
+  if(info) info.innerHTML = '<div>الإيميل: <b>' + escAttr(user.email || '—') + '</b></div><div class="auth-uid">' + escAttr(user.uid) + '</div>';
+  const m = document.getElementById('authDeniedMsg'); if(m) m.textContent = '';
+  authShow('authDenied');
+}
+
 function authInit(){
   if(_authStarted) return; _authStarted = true;
-  if(typeof firebase === 'undefined' || !firebase.auth || !fbInit()){ authShow('authOffline'); return; }
-  authShow('authLoading', 'بيتأكد من تسجيل الدخول...');
-  firebase.auth().onAuthStateChanged(async user=>{
-    _authUser = user || null;
-    _authAllowed = false;
-    stopSyncListenerOnly();
-    authNotify();
-    if(!user){ renderAccountBox(); authShow('authLogin'); return; }
-    authShow('authLoading', 'بيتأكد من صلاحية الحساب...');
-    const res = await authCheckAccess();
-    if(_authUser !== user) return;   // اتغير الحساب أثناء الفحص
-    if(res === 'denied'){
-      renderAccountBox();
-      const info = document.getElementById('authDeniedInfo');
-      if(info) info.innerHTML = '<div>الإيميل: <b>' + escAttr(user.email || '—') + '</b></div><div class="auth-uid">' + escAttr(user.uid) + '</div>';
-      const m = document.getElementById('authDeniedMsg'); if(m) m.textContent = '';
-      authShow('authDenied');
+  const marker = _authMarker();
+  const mins = lockMinutes();
+  const lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY)) || 0;
+  if(marker){
+    // ⚡ جهاز معروف: افتح على طول ببيانات الجهاز (أو اقفل لو فات وقت طويل من غير استخدام)
+    _fastOpened = true;
+    if(mins && lastActive && Date.now() - lastActive > mins * 60000) lockApp('اتقفل بعد ' + mins + ' دقيقة من غير استخدام.', true);
+    else { authHide(); _touchActive(true); }
+  } else {
+    authShow('authLoading', 'بيتأكد من تسجيل الدخول...');
+  }
+  _whenFirebaseReady(ok => {
+    if(!ok){
+      if(_fastOpened) setSyncStatus('error', 'مكتبة Firebase مش متحمّلة (النت؟) — شغال على بيانات الجهاز ده بس.');
+      else authShow('authOffline');
       return;
     }
-    _authAllowed = true;
-    authNotify();
-    renderAccountBox();
-    authHide();
-    await authEnsureSync();
-    if(res === 'offline') setSyncStatus('pending', 'مفيش اتصال بالسحابة دلوقتي — هتتزامن أول ما النت يرجع');
+    firebase.auth().onAuthStateChanged(async user=>{
+      _authUser = user || null;
+      if(!user){
+        _authAllowed = false; _fastOpened = false; _locked = false;
+        _clearAuthMarker(); stopSyncListenerOnly(); authNotify(); renderAccountBox();
+        authShow('authLogin');
+        return;
+      }
+      const mk = _authMarker();
+      if(mk && mk.uid === user.uid){
+        // ⚡ حساب اتأكدت صلاحيته قبل كده على الجهاز ده: المزامنة تبدأ على طول والتأكد في الخلفية
+        _authAllowed = true; authNotify(); renderAccountBox();
+        if(!_locked) authHide();
+        authEnsureSync();
+        const res = await authCheckAccess();
+        if(_authUser !== user) return;
+        if(res === 'denied'){ _revokeAccess(user); return; }
+        if(res === 'ok') _setAuthMarker(user);
+        else setSyncStatus('pending', 'مفيش اتصال بالسحابة دلوقتي — هتتزامن أول ما النت يرجع');
+        return;
+      }
+      // أول مرة على الجهاز ده (أو حساب تاني): نستنى التأكد من الصلاحية
+      _clearAuthMarker();
+      _authAllowed = false; _fastOpened = false; _locked = false;
+      stopSyncListenerOnly(); authNotify();
+      authShow('authLoading', 'بيتأكد من صلاحية الحساب...');
+      const res = await authCheckAccess();
+      if(_authUser !== user) return;   // اتغير الحساب أثناء الفحص
+      if(res === 'denied'){ _revokeAccess(user); return; }
+      _authAllowed = true;
+      if(res === 'ok') _setAuthMarker(user);
+      authNotify(); renderAccountBox();
+      authHide(); _touchActive(true);
+      await authEnsureSync();
+      if(res === 'offline') setSyncStatus('pending', 'مفيش اتصال بالسحابة دلوقتي — هتتزامن أول ما النت يرجع');
+    });
   });
 }
 
@@ -11870,10 +12061,9 @@ function authInit(){
 try {
   setSaleMode('scratch');
   populateSelects();
-  renderInventory();
-  renderSalesLog();
-  renderAgingTab();
   renderDashboard();
+  { const _later = fn => (window.requestIdleCallback ? requestIdleCallback(()=>{ try{ fn(); }catch(e){ console.warn(e); } }, { timeout:1500 }) : setTimeout(()=>{ try{ fn(); }catch(e){ console.warn(e); } }, 60));
+    _later(renderInventory); _later(renderSalesLog); _later(renderAgingTab); }   // ⚡ مش ظاهرين وقت الفتح
   initSearchableSelects();
   checkBackupReminder();
   authInit(); // 🔐 تسجيل الدخول الأول — والمزامنة بتبدأ بعده لو الحساب مسموح له
