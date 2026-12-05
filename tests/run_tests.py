@@ -511,12 +511,87 @@ async def t_sale(b):
     check('🛒 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_link(b):
+    """🔗 البيعة مربوطة بالعميل برقم ثابت: تغيير الاسم ما بيضيّعش رقمه ولا عنوانه ولا ديونه"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    js_ok = """() => {
+      const cnt = {}; DATA.customers.forEach(c => { cnt[c.name] = (cnt[c.name] || 0) + 1; });
+      const sales = DATA.sales.filter(s => !s.isShareholder && cnt[s.customer] === 1);
+      const bad = sales.filter(s => { const c = DATA.customers.find(x => x.id === s.customerId); return !c || c.name !== s.customer; }).length;
+      const debts = (DATA.debts || []).filter(d => cnt[d.customerName] === 1);
+      const badD = debts.filter(d => { const c = DATA.customers.find(x => x.id === d.customerId); return !c || c.name !== d.customerName; }).length;
+      return { sales: sales.length, bad, debts: debts.length, badD };
+    }"""
+    r = await page.evaluate(js_ok)
+    check('🔗 البيعات الجديدة بتتسجل برقم العميل', r['sales'] > 0 and r['bad'] == 0, r)
+    # بيانات قديمة: نشيل الأرقام ونعيد الفتح → الترحيل بيربطها بالاسم
+    await page.evaluate("DATA.sales.forEach(s => delete s.customerId); (DATA.debts || []).forEach(d => { d.customerId = null; }); saveData(DATA);")
+    await page.wait_for_timeout(300); await page.reload(); await page.wait_for_timeout(1800)
+    r = await page.evaluate(js_ok)
+    check('🔗 البيعات والديون القديمة بتتربط برقم العميل لوحدها (بالاسم لو مش متكرر)', r['sales'] > 0 and r['bad'] == 0 and r['badD'] == 0, r)
+    # عميل عليه بيعات: نديله رقم وعنوان، وبعدين نغيّر اسمه من فورم العملاء
+    cid = await page.evaluate("""() => { const cnt = {}; DATA.sales.forEach(s => { if(s.customerId) cnt[s.customerId] = (cnt[s.customerId] || 0) + 1; });
+      const id = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; const c = DATA.customers.find(x => x.id === id);
+      c.phone = '01011112222'; c.area = 'منطقة تجربة'; c.street = 'شارع تجربة'; saveData(DATA); return id; }""")
+    # بيعة بدفع جزئي → دين عليه (عشان نتأكد إن الدين بيمشي معاه)
+    await page.evaluate(SALE_SET + f"""
+      DATA.readyPerfumes.push({{ id:'rpL', oilName:'زيت تجربة 3', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() }});
+      populateSelects(); showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpL'); __set('customerSelect', '{cid}'); __set('saleQty', 1); __set('salePrice', 300);
+      __set('partialPaymentToggle', true); __set('paidNowAmount', 100); saleConfirmNow();""")
+    await page.wait_for_timeout(400)
+    r = await page.evaluate(f"(() => {{ const d = (DATA.debts || []).filter(x => x.customerId === '{cid}'); return {{ n: d.length, rem: d.reduce((t, x) => t + (Number(x.remaining) || 0), 0) }}; }})()")
+    check('🔗 الدين الجديد متسجل برقم العميل', r['n'] >= 1 and r['rem'] >= 200 - 1e-9, r)
+    await page.evaluate(f"showTab('customers'); editCustomer('{cid}'); document.getElementById('customerFormName').value = 'اسم جديد تجربة'; saveCustomer();")
+    await page.wait_for_timeout(300)
+    r = await page.evaluate(f"""() => {{ const mine = DATA.sales.filter(s => s.customerId === '{cid}');
+      const s = mine.find(x => x.orderStatus !== 'ملغي') || mine[0];
+      return {{ n: mine.length, allNew: mine.every(x => x.customer === 'اسم جديد تجربة'), debts: (DATA.debts || []).filter(d => d.customerId === '{cid}').every(d => d.customerName === 'اسم جديد تجربة'),
+        order: s ? buildOrderInfoText(s) : '' }}; }}""")
+    check('🔗 تغيير اسم العميل: كل بيعاته وديونه أخدت الاسم الجديد', r['n'] > 0 and r['allNew'] and r['debts'], {k: v for k, v in r.items() if k != 'order'})
+    dsum = await page.evaluate(f"(() => {{ const c = DATA.customers.find(x => x.id === '{cid}'); return (DATA.debts || []).filter(d => !d.settled && d.customerName === c.name).reduce((t, d) => t + (Number(d.remaining) || 0), 0); }})()")
+    check('🔗 ديون العميل لسه ظاهرة باسمه الجديد في تبويب الديون', dsum >= 200 - 1e-9, dsum)
+    check('🔗 بعد تغيير الاسم: «نسخ الطلب» لسه فيه رقمه وعنوانه', '01011112222' in r['order'] and 'شارع تجربة' in r['order'], r['order'][:300])
+    sid = await page.evaluate(f"DATA.sales.find(s => s.customerId === '{cid}' && s.orderStatus !== 'ملغي').id")
+    await page.evaluate(f"showTab('log'); openSaleEdit('{sid}')")
+    check('🔗 نافذة تعديل البيعة بتختار نفس العميل بعد تغيير اسمه', await page.evaluate("document.getElementById('saleEditCustomer').value") == cid)
+    await page.evaluate("closeSaleEdit()")
+    # تغيير الاسم من التعديل السريع في الجدول
+    await page.evaluate(f"showTab('customers'); inlineEditCustomer('{cid}')"); await page.wait_for_timeout(200)
+    await page.evaluate(f"(() => {{ const row = document.getElementById('inline-row-{cid}'); row.querySelector('[data-field=\"name\"]').value = 'اسم تاني تجربة'; saveInlineEdit('{cid}'); }})()")
+    await page.wait_for_timeout(200)
+    r = await page.evaluate(f"DATA.sales.filter(s => s.customerId === '{cid}').every(x => x.customer === 'اسم تاني تجربة')")
+    check('🔗 التعديل السريع للاسم بيوصل لكل البيعات', r)
+    # عميلين بقوا بنفس الاسم: البيعة القديمة (من غير رقم) بتفضل للعميل بتاعها
+    r = await page.evaluate(f"""() => {{
+      const B = DATA.customers.find(c => c.id !== '{cid}' && DATA.customers.filter(x => x.name === c.name).length === 1);
+      const base = DATA.sales.find(s => s.customerId === '{cid}');
+      const legacy = Object.assign({{}}, base, {{ id: 'legacyT1', customer: B.name, items: null }}); delete legacy.customerId; legacy.salePrice = 0; legacy.profit = 0; legacy.cost = 0; legacy.orderStatus = 'ملغي';
+      DATA.sales.push(legacy);
+      const A = DATA.customers.find(c => c.id === '{cid}'); const old = A.name; A.name = B.name; propagateCustomerRename(A, old);
+      const L = DATA.sales.find(s => s.id === 'legacyT1');
+      return {{ legacyTo: L.customerId === B.id, aKeeps: DATA.sales.filter(s => s.customerId === '{cid}' && s.id !== 'legacyT1').every(s => s.customer === B.name), copyOk: (saleCustomerOf(L) || {{}}).id === B.id }};
+    }}""")
+    check('🔗 لو عميلين بقوا بنفس الاسم: البيعة القديمة بتفضل لصاحبها', r['legacyTo'] and r['aKeeps'] and r['copyOk'], r)
+    # تعديل البيعة لعميل تاني: البيعة ودينها بيتنقلوا له
+    r = await page.evaluate(f"""() => {{
+      const s = DATA.sales.filter(x => x.customerId === '{cid}' && x.isPartialPayment && x.orderStatus !== 'ملغي').pop();
+      const other = DATA.customers.find(c => c.id !== '{cid}' && c.name !== DATA.customers.find(x => x.id === '{cid}').name);
+      window.__uiAuto = {{ answer:'1' }}; openSaleEdit(s.id); document.getElementById('saleEditCustomer').value = other.id; void saveSaleEdit();
+      return {{ sid: s.id, oid: other.id, oname: other.name }};
+    }}""")
+    await page.wait_for_timeout(400)
+    r2 = await page.evaluate(f"(() => {{ const s = DATA.sales.find(x => x.id === '{r['sid']}'); const d = (DATA.debts || []).find(x => x.saleId === s.id); return {{ sc: s.customerId, sn: s.customer, dc: d && d.customerId, dn: d && d.customerName }}; }})()")
+    check('🔗 تعديل البيعة لعميل تاني: البيعة ودينها اتنقلوا له', r2['sc'] == r['oid'] and r2['sn'] == r['oname'] and r2['dc'] == r['oid'] and r2['dn'] == r['oname'], (r, r2))
+    check('🔗 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

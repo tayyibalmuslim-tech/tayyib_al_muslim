@@ -3799,6 +3799,25 @@ function migrate(d){
     };
   }
 
+  // 🔗 v36: ربط البيعة بالعميل برقم ثابت — البيعات والديون القديمة بتتربط بالاسم لو الاسم مش متكرر بين العملاء
+  {
+    const _byName = new Map(), _dup = new Set();
+    (d.customers || []).forEach(c => { const k = String(c && c.name || '').trim(); if(!k || !c.id) return; if(_byName.has(k)) _dup.add(k); else _byName.set(k, c.id); });
+    const _idOf = name => { const k = String(name || '').trim(); return (k && _byName.has(k) && !_dup.has(k)) ? _byName.get(k) : null; };
+    const _saleById = new Map();
+    (d.sales || []).forEach(sl => {
+      if(!sl) return; _saleById.set(sl.id, sl);
+      if(sl.customerId || sl.isShareholder) return;
+      const id = _idOf(sl.customer); if(id) sl.customerId = id;
+    });
+    (d.debts || []).forEach(db => {
+      if(!db || db.customerId) return;
+      const sl = db.saleId ? _saleById.get(db.saleId) : null;
+      const id = (sl && sl.customerId) || _idOf(db.customerName);
+      if(id) db.customerId = id;
+    });
+  }
+
   return d;
 }
 
@@ -4578,6 +4597,35 @@ if(typeof setSaleMode === 'function'){
 if(typeof renderSaleCart === 'function'){
   const _rsc = renderSaleCart;
   renderSaleCart = function(){ const r = _rsc.apply(this, arguments); if(_saleCartN()){ const c = _saleSecByMark('⑤'); if(c) c.classList.remove('collapsed'); } saleLiveSchedule(); return r; };
+}
+
+// 🔗 اسم العميل اتغيّر → البيعات والديون المربوطة برقمه تاخد الاسم الجديد
+// (البيعات القديمة اللي مش متربطة بتتربط بالاسم القديم — بس لو مفيش عميل تاني بنفس الاسم)
+function propagateCustomerRename(c, oldName){
+  if(!c || !c.id || !oldName || oldName === c.name) return 0;
+  const oldShared = (DATA.customers || []).some(x => x.id !== c.id && x.name === oldName);
+  // لو الاسم الجديد هو اسم عميل تاني: بيعات العميل التاني اللي لسه مش متربطة بنربطها بيه الأول، عشان ما تتلخبطش مع ده
+  const same = (DATA.customers || []).filter(x => x.id !== c.id && x.name === c.name);
+  if(same.length === 1){
+    const o = same[0];
+    (DATA.sales || []).forEach(sl => { if(!sl.customerId && !sl.isShareholder && sl.customer === o.name) sl.customerId = o.id; });
+    (DATA.debts || []).forEach(db => { if(!db.customerId && db.customerName === o.name) db.customerId = o.id; });
+  }
+  let n = 0;
+  (DATA.sales || []).forEach(sl => {
+    if(sl.isShareholder) return;
+    if(sl.customerId === c.id || (!sl.customerId && !oldShared && sl.customer === oldName)){ sl.customer = c.name; sl.customerId = c.id; n++; }
+  });
+  (DATA.debts || []).forEach(db => {
+    if(db.customerId === c.id || (!db.customerId && !oldShared && db.customerName === oldName)){ db.customerName = c.name; db.customerId = c.id; }
+  });
+  return n;
+}
+// العميل بتاع البيعة: بالرقم الأول، وبعدين بالاسم (للبيعات القديمة)
+function saleCustomerOf(sl){
+  if(!sl) return null;
+  const list = DATA.customers || [];
+  return (sl.customerId && list.find(c => c.id === sl.customerId)) || list.find(c => c.name === sl.customer) || null;
 }
 
 // ---------- التحكم المنفصل في الخصم من المخزون ----------
@@ -6690,6 +6738,11 @@ function buildLineRev(c, cf, saleQty){
 
 // v33.5: تسجيل البيعة في الداتا + الديون + أحداث الدفع + توزيع الأرباح + خصم المساهم
 function registerSaleRecord(newSale, o){
+  if(!o.buyerIsShareholder){   // 🔗 رقم العميل الثابت (ولازم يكون نفس العميل اللي اتسجل اسمه)
+    const _cid = (document.getElementById('customerSelect') || {}).value;
+    const _c = _cid ? (DATA.customers || []).find(c => c.id === _cid) : null;
+    if(_c && _c.name === o.customer) newSale.customerId = _cid;
+  }
   if((Number(newSale.shippingPaid)||0) > 0.004 && (Number(newSale.shippingTotal)||0) > 0.004) newSale.shipCalc = 2;   // 🚚 الشحن محسوب مرة واحدة
   { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
   DATA.sales.push(newSale);
@@ -9398,7 +9451,7 @@ function openSaleEdit(id){
   document.getElementById('saleEditId').value = id;
   const csel = document.getElementById('saleEditCustomer');
   csel.innerHTML = '<option value="">— (سيب نفس الاسم الحالي) —</option>' + DATA.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
-  const match = DATA.customers.find(c=>c.name===s.customer);
+  const match = saleCustomerOf(s);   // 🔗 بالرقم الأول
   csel.value = match ? match.id : '';
   document.getElementById('saleEditSource').value = s.source||'أخرى';
   { const _n = document.getElementById('saleEditNotes'); if(_n) _n.value = s.notes || ''; }   // 📝
@@ -9450,7 +9503,7 @@ async function saveSaleEdit(){
     if(newDep > _np + 0.01){ alert(`العربون (${fmt(newDep)}) أكبر من سعر البيع (${fmt(_np)}) — صحّح المبلغ.`); return; }
   }
   const cid = document.getElementById('saleEditCustomer').value;
-  if(cid){ const c = DATA.customers.find(x=>x.id===cid); if(c) s.customer = c.name; }
+  if(cid){ const c = DATA.customers.find(x=>x.id===cid); if(c){ s.customer = c.name; s.customerId = c.id; (DATA.debts || []).forEach(db => { if(db.saleId === s.id){ db.customerId = c.id; db.customerName = c.name; } }); } }   // 🔗
   s.source = document.getElementById('saleEditSource').value;
   { const _n = document.getElementById('saleEditNotes'); if(_n){ const _t = _n.value.trim(); if(_t) s.notes = _t; else delete s.notes; } }   // 📝 ملاحظة البيعة
   const newDate = document.getElementById('saleEditDate').value; if(newDate) s.date = newDate;
@@ -9506,7 +9559,7 @@ async function saveSaleEdit(){
         debt.settled = debt.remaining <= 0.01;
         debt.customerName = s.customer;
       } else {
-        addDebtRecord(null, s.customer, s.id, newRemaining, s.date);
+        addDebtRecord(s.customerId || null, s.customer, s.id, newRemaining, s.date);   // 🔗
       }
     } else if(debt){
       // اتسدد بالكامل من خلال التعديل — نقفل الدين
@@ -10155,7 +10208,9 @@ function saveCustomer(){
   if(!name){ alert('اكتب اسم العميل'); return; }
   if(editId){
     const c = DATA.customers.find(x=>x.id===editId);
+    const _oldName = c ? c.name : null;
     if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.area=area; c.street=street; c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
+    if(c) propagateCustomerRename(c, _oldName);   // 🔗
   } else {
     DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, area, street, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
   }
@@ -10239,7 +10294,9 @@ function saveInlineEdit(id){
   const row = document.getElementById('inline-row-'+id);
   if(!row) return;
   const g = (n) => { const el = row.querySelector('[data-field="'+n+'"]'); return el ? (el.value||'').trim() : (c[n]||''); };
+  const _oldName = c.name;
   c.name = g('name') || c.name;
+  propagateCustomerRename(c, _oldName);   // 🔗
   c.phone = g('phone');
   c.contactMethod = g('contactMethod');
   c.storeType = g('storeType');
@@ -10542,7 +10599,7 @@ function _ordItemLines(it){
   return lines;
 }
 function buildOrderInfoText(s){
-  const cust = (DATA.customers || []).find(c => c.name === s.customer) || null;
+  const cust = saleCustomerOf(s);   // 🔗 بالرقم الأول، وبعدين بالاسم
   const addr = cust ? [cust.area, cust.street].map(x => String(x||'').trim()).filter(Boolean).join(' — ') : '';
   const phone = cust ? String(cust.phone||'').trim() : '';
   const custNote = cust ? String(cust.notes||'').trim() : '';
