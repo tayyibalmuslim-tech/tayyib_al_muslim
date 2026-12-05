@@ -120,7 +120,8 @@ async def open_app(browser, store=None, init='', mode='allowed', ctx_opts=None, 
         if u.endswith('-compat.js'): return await r.fulfill(status=200, content_type='application/javascript', body='')
         return await r.abort()   # مفيش أي اتصال بره
     await page.route('**/*', route)
-    await page.add_init_script(f"window.__MODE = {json.dumps(mode)}; window.__STORE = {json.dumps(store or {})};" + NO_CHARTS + init)
+    # window.__uiAuto: النوافذ (تأكيد / إدخال) بترد لوحدها في الاختبار — زي ما المتصفح كان بيرد على الحوارات القديمة
+    await page.add_init_script(f"window.__MODE = {json.dumps(mode)}; window.__STORE = {json.dumps(store or {})}; window.__uiAuto = {{answer: '1'}};" + NO_CHARTS + init)
     if before_goto: await before_goto(page)
     await page.goto(APP.as_uri())
     await page.wait_for_timeout(900)
@@ -329,12 +330,50 @@ async def t_wipe(b):
     check('🧹 رجع لشاشة الدخول، والسحابة لسه فيها البيانات', await page.evaluate(view('authLogin')) and await page.evaluate("'tayyib_sync/X' in window.__STORE"))
     await ctx.close()
 
+
+async def t_ui(b):
+    # 📱 موبايل 390: التنقل + آخر تبويب + الوضع الليلي + النوافذ + التراجع + ملاحظة البيعة
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    await page.evaluate("showTab('log')"); await page.wait_for_timeout(300)
+    check('🧭 موبايل: شريط المجموعات تحت و«البيع» متعلّم', await page.evaluate("getComputedStyle(document.getElementById('groupBar')).display !== 'none' && document.querySelector('#groupBar [data-group=\"sales\"]').classList.contains('active')"))
+    check('🧭 سجل المبيعات على الموبايل كروت', await page.evaluate("document.querySelectorAll('#salesTable .sale-card').length") > 0)
+    await page.click('#groupBar [data-group="money"]'); await page.wait_for_timeout(300)
+    check('🧭 الضغط على «الفلوس» بيفتح السيولة', await page.evaluate("currentTab()") == 'cash')
+    await page.evaluate("showTab('shareholders')"); await page.click('#themeToggle'); await page.wait_for_timeout(200)
+    await page.reload(); await page.wait_for_timeout(1500)
+    check('🧭 بعد إعادة الفتح: نفس آخر تبويب', await page.evaluate("currentTab()") == 'shareholders')
+    check('🌙 الوضع الليلي بيتحفظ', await page.evaluate("document.documentElement.dataset.theme") == 'dark')
+    # 🪟 خانة المبلغ فيها تحقق
+    await page.evaluate("delete window.__uiAuto; void (window.__p = uiPrompt('اكتب المبلغ:', '', { type:'amount' }).then(v => { window.__pv = v; }))")   # void: ما نستناش النافذة
+    await page.wait_for_timeout(200)
+    await page.fill('.ui-dialog input', 'abc'); await page.click('.ui-dialog button[type="submit"]'); await page.wait_for_timeout(150)
+    err = await page.evaluate("document.querySelector('.ui-dialog .ui-err').textContent")
+    check('🪟 حروف في خانة المبلغ → رسالة «اكتب رقم صحيح» والنافذة مفتوحة', 'رقم' in err and await page.evaluate("!!document.querySelector('.ui-dialog')"), err)
+    await page.fill('.ui-dialog input', '١٥٠'); await page.click('.ui-dialog button[type="submit"]'); await page.wait_for_timeout(150)
+    check('🪟 الأرقام العربي بتتقبل (١٥٠ → 150)', await page.evaluate("window.__pv") == '150')
+    # ↩ المسح بتراجع
+    n0 = await page.evaluate("DATA.customers.length")
+    await page.evaluate("showTab('customers'); void removeCustomer(DATA.customers[0].id)"); await page.wait_for_timeout(300)
+    n1 = await page.evaluate("DATA.customers.length")
+    await page.click('.ui-toast button:not(.x)'); await page.wait_for_timeout(300)
+    n2 = await page.evaluate("DATA.customers.length")
+    check('↩ مسح عميل بيحصل على طول، و«تراجع» بيرجّعه', n1 == n0 - 1 and n2 == n0, (n0, n1, n2))
+    # 📝 ملاحظة البيعة: بتتعدل وبتظهر وبيتبحث فيها
+    sid = await page.evaluate("DATA.sales.find(s => s.orderStatus !== 'ملغي').id")
+    await page.evaluate(f"window.__uiAuto = {{answer:'1'}}; openSaleEdit('{sid}'); document.getElementById('saleEditNotes').value = 'ملاحظة تجربة للبحث'; void saveSaleEdit()")
+    await page.wait_for_timeout(400)
+    check('📝 ملاحظة البيعة بتتحفظ من نافذة التعديل', await page.evaluate(f"DATA.sales.find(s => s.id === '{sid}').notes") == 'ملاحظة تجربة للبحث')
+    await page.evaluate("showTab('log')"); await page.fill('#salesSearch', 'تجربة للبحث'); await page.evaluate("renderSalesLog()"); await page.wait_for_timeout(200)
+    check('📝 البحث بيلاقي البيعة بالملاحظة، والملاحظة ظاهرة في الكارت', await page.evaluate("document.querySelectorAll('#salesTable .sale-card').length === 1 && document.querySelector('#salesTable .sc-note').textContent.includes('تجربة للبحث')"))
+    check('📱 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
