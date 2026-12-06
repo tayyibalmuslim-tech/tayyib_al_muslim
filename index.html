@@ -1200,8 +1200,14 @@
   #tab-sale #saleActionBar #confirmBtn{min-height:36px; font-size:14px;}
   #tab-sale .sale-live{font-size:13px;} #tab-sale .sale-live b{font-size:15px;}
   #tab-sale .combo-wrap input{height:32px;}
+  /* 🖥 الكمبيوتر: أقسام تسجيل البيع في عمودين — ① بيانات البيعة جنب ② المنتج، و③ السعر جنب ④ الحالة والكمية */
   @media (min-width:1024px){
-    #tab-sale{max-width:980px;}
+    #tab-sale{max-width:1180px;}
+    #tab-sale > .card{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:10px; align-items:start;}
+    #tab-sale > .card > *{grid-column:1 / -1; min-width:0;}
+    #tab-sale > .card > .sale-section{grid-column:auto; margin-bottom:8px; align-self:stretch;}
+    #tab-sale > .card > .sale-section.collapsed{align-self:start;}
+    #tab-sale > .card > .sale-section .grid{grid-template-columns:repeat(auto-fill, minmax(min(140px, 100%), 1fr));}
   }
   @media (max-width:1023px){
     #tab-sale > .card{padding:10px 10px;}

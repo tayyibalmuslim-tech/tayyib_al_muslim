@@ -626,6 +626,9 @@ async def t_compact(b):
     r = await page.evaluate("({ h: document.querySelector('header').getBoundingClientRect().height, side: document.getElementById('tabNav').getBoundingClientRect().width, inp: document.getElementById('saleDate').getBoundingClientRect().height, conf: document.getElementById('confirmBtn').getBoundingClientRect().bottom })")
     check('📐 الكمبيوتر: الهيدر ≤ 46px والقايمة ≤ 200px وخانات البيع ≤ 34px', r['h'] <= 46 and r['side'] <= 200 and r['inp'] <= 34, r)
     check('📐 الكمبيوتر: زرار «تأكيد البيع» باين في أول شاشة من غير نزول', r['conf'] <= 860, r)
+    r = await page.evaluate("""() => { const R = el => el.getBoundingClientRect(); const secs = Array.from(document.querySelectorAll('#tab-sale > .card > .sale-section')).filter(x => x.offsetParent);
+      const [a, b, c, d] = secs.map(R); return { n: secs.length, row1: Math.abs(a.top - b.top) < 2 && a.left > b.left, row2: Math.abs(c.top - d.top) < 2 && c.left > d.left }; }""")
+    check('📐 تسجيل البيع على الكمبيوتر: ① جنب ②، و③ جنب ④', r['row1'] and r['row2'], r)
     await page.click('#navMiniBtn'); await page.wait_for_timeout(200)
     r = await page.evaluate("({ w: document.getElementById('tabNav').getBoundingClientRect().width, saved: localStorage.getItem('tayyib_nav_mini') })")
     check('📐 «تصغير القايمة» بيخليها أيقونات بس وبيتحفظ', r['w'] <= 60 and r['saved'] == '1', r)
