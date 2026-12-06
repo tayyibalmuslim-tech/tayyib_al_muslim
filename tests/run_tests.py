@@ -586,12 +586,45 @@ async def t_link(b):
     check('🔗 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_readable(b):
+    """📖 الواجهة السهلة: الجداول، الأقسام اللي بتتقفل، وقايمة ⋯"""
+    ctx, page, errs, info = await seeded(b, ctx_opts=dict(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True))
+    await page.evaluate("showTab('inventory')"); await page.wait_for_timeout(300)
+    r = await page.evaluate("""() => {
+      const t = document.getElementById('oilsTable');
+      const labels = Array.from(t.querySelectorAll('td[data-label]')).map(td => td.dataset.label);
+      return { groups: t.querySelectorAll('tr.tbl-group').length, heads: t.querySelectorAll('tr.tbl-head').length, bad: labels.filter(l => /زيت —|جنيه[)]/.test(l)).length, n: labels.length };
+    }""")
+    check('📖 جدول الزيوت: عناوين الفئات بقت عناوين مش أسماء خانات', r['groups'] >= 1 and r['heads'] >= 1 and r['bad'] == 0 and r['n'] > 0, r)
+    r = await page.evaluate("""() => {
+      const c = Array.from(document.querySelectorAll('#tab-inventory .card.cc')).find(x => x.querySelector('#equipmentTable'));
+      const closed0 = c.classList.contains('cc-closed');
+      c.querySelector(':scope > h2').click();
+      const open1 = !c.classList.contains('cc-closed');
+      const saved = JSON.parse(localStorage.getItem('tayyib_ui_cards') || '{}')[c.dataset.ccKey];
+      c.querySelector(':scope > h2').click();
+      document.getElementById('equipmentTable').scrollIntoView();
+      return { closed0, open1, saved, openAgain: !c.classList.contains('cc-closed') };
+    }""")
+    check('📂 قسم المعدات مقفول أول مرة، وبيتفتح من عنوانه، والاختيار بيتحفظ', r['closed0'] and r['open1'] and r['saved'] == 1, r)
+    check('📂 لو الكود راح لحاجة جوه قسم مقفول، القسم بيتفتح لوحده', r['openAgain'], r)
+    await page.evaluate("showTab('shareholders')"); await page.wait_for_timeout(300)
+    r = await page.evaluate("""() => {
+      const td = document.querySelector('#sectionATable td:has(.act-more)');
+      if(!td) return null;
+      const vis = Array.from(td.querySelectorAll(':scope > .btn')).filter(x => getComputedStyle(x).display !== 'none');
+      return { visible: vis.length, hidden: td.querySelectorAll('.act-hide').length, delHidden: !!td.querySelector('.btn.danger.act-hide') };
+    }""")
+    check('⋯ سطر المساهم: 3 زراير ظاهرة بس، و«حذف» جوه القايمة', r and r['visible'] == 3 and r['hidden'] >= 2 and r['delHidden'], r)
+    check('📖 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

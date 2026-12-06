@@ -983,6 +983,144 @@
     html.printing-stmt #stmtSheet table, html.printing-stmt #stmtSheet .st-cards{page-break-inside:auto;}
     html.printing-stmt #stmtSheet tr{page-break-inside:avoid;}
   }
+
+  /* ══════════════════════════════════════════════════════════════════
+     📖 واجهة أسهل في القراءة (ديسمبر 2026)
+     • خط أكبر وتباين أوضح   • الجداول على الموبايل = كروت مضغوطة (3 أرقام في السطر)
+     • كل قسم بيتقفل ويتفتح من عنوانه   • الزراير الزيادة في قايمة «⋯»
+     الحسابات والبيانات ما اتلمستش — ده شكل بس.
+     ══════════════════════════════════════════════════════════════════ */
+  :root{ --ink-3:#6f6254; --muted:var(--ink-3); }
+  html[data-theme="dark"]{ --ink-3:#b3a596; }
+  body{font-size:15px; line-height:1.65;}
+  .card h2{font-size:16px; line-height:1.45;}
+  label{font-size:13px;}
+  .muted{font-size:13px; line-height:1.7;}
+  table{font-size:14px;}
+  th{font-size:13px;}
+  td{padding:10px 12px;}
+  .btn.small{font-size:13px;}
+  .pill, .statusPill{font-size:12.5px;}
+  .est{font-size:12px;}
+  /* الأرقام: نفس العرض عشان تتقري تحت بعض */
+  td, .kpi-v, .kpi-mini b, .sc-price{font-variant-numeric:tabular-nums;}
+  /* صفوف الجدول بالتناوب على الكمبيوتر — العين ما تتوهش في السطر */
+  @media (min-width:1024px){
+    main table:not(.no-zebra) > tbody > tr:nth-child(even):not(.tbl-head):not(.tbl-group) > td{background:color-mix(in srgb, var(--surface-2) 70%, transparent);}
+    main table input:not([type="checkbox"]):not([type="radio"]), main table select{min-height:36px; padding:6px 10px; font-size:14px;}
+    tr.tbl-group > th{background:var(--surface-3) !important; color:var(--ink) !important; font-size:15px !important; border-bottom:0;}
+  }
+
+  /* ─── 📂 الأقسام بتتقفل وتتفتح من عنوانها ─── */
+  .card.cc > h2{cursor:pointer; user-select:none; -webkit-user-select:none;}
+  .card.cc > h2 .cc-chev{margin-inline-start:auto; flex-shrink:0; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; color:var(--ink-3); background:var(--surface-2); border:1px solid var(--line); transition:transform .18s;}
+  .card.cc > h2 .help-toggle + .cc-chev, .card.cc > h2 .help-toggle ~ .cc-chev{margin-inline-start:6px;}
+  .card.cc > h2 .cc-chev svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
+  .card.cc.cc-closed > h2 .cc-chev{transform:rotate(90deg);}
+  .card.cc .cc-sum{display:none; font-size:13px; font-weight:600; color:var(--ink-3); background:var(--surface-3); border-radius:var(--r-pill); padding:2px 10px; white-space:nowrap;}
+  .card.cc.cc-closed .cc-sum:not(:empty){display:inline-block;}
+  .card.cc.cc-closed > :not(h2){display:none !important;}
+  .card.cc.cc-closed > h2{margin-bottom:0; padding-bottom:0; border-bottom:0;}
+  .card.cc.cc-closed{padding-top:14px; padding-bottom:14px;}
+  .card.cc > h2:focus-visible{outline:2px solid var(--brand); outline-offset:4px; border-radius:6px;}
+
+  /* ─── 🧭 شريط «انتقل لـ» فوق الصفحات الطويلة ─── */
+  .jump-bar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 var(--s3);}
+  .jump-bar .jb-t{font-size:13px; color:var(--ink-3); font-weight:600; white-space:nowrap; flex-shrink:0;}
+  .jump-bar button{min-height:34px; padding:0 12px; border-radius:var(--r-pill); border:1px solid var(--line); background:var(--surface); color:var(--ink-2); font:inherit; font-size:13px; font-weight:600; cursor:pointer;}
+  .jump-bar button:hover{border-color:var(--brand); color:var(--brand);}
+  .jump-bar .jb-all{margin-inline-start:auto; background:none; border-style:dashed;}
+  @media (max-width:1023px){
+    .jump-bar{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 calc(-1 * var(--s3)) var(--s3); padding:0 var(--s3);}
+    .jump-bar::-webkit-scrollbar{display:none;}
+    .jump-bar button{flex:0 0 auto; min-height:38px;}
+  }
+
+  /* ─── ⋯ الزراير الزيادة ─── */
+  .act-more{min-width:44px; justify-content:center; font-size:18px !important; letter-spacing:1px; font-weight:700 !important;}
+  .act-hide{display:none !important;}
+
+  /* ─── 📱 الجداول على الموبايل: كارت مضغوط — العنوان فوق، والأرقام 3 جنب بعض (الاسم الصغير فوق الرقم) ─── */
+  @media (max-width:1023px){
+    table.tbl-cards > tbody > tr:not(.tbl-head):not(.tbl-group), table.tbl-cards > tr:not(.tbl-head):not(.tbl-group){
+      display:grid !important; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px 12px; padding:12px 14px; margin-bottom:10px;
+    }
+    table.tbl-cards td{
+      display:flex !important; flex-direction:row; flex-wrap:wrap; align-items:center; align-content:space-between; justify-content:flex-start; gap:3px 6px;
+      padding:0 !important; min-height:0; text-align:right; font-size:15.5px; font-weight:600; color:var(--ink); min-width:0; overflow-wrap:break-word;
+    }
+    /* اسم العمود صغير فوق الرقم، والأرقام اللي في نفس السطر بتقف على خط واحد */
+    table.tbl-cards td[data-label]::before{flex:0 0 100%; font-size:12.5px; font-weight:500; max-width:100%; line-height:1.4; color:var(--ink-3);}
+    table.tbl-cards td.td-empty{display:none !important;}
+    table.tbl-cards td.td-date{white-space:nowrap; font-size:14.5px;}
+    table.tbl-cards td.td-date > *{white-space:normal; font-size:12.5px;}
+    table.tbl-cards td:has(.contact-btns){grid-column:1 / -1; direction:rtl;}
+    /* أول خانة = اسم الصنف/الشخص: سطر كامل */
+    table.tbl-cards td:first-child{grid-column:1 / -1; align-items:center; align-content:center; gap:6px; font-size:16.5px; font-weight:700; padding-bottom:2px !important; margin-bottom:0; border-bottom:0 !important;}
+    /* خانات من غير اسم، أو عريضة، أو زراير: سطر كامل */
+    table.tbl-cards td:not([data-label]), table.tbl-cards td[colspan]{grid-column:1 / -1;}
+    table.tbl-cards td:last-child:has(.btn){grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; gap:8px; padding-top:10px !important; border-top:1px solid var(--line) !important;}
+    table.tbl-cards td:last-child:has(.btn) .btn{flex:1 1 auto; justify-content:center; min-height:42px; margin:0;}
+    table.tbl-cards td:last-child:has(.btn) .btn.act-more{flex:0 0 52px;}
+    table.tbl-cards input:not([type="checkbox"]):not([type="radio"]), table.tbl-cards select{flex:1 1 64px; width:auto !important; max-width:100% !important; min-width:0; min-height:42px; font-size:16px; font-weight:600;}
+    /* عنوان المجموعة (رجالي / حريمي ...) */
+    table.tbl-cards tr.tbl-group{display:block !important; background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; margin:16px 0 8px !important;}
+    table.tbl-cards tr.tbl-group > th{display:block; background:var(--surface-3) !important; color:var(--ink) !important; border:0; border-radius:var(--r-sm); padding:10px 12px !important; font-size:15px !important; line-height:1.6;}
+    table.tbl-cards tr.tbl-head{display:none !important;}
+    /* صف ملاحظة تحت الكارت (آخر الحركات ...) */
+    table.tbl-cards tr.tbl-wide{display:block !important; background:var(--surface-2) !important; box-shadow:none !important; margin-top:-6px; padding:8px 12px !important; font-size:13px;}
+    table.tbl-cards tr.tbl-wide > td{display:block !important; font-size:13px !important; font-weight:400 !important; color:var(--ink-2); padding:0 !important; border:0 !important;}
+    /* الكروت جوّه بعض ما تبانش ككروت مزدوجة */
+    .tbl-wrap{overflow-x:visible;}
+    .tbl-wrap:has(> table:not(.tbl-cards)){overflow-x:auto;}
+  }
+  @media (max-width:360px){
+    table.tbl-cards > tbody > tr:not(.tbl-head):not(.tbl-group), table.tbl-cards > tr:not(.tbl-head):not(.tbl-group){grid-template-columns:repeat(2, minmax(0, 1fr));}
+  }
+
+  /* ─── 💰 ملخص قيمة المخزون: أرقام في شبكة بدل سطر طويل ─── */
+  .inv-sum{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap:8px;}
+  .inv-sum > div{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:9px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface-2); font-size:14px;}
+  .inv-sum > div span{color:var(--ink-2);}
+  .inv-sum > div b{white-space:nowrap; color:var(--ink);}
+  .inv-sum > div.zero{opacity:.55;}
+  .inv-total{margin-bottom:8px; padding:14px 16px; border-radius:var(--r-md); background:var(--brand-soft); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;}
+  .inv-total .it-l{font-weight:700; color:var(--ink);}
+  .inv-total .it-v{font-size:24px; font-weight:700; color:var(--brand); white-space:nowrap;}
+  .inv-split{margin:0 0 12px; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:14px; color:var(--ink-2);}
+  .inv-split b{color:var(--ink);}
+
+  /* ─── 💵 ملخص فلوس: الرقم الكبير فوق، والتفاصيل تحت بعض ─── */
+  .grandTotal:has(.money-big), .grandTotal:has(.inv-total){background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important;}
+  .money-big{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 16px; border-radius:var(--r-md); background:var(--ok-soft); margin-bottom:10px;}
+  .money-big.neg{background:var(--danger-soft);}
+  .money-big span{font-weight:700; color:var(--ink); font-size:15px;}
+  .money-big b{font-size:26px; color:var(--ok); white-space:nowrap;}
+  .money-big.neg b{color:var(--danger);}
+  .money-big b small{font-size:14px; font-weight:600;}
+  .money-rows{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden;}
+  .money-rows > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 12px; font-size:14.5px; color:var(--ink-2);}
+  .money-rows > div + div{border-top:1px solid var(--line);}
+  .money-rows small{color:var(--ink-3); font-size:12.5px;}
+  .money-rows b{white-space:nowrap; font-size:16px; unicode-bidi:isolate;}
+  .money-rows b.pos{color:var(--ok);} .money-rows b.neg{color:var(--danger);}
+  .money-alert{margin-top:8px; padding:9px 12px; border-radius:var(--r-sm); font-size:14px; font-weight:600;}
+  .money-alert.warn{background:var(--orange-soft); color:var(--orange);}
+  .money-alert.bad{background:var(--danger-soft); color:var(--danger);}
+  @media (max-width:1023px){ .cal-legend{display:none;} }   /* الملخص اللي بيشرحه مش ظاهر في خانات الموبايل أصلاً */
+  .card-head-btn, .rename-btn{margin-inline-end:6px;}
+
+  @media (max-width:1023px){
+    .inv-sum{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px;}
+    .inv-sum > div{flex-direction:column; align-items:flex-start; gap:0; padding:8px 10px; font-size:13px;}
+    .inv-sum > div b{font-size:16px;}
+    .inv-sum > div.zero{display:none;}   /* البنود اللي قيمتها صفر مالهاش لازمة على الموبايل */
+  }
+
+  /* زرار «حذف» جوه قايمة ⋯ يفضل أحمر في الوضعين */
+  .ui-dialog .btn.primary-danger{background:var(--danger) !important; color:#fff !important; border-color:var(--danger) !important;}
+  html[data-theme="dark"] .ui-dialog .btn.primary-danger{background:#a83a35 !important;}
+
 </style>
 </head>
 <body>
@@ -1930,6 +2068,12 @@
   <!-- ===== INVENTORY TAB ===== -->
   <div class="tab" id="tab-inventory">
 
+    <!-- 📊 ملخص القيمة فوق: أول حاجة تشوفها -->
+    <div class="card">
+      <h2>الإجمالي الكلي للمخزون</h2>
+      <div class="grandTotal" id="grandTotalBox"></div>
+    </div>
+
     <div class="card">
       <h2>الزجاجات الفاضية (للبيع)</h2>
       <table id="bottlesTable"></table>
@@ -2036,10 +2180,6 @@
 
     </div>
 
-    <div class="card">
-      <h2>الإجمالي الكلي للمخزون</h2>
-      <div class="grandTotal" id="grandTotalBox"></div>
-    </div>
 
   </div>
 
@@ -4259,16 +4399,19 @@ window.alert = function(message){
 
 // ℹ️ فقرات الشرح الطويلة → زرار «شرح» بيفتحها (الشرح موجود زي ما هو، بس مش واخد مساحة)
 function collapseLongHelp(){
-  document.querySelectorAll('main .card > p.muted:not([data-help])').forEach(p => {
+  // 📖 أي فقرة شرح أطول من سطرين تقريباً (حتى لو جوه صندوق داخلي) — التحذيرات ⚠️ بتفضل ظاهرة
+  document.querySelectorAll('main .card p.muted:not([data-help])').forEach(p => {
     const txt = (p.textContent || '').trim();
     const card = p.closest('.card');
-    if(txt.length < 150 || /⚠️|❗/.test(txt) || (card && card.querySelector('#resetBtn, #testDataBtn'))){ p.dataset.help = 'short'; return; }
+    if(txt.length < 95 || /⚠️|❗/.test(txt) || p.closest('td, .ui-dialog, #tab-sale, #tab-calc') || (card && card.querySelector('#resetBtn, #testDataBtn'))){ p.dataset.help = 'short'; return; }
     p.dataset.help = 'long';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'help-toggle'; b.setAttribute('aria-expanded', 'false');
     b.innerHTML = 'ℹ️ <span>شرح</span>';
-    b.addEventListener('click', () => { const open = p.classList.toggle('open'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    b.addEventListener('click', e => { e.stopPropagation(); const open = p.classList.toggle('open'); b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
     const h2 = card && card.querySelector(':scope > h2');
-    if(h2 && h2.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING && !h2.querySelector('.help-toggle')) h2.appendChild(b);
+    if(h2 && p.parentElement === card && h2.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING && !h2.querySelector('.help-toggle')){
+      const chev = h2.querySelector('.cc-chev'); if(chev) h2.insertBefore(b, chev); else h2.appendChild(b);
+    }
     else { b.classList.add('loose'); p.parentNode.insertBefore(b, p); }
   });
 }
@@ -4332,21 +4475,32 @@ function contactBtns(phone){
   return `<span class="contact-btns"><a href="tel:${d}" aria-label="اتصال" title="اتصال">📞</a><a class="wa" href="https://wa.me/${waNumber(phone)}" target="_blank" rel="noopener" aria-label="واتساب" title="واتساب">واتساب</a></span>`;
 }
 // 📱 الجداول بتبقى كروت على الموبايل: كل خانة بتاخد اسم العمود بتاعها
+// • صف عناوين = صف كل خاناته TH وفيه خانتين أو أكتر (ممكن يتكرر جوه نفس الجدول، زي جدول الزيوت لكل فئة)
+// • صف فيه TH واحدة عريضة (colspan) = عنوان مجموعة → بيظهر كعنوان صغير مش ككارت
 function labelTableCells(t){
   const rows = Array.from(t.rows);
-  const head = rows.find(r => r.cells.length && Array.from(r.cells).every(c => c.tagName === 'TH'));
-  if(!head) return;
-  const names = []; Array.from(head.cells).forEach(c => { const n = (c.textContent || '').trim(); for(let k = 0; k < (c.colSpan || 1); k++) names.push(n); });
-  if(names.length < 4) return;
-  head.classList.add('tbl-head');
+  const isHead = r => r.cells.length >= 2 && Array.from(r.cells).every(c => c.tagName === 'TH');
+  const isGroup = r => r.cells.length === 1 && r.cells[0].tagName === 'TH' && (r.cells[0].colSpan || 1) > 1;
+  const namesOf = r => { const n = []; Array.from(r.cells).forEach(c => { const x = (c.textContent || '').trim(); for(let k = 0; k < (c.colSpan || 1); k++) n.push(x); }); return n; };
+  const heads = rows.filter(isHead);
+  if(!heads.length || !heads.some(h => namesOf(h).length >= 4)) return;
   t.classList.add('tbl-cards');
+  let names = [];
   rows.forEach(r => {
-    if(r === head) return;
-    let col = 0;
+    if(isHead(r)){ r.classList.add('tbl-head'); names = namesOf(r); return; }
+    if(isGroup(r)){ r.classList.add('tbl-group'); return; }
+    let col = 0, cells = 0;
     Array.from(r.cells).forEach(c => {
       if(c.tagName === 'TD' && !c.hasAttribute('data-label') && (c.colSpan || 1) === 1 && names[col]) c.setAttribute('data-label', names[col]);
-      col += c.colSpan || 1;
+      // خانة فاضية («—») ما لهاش لازمة على الموبايل
+      if(c.tagName === 'TD' && col > 0){
+        const tx = (c.textContent || '').trim();
+        c.classList.toggle('td-empty', /^[—–\-]?$/.test(tx) && !c.querySelector('input, select, button, textarea'));
+        c.classList.toggle('td-date', /^\d{4}-\d{2}-\d{2}/.test(tx));   // التاريخ ما يتقسمش على سطرين
+      }
+      col += c.colSpan || 1; cells++;
     });
+    if(cells === 1 && (r.cells[0].colSpan || 1) > 1) r.classList.add('tbl-wide');   // صف ملاحظة / آخر الحركات
   });
 }
 function labelAllTables(){
@@ -7367,7 +7521,7 @@ async function renameInventoryItem(cat, oldName){
 }
 
 function renameBtn(cat, name){
-  return `<button class="btn secondary small" title="تعديل الاسم" onclick="renameInventoryItem('${cat}','${escAttr(name)}')" style="padding:2px 7px;font-size:max(var(--fs-min), 12px);margin-right:6px;">✏️</button>`;
+  return `<button class="btn secondary small" title="تعديل الاسم" onclick="renameInventoryItem('${cat}','${escAttr(name)}')" style="padding:2px 7px;font-size:max(var(--fs-min), 12px);margin-left:8px;">✏️</button>`;
 }
 
 function renderInventory(){
@@ -7503,15 +7657,15 @@ function renderInventory(){
   DATA.readyPerfumes.forEach(r=>{ readyPerfumesTotal += r.remaining*r.unitCost; });
 
   const grandTotal = bottlesTotal + oilsTotal + materialsTotal + glassTotal + contentTotal + baliTotal + equipmentTotal + suppliesTotal + framesTotal + baliMixesTotal + baliBatchesTotal + standBatchesTotal + readyPerfumesTotal;
+  // 📊 ملخص القيمة: كل بند في مربع لوحده بدل سطر طويل
+  const _invParts = [['الزيوت', oilsTotal], ['الزجاجات الفاضية', bottlesTotal], ['الخامات', materialsTotal], ['العطور الجاهزة', readyPerfumesTotal],
+    ['عبوات التعتيق (زجاج)', glassTotal], ['محتوى العبوات المشغولة', contentTotal], ['عبوات بلي', baliTotal], ['خلطات البلي', baliMixesTotal],
+    ['البلي المصنّع', baliBatchesTotal], ['الاستندات المجمّعة', standBatchesTotal], ['مستلزمات إضافية', suppliesTotal], ['المعدات', equipmentTotal]];
   document.getElementById('grandTotalBox').innerHTML = `
-    الزجاجات: ${sfmt(bottlesTotal)} جنيه — الزيوت: ${sfmt(oilsTotal)} جنيه — الخامات: ${sfmt(materialsTotal)} جنيه —
-    عبوات التعتيق (زجاج): ${sfmt(glassTotal)} جنيه — محتوى العبوات المشغولة: ${sfmt(contentTotal)} جنيه —
-    عبوات بلي: ${sfmt(baliTotal)} جنيه — المعدات: ${sfmt(equipmentTotal)} جنيه — مستلزمات إضافية: ${sfmt(suppliesTotal)} جنيه —
-    خلطات البلي: ${sfmt(baliMixesTotal)} جنيه — البلي المصنّع: ${sfmt(baliBatchesTotal)} جنيه — الاستندات المجمّعة: ${sfmt(standBatchesTotal)} جنيه —
-    العطور الجاهزة: ${sfmt(readyPerfumesTotal)} جنيه
-    <br>منها معدات (أصول ثابتة): ${sfmt(equipmentTotal)} جنيه — مخزون استهلاكي قابل للتحويل لكاش: ${sfmt(grandTotal-equipmentTotal)} جنيه
-    <br><b style="font-size:18px;">الإجمالي الكلي: ${sfmt(grandTotal)} جنيه</b>
-    <br><span class="muted">ملاحظة: ده قيمة المخزون والأصول فقط — مش بيشمل الكاش في إيدك ولا الفلوس اللي في الشارع (تحصيل).</span>
+    <div class="inv-total"><span class="it-l">الإجمالي الكلي</span><span class="it-v">${sfmt(grandTotal)} <small style="font-size:14px;">جنيه</small></span></div>
+    <div class="inv-split"><span>📦 مخزون يتحوّل لكاش: <b>${sfmt(grandTotal-equipmentTotal)}</b></span><span>🛠 معدات (أصول ثابتة): <b>${sfmt(equipmentTotal)}</b></span></div>
+    <div class="inv-sum">${_invParts.map(([l, v]) => `<div class="${Math.abs(v) < 0.005 ? 'zero' : ''}"><span>${l}</span><b>${sfmt(v)}</b></div>`).join('')}</div>
+    <p class="muted" style="margin:8px 0 0;">ده قيمة المخزون والأصول بس — مش شامل الكاش ولا الفلوس اللي في الشارع.</p>
   `;
   return grandTotal;
 }
@@ -7788,10 +7942,12 @@ function renderShareholders(){
   const grandExp = totalExpA + invExp + ownExp;
   const grandNet = grandSales + grandExp;
   document.getElementById('shareholdersSummaryBox').innerHTML = `
-    أرباح المبيعات: <b style="color:var(--ok);">${sfmt(grandSales)}</b> جنيه<br>
-    المصروفات: <b style="color:var(--danger);">${sfmt(grandExp)}</b> جنيه<br>
-    <b style="font-size:20px; color:${grandNet>=0?'#1d8348':'#c0392b'};">صافي الأرباح: ${sfmt(grandNet)} جنيه</b>
-    <br><span class="muted">عند إغلاق اليوم: الصافي يُضاف على رأس المال، وأرباح القسم الثاني تتحوّل لرصيد مازن المحتجز في القسم الثاني (بترجع للقسم الأول تلقائيًا لما تبقى فيه مساحة تحت رأس المال).</span>
+    <div class="money-big ${grandNet>=0?'pos':'neg'}"><span>صافي الأرباح</span><b><bdi dir="ltr">${sfmt(grandNet)}</bdi> <small>جنيه</small></b></div>
+    <div class="money-rows">
+      <div><span>أرباح المبيعات</span><b class="pos" dir="ltr">${sfmt(grandSales)}</b></div>
+      <div><span>المصروفات</span><b class="neg" dir="ltr">${sfmt(grandExp)}</b></div>
+    </div>
+    <p class="muted" style="margin:10px 0 0;">عند إغلاق اليوم: الصافي يُضاف على رأس المال، وأرباح القسم الثاني تتحوّل لرصيد مازن المحتجز في القسم الثاني (بترجع للقسم الأول تلقائيًا لما تبقى فيه مساحة تحت رأس المال).</p>
   `;
 
   /* ─── كارت النسبة المتحركة ─── */
@@ -9471,6 +9627,7 @@ function openSaleEdit(id){
   document.getElementById('saleEditStatus').value = s.status||'تجهيز';
   document.getElementById('saleEditOrder').value = (s.orderStatus && s.orderStatus!=='ملغي') ? s.orderStatus : 'تم التأكيد';
   document.getElementById('saleEditCard').style.display = 'block';
+  if(window.uiOpenCard) uiOpenCard(document.getElementById('saleEditCard').closest('.card.cc'));
   updateSaleEditDebtDisplay();
   window.scrollTo({top:0, behavior:'smooth'});
 }
@@ -10233,6 +10390,7 @@ function editCustomer(id){
   document.getElementById('customerFormContactDays').value = c.contactDays||'';
   document.getElementById('customerFormNextContact').value = c.nextContact||'';
   document.getElementById('customerFormNotes').value = c.notes||'';
+  if(window.uiOpenCard) uiOpenCard(document.getElementById('customerEditId').closest('.card'));   // الفورم لو مقفول يتفتح
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
@@ -12322,14 +12480,16 @@ function renderCash(){
   const c = computeCash();
   const totalDebts = (DATA.debts||[]).filter(d=>!d.settled).reduce((s,d)=>s+(Number(d.remaining)||0),0);
   document.getElementById('cashSummaryBox').innerHTML = `
-    تحصيل مبيعات (منتهي، غير المساهمين، صافي المدفوع فعلياً): +${sfmt(c.cashIn)} جنيه<br>
-    إيداعات يدوية (شامل تحصيل الديون): +${sfmt(c.manualIn)} جنيه<br>
-    مصروفات ومشتريات: −${sfmt(c.cashOut)} جنيه<br>
-    سحوبات يدوية: −${sfmt(c.manualOut)} جنيه<br>
-    <b style="font-size:20px; color:${c.balance>=0?'#1d8348':'#c0392b'};">رصيد الكاش الحالي: ${sfmt(c.balance)} جنيه</b>
-    ${c.mfgPending > 0 ? `<br><span style="color:var(--orange); font-weight:bold;">⏳ تكاليف تصنيع معلّقة: ${sfmt(c.mfgPending)} جنيه (لم تُخصم بعد)</span>` : ''}
-    ${totalDebts > 0 ? `<br><span style="color:var(--bad); font-weight:bold;">💳 ديون قائمة على العملاء: ${sfmt(totalDebts)} جنيه (لم تدخل الكاش بعد)</span>` : ''}
-    <br><span class="muted">ملاحظة: بيع المساهم لا يدخل كاش (بيتخصم من رأس ماله). البيعة العادية (بدون دفع جزئي) لسه مش «منتهي» مش متحسبة كاش لحد ما تخلص. أما البيعة بدفع جزئي فبتدخل الكاش بالمبلغ المدفوع فوراً بغض النظر عن حالة تجهيز الطلب، والباقي بيدخل الكاش لما تحصّله من تاب الديون. والعربون بيدخل الكاش فوراً، والباقي بيدخل لما البيعة توصل «منتهي» — ولو الطلب اتلغى، المبلغ المسترد بيظهر هنا كحركة «خروج».</span>
+    <div class="money-big ${c.balance>=0?'pos':'neg'}"><span>رصيد الكاش الحالي</span><b><bdi dir="ltr">${sfmt(c.balance)}</bdi> <small>جنيه</small></b></div>
+    <div class="money-rows">
+      <div><span>تحصيل مبيعات <small>(منتهي، غير المساهمين، صافي المدفوع فعلياً)</small></span><b class="pos" dir="ltr">+${sfmt(c.cashIn)}</b></div>
+      <div><span>إيداعات يدوية <small>(شامل تحصيل الديون)</small></span><b class="pos" dir="ltr">+${sfmt(c.manualIn)}</b></div>
+      <div><span>مصروفات ومشتريات</span><b class="neg" dir="ltr">−${sfmt(c.cashOut)}</b></div>
+      <div><span>سحوبات يدوية</span><b class="neg" dir="ltr">−${sfmt(c.manualOut)}</b></div>
+    </div>
+    ${c.mfgPending > 0 ? `<div class="money-alert warn">⏳ تكاليف تصنيع معلّقة: <b>${sfmt(c.mfgPending)}</b> جنيه (لم تُخصم بعد)</div>` : ''}
+    ${totalDebts > 0 ? `<div class="money-alert bad">💳 ديون قائمة على العملاء: <b>${sfmt(totalDebts)}</b> جنيه (لم تدخل الكاش بعد)</div>` : ''}
+    <p class="muted" style="margin:10px 0 0;">ملاحظة: بيع المساهم لا يدخل كاش (بيتخصم من رأس ماله). البيعة العادية (بدون دفع جزئي) لسه مش «منتهي» مش متحسبة كاش لحد ما تخلص. أما البيعة بدفع جزئي فبتدخل الكاش بالمبلغ المدفوع فوراً بغض النظر عن حالة تجهيز الطلب، والباقي بيدخل الكاش لما تحصّله من تاب الديون. والعربون بيدخل الكاش فوراً، والباقي بيدخل لما البيعة توصل «منتهي» — ولو الطلب اتلغى، المبلغ المسترد بيظهر هنا كحركة «خروج».</p>
   `;
   // عرض/إخفاء كارت تسوية التصنيع
   const settleCard = document.getElementById('mfgSettleCard');
@@ -13422,6 +13582,154 @@ try {
   try{ authInit(); }catch(_e){}
   if(banner){ banner.style.display='block'; banner.innerHTML='⚠️ خطأ في تشغيل التطبيق: '+e.message+'<br>جرّب امسح بيانات المتصفح أو استورد نسخة احتياطية.'; }
 }
+</script>
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   📖 طبقة الواجهة السهلة (شكل بس — مفيش ولا حساب اتغيّر هنا)
+   1) كل قسم (كارت) بيتقفل ويتفتح من عنوانه، والتطبيق بيفتكر اختيارك
+   2) شريط «انتقل لـ» فوق الصفحات الطويلة
+   3) لو في سطر أكتر من 3 زراير: أول اتنين ظاهرين والباقي في «⋯»
+   ══════════════════════════════════════════════════════════════════ */
+(function(){
+  const KEY = 'tayyib_ui_cards';
+  // الأقسام اللي بتستخدم قليل → مقفولة أول مرة (وتقدر تفتحها وهتفضل مفتوحة)
+  const CLOSED_BY_DEFAULT = {
+    inventory: ['عبوات التعتيق', 'عبوات "بلي"', 'المعدات', 'الأطارات', 'مستلزمات إضافية'],
+    shareholders: ['التغيير في أموال المساهمين'],
+    cash: ['تعديل يدوي على الكاش', 'سجل التعديلات اليدوية'],
+    sync: ['سجل النسخ الاحتياطية', 'سجل النسخ في السحابة'],
+    aging: ['إضافة عبوات تعتيق جديدة'],
+    baliMaking: ['الجرد الشهري'],
+    purchases: ['حساب مورد الخشب'],
+    customers: ['إضافة / تعديل عميل'],
+    dashboard: ['تنبيهات المخزون المنخفض'],
+    analysis: ['المصروفات خلال الفترة', 'تنبيهات المخزون المنخفض', 'المبيعات حسب القناة', 'أفضل العملاء', 'خط البيع والتحصيل', 'سرعة التحصيل', 'عملاء محتاجين تنشيط']
+  };
+  const JUMP_TABS = ['inventory', 'shareholders', 'analysis', 'purchases', 'sync'];
+  const NO_COLLAPSE_TABS = ['sale', 'calc', 'debts'];
+  const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+  let saved = {};
+  try{ saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){}
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(saved)); }catch(e){} };
+
+  const titleOf = h2 => {
+    let t = '';
+    h2.childNodes.forEach(n => { if(n.nodeType === 3) t += n.textContent; else if(n.nodeType === 1 && !n.matches('.help-toggle, .cc-chev, .cc-sum')) t += n.textContent; });
+    return t.replace(/\s+/g, ' ').trim();
+  };
+  const shortTitle = t => t.replace(/^[^\p{L}\p{N}"«]+/u, '').split(/ — | \(|:/)[0].replace(/"/g, '').trim().slice(0, 24);
+
+  function topCards(tab){ return Array.from(tab.querySelectorAll('.card')).filter(c => !c.parentElement.closest('.card') && c.querySelector(':scope > h2')); }
+
+  function setOpen(card, open, remember){
+    card.classList.toggle('cc-closed', !open);
+    const h2 = card.querySelector(':scope > h2'); if(h2) h2.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(remember && card.dataset.ccKey){ saved[card.dataset.ccKey] = open ? 1 : 0; save(); }
+    if(open) updateSum(card);
+  }
+  window.uiOpenCard = card => { if(card && card.classList.contains('cc-closed')) setOpen(card, true, true); };
+
+  function updateSum(card){
+    const s = card.querySelector(':scope > h2 .cc-sum'); if(!s) return;
+    const rows = card.querySelectorAll('table tr:not(.tbl-head):not(.tbl-group):not(.tbl-wide)');
+    let n = 0; rows.forEach(r => { if(r.querySelector('td') && !r.querySelector('td[colspan]')) n++; });
+    const v = n ? (n + (card.closest('#tab-inventory') ? ' صنف' : ' سطر')) : '';
+    if(s.textContent !== v) s.textContent = v;   // ما نلمسش الصفحة لو مفيش تغيير (عشان المراقب ما يلفّش)
+  }
+
+  function initCards(){
+    document.querySelectorAll('main .tab').forEach(tab => {
+      const tid = (tab.id || '').replace(/^tab-/, '');
+      if(NO_COLLAPSE_TABS.includes(tid)) return;
+      topCards(tab).forEach(card => {
+        if(card.classList.contains('cc') || card.id === 'saleEditCard') return;
+        const h2 = card.querySelector(':scope > h2');
+        const title = titleOf(h2);
+        card.classList.add('cc'); card.dataset.ccKey = tid + '|' + title;
+        h2.setAttribute('role', 'button'); h2.setAttribute('tabindex', '0');
+        const sum = document.createElement('span'); sum.className = 'cc-sum';
+        const chev = document.createElement('span'); chev.className = 'cc-chev'; chev.innerHTML = CHEV;
+        h2.appendChild(sum); h2.appendChild(chev);
+        const tog = () => setOpen(card, card.classList.contains('cc-closed'), true);
+        h2.addEventListener('click', e => { if(e.target.closest('button:not(.cc-chev), a, input, select, label')) return; tog(); });
+        h2.addEventListener('keydown', e => { if(e.target !== h2) return; if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tog(); } });
+        const key = card.dataset.ccKey;
+        const def = !(CLOSED_BY_DEFAULT[tid] || []).some(x => title.includes(x));
+        setOpen(card, key in saved ? !!saved[key] : def, false);
+      });
+    });
+  }
+
+  function initJumpBars(){
+    JUMP_TABS.forEach(tid => {
+      const tab = document.getElementById('tab-' + tid); if(!tab || tab.querySelector('.jump-bar')) return;
+      const cards = topCards(tab).filter(c => c.classList.contains('cc'));
+      if(cards.length < 4) return;
+      const bar = document.createElement('nav'); bar.className = 'jump-bar'; bar.setAttribute('aria-label', 'انتقل لقسم');
+      bar.innerHTML = '<span class="jb-t">انتقل لـ:</span>';
+      cards.forEach(card => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.textContent = shortTitle(titleOf(card.querySelector(':scope > h2')));
+        b.addEventListener('click', () => {
+          setOpen(card, true, true);
+          const y = card.getBoundingClientRect().top + window.scrollY - (window.innerWidth < 1024 ? 64 : 72);
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        });
+        bar.appendChild(b);
+      });
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'jb-all';
+      const lbl = () => { all.textContent = cards.every(c => c.classList.contains('cc-closed')) ? '⊕ افتح الكل' : '⊖ اقفل الكل'; };
+      all.addEventListener('click', () => { const openAll = cards.every(c => c.classList.contains('cc-closed')); cards.forEach(c => setOpen(c, openAll, true)); lbl(); });
+      cards.forEach(c => c.querySelector(':scope > h2').addEventListener('click', () => setTimeout(lbl, 0)));
+      lbl(); bar.appendChild(all);
+      const first = cards[0]; first.parentElement.insertBefore(bar, first);
+    });
+  }
+
+  // ⋯ لو في خانة أكتر من 3 زراير: أول اتنين ظاهرين، والباقي (ومنهم «حذف») في قايمة
+  function compactActions(){
+    document.querySelectorAll('main td, main .sc-actions').forEach(box => {
+      if(box.closest('#tab-sale, #tab-calc')) return;
+      const btns = Array.from(box.querySelectorAll(':scope > button.btn:not(.act-more)'));
+      if(btns.length < 4 || box.querySelector(':scope > .act-more')) return;
+      const keep = btns.filter(b => !b.classList.contains('danger')).slice(0, 2);
+      const extra = btns.filter(b => !keep.includes(b));
+      extra.forEach(b => b.classList.add('act-hide'));
+      const more = document.createElement('button'); more.type = 'button';
+      more.className = 'btn secondary small act-more'; more.textContent = '⋯'; more.title = 'المزيد'; more.setAttribute('aria-label', 'إجراءات تانية');
+      more.addEventListener('click', () => {
+        const row = box.closest('tr'); const first = row && row.cells[0];
+        const t = first ? (first.innerText || '').split('\n')[0].trim() : '';
+        uiActions(t || 'إجراءات', extra.map(b => ({ label: (b.textContent || '').replace(/\s+/g, ' ').trim(), danger: b.classList.contains('danger'), fn: () => b.click() })));
+      });
+      box.appendChild(more);
+    });
+  }
+
+  function pass(){
+    try{ initCards(); }catch(e){ console.warn(e); }
+    try{ if(typeof collapseLongHelp === 'function') collapseLongHelp(); }catch(e){ console.warn(e); }
+    try{ compactActions(); }catch(e){ console.warn(e); }
+    try{ document.querySelectorAll('main .card.cc.cc-closed').forEach(updateSum); }catch(e){}
+  }
+  window.uiPass = pass;
+
+  // 🛟 أمان: أي حاجة الكود بيروحلها (scrollIntoView / focus) جوه قسم مقفول → القسم يتفتح لوحده
+  const _siv = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function(){
+    try{ const c = this.closest && this.closest('.card.cc-closed'); if(c && c !== this) setOpen(c, true, false); }catch(e){}
+    return _siv.apply(this, arguments);
+  };
+  document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('.card.cc-closed'); if(c && !e.target.matches('.card.cc > h2')) setOpen(c, true, false); });
+
+  pass(); initJumpBars();
+  let q = false;
+  const mainEl = document.querySelector('main');
+  if(mainEl && window.MutationObserver){
+    new MutationObserver(() => { if(q) return; q = true; requestAnimationFrame(() => { q = false; pass(); }); }).observe(mainEl, { childList:true, subtree:true });
+  }
+})();
 </script>
 <script type="module">
 
