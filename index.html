@@ -1121,6 +1121,112 @@
   .ui-dialog .btn.primary-danger{background:var(--danger) !important; color:#fff !important; border-color:var(--danger) !important;}
   html[data-theme="dark"] .ui-dialog .btn.primary-danger{background:#a83a35 !important;}
 
+
+  /* ══════════════════════════════════════════════════════════════════
+     📐 مساحة أقل: هيدر أقصر، قايمة جانبية أضيق (وممكن تتصغّر لأيقونات بس)، وتسجيل البيع مضغوط
+     ══════════════════════════════════════════════════════════════════ */
+  /* ── الكمبيوتر: الهيدر والقايمة ── */
+  @media (min-width:1024px){
+    :root{ --header-h:44px; --side-w:196px; }
+    header{padding:0 var(--s3); border-bottom-width:1px;}
+    .hdr-logo{width:28px; height:28px; border-radius:8px; font-size:15px;}
+    header h1{font-size:14.5px;}
+    header .sub{font-size:11px; margin-top:0;}
+    .hdr-icon, .hdr-sync{min-width:32px; height:32px; padding:0 8px; font-size:12.5px;}
+    .hdr-icon .ico{width:17px; height:17px;}
+    #tabNav{padding:6px 8px 16px; gap:1px;}
+    #tabNav .tabBtn{min-height:34px; padding:0 10px; font-size:13.5px; gap:9px; border-radius:8px;}
+    #tabNav .tabBtn .ico{width:18px; height:18px;}
+    #tabNav .tabBtn.active::before{top:7px; bottom:7px;}
+    .navGroupTitle{padding:10px 10px 3px; font-size:11.5px;}
+    main{padding-top:var(--s4);}
+    /* زرار تصغير القايمة */
+    #navMiniBtn{display:flex; align-items:center; justify-content:flex-start; gap:9px; width:100%; min-height:30px; padding:0 10px; margin-bottom:4px; border:1px dashed var(--line); border-radius:8px; background:none; color:var(--ink-3); font:inherit; font-size:12.5px; cursor:pointer;}
+    #navMiniBtn:hover{color:var(--brand); border-color:var(--brand);}
+    #navMiniBtn .ico{width:16px; height:16px; transition:transform .2s;}
+    /* القايمة المصغّرة: أيقونات بس */
+    body.nav-mini{ --side-w:56px; }
+    body.nav-mini #tabNav{padding:6px 6px 16px; overflow-x:hidden;}
+    body.nav-mini #tabNav .tabBtn{justify-content:center; padding:0;}
+    body.nav-mini #tabNav .tabBtn > span:not(.nav-badge){display:none;}
+    body.nav-mini #tabNav .tabBtn .nav-badge{position:absolute; top:6px; left:8px; margin:0;}
+    body.nav-mini .navGroupTitle{font-size:0; padding:0; margin:8px 6px; height:1px; background:var(--line);}
+    body.nav-mini #navMiniBtn{justify-content:center; padding:0;}
+    body.nav-mini #navMiniBtn span{display:none;}
+    body.nav-mini #navMiniBtn .ico{transform:scaleX(-1);}
+  }
+  #navMiniBtn{display:none;}
+  @media (min-width:1024px){ #navMiniBtn{display:flex;} }
+
+  /* ── الموبايل: الصف اللي فوق والشريط اللي تحت أقصر ── */
+  @media (max-width:1023px){
+    :root{ --chrome-h:44px; --nav-h:50px; }
+    .hdr-icon, .hdr-sync{width:32px; min-width:32px; height:32px;}
+    .hdr-icon .ico{width:17px; height:17px;}
+    .hdr-actions{left:6px;}
+    #tabNav, #tabNav.single{margin-left:76px; padding:0 8px 0 4px; gap:5px;}
+    #tabNav .tabBtn{min-height:30px; padding:0 11px; font-size:13px;}
+    #tabNav.single .tabBtn.active{font-size:15px;}
+    #groupBar button{font-size:11.5px; gap:1px;}
+    #groupBar button .ico{width:20px; height:20px; padding:2px 12px;}
+    #groupBar .nav-badge{top:5px;}
+    #fabSale{height:46px; padding:0 16px 0 18px; font-size:14px;}
+  }
+
+  /* ── 🛒 تسجيل البيع: كل حاجة أصغر ── */
+  #tab-sale > .card{padding:12px 14px;}
+  #tab-sale > .card > h2{font-size:15px; margin-bottom:8px; padding-bottom:6px;}
+  #tab-sale .modeBtns{padding:5px; gap:5px; margin-bottom:8px; grid-template-columns:repeat(4, minmax(0, 1fr)) !important;}
+  #tab-sale .modeBtns .btn{min-height:32px; padding:3px 8px; font-size:13px; justify-content:center; box-shadow:none;}
+  #tab-sale .sale-section{padding:7px 10px 8px; margin-bottom:7px;}
+  #tab-sale .sale-section-label{margin-bottom:5px; font-size:12px;}
+  #tab-sale .grid{grid-template-columns:repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap:6px 10px; align-items:end;}
+  #tab-sale .field{gap:2px; margin-bottom:0;}
+  #tab-sale label{font-size:12px; letter-spacing:0;}
+  #tab-sale .field > label[style*="opacity:0"]{display:none;}
+  #tab-sale input:not([type="checkbox"]):not([type="radio"]), #tab-sale select{height:32px; min-height:32px; padding:3px 8px; font-size:13.5px; border-radius:6px;}
+  #tab-sale textarea{min-height:54px; padding:5px 8px; font-size:13.5px;}
+  #tab-sale .fancy-check-wrap, #tab-sale .tog, #tab-sale .toggle-check{padding:3px 9px; gap:6px; font-size:12.5px; min-height:30px; height:auto; border-width:1.5px; border-radius:6px; box-shadow:none;}
+  #tab-sale .fancy-check-wrap.checked, #tab-sale .tog.on, #tab-sale .toggle-check.is-checked{box-shadow:none;}
+  #tab-sale .fancy-check-box, #tab-sale .tog .tog-box, #tab-sale .toggle-check .toggle-dot{width:16px; height:16px; font-size:11px; border-width:1.5px; border-radius:4px;}
+  #tab-sale .sale-section > div[style*="dashed"]{padding:5px 8px !important; margin-bottom:6px !important; gap:5px !important;}
+  #tab-sale .sale-section > div[style*="margin-bottom:10px"]{margin-bottom:6px !important;}
+  #tab-sale .btn{min-height:32px; padding:0 12px; font-size:13px;}
+  #tab-sale .btn.small{min-height:28px; padding:0 9px; font-size:12px;}
+  #tab-sale .sale-more-link{min-height:30px; padding:2px 0; margin-bottom:2px; font-size:13px;}
+  #tab-sale .card .card{padding:10px 12px; margin-top:6px !important;}
+  #tab-sale p.muted, #tab-sale .muted{font-size:12px; margin-bottom:6px;}
+  #tab-sale #saleActionBar{padding:6px 10px; gap:10px;}
+  #tab-sale #saleActionBar #confirmBtn{min-height:36px; font-size:14px;}
+  #tab-sale .sale-live{font-size:13px;} #tab-sale .sale-live b{font-size:15px;}
+  #tab-sale .combo-wrap input{height:32px;}
+  @media (min-width:1024px){
+    #tab-sale{max-width:980px;}
+  }
+  @media (max-width:1023px){
+    #tab-sale > .card{padding:10px 10px;}
+    #tab-sale .modeBtns{gap:4px !important; padding:4px; margin-bottom:8px;}
+    #tab-sale .modeBtns .btn{min-height:40px; font-size:12px; padding:2px 3px; line-height:1.25;}
+    #tab-sale .sale-section{padding:7px 9px 8px !important; margin-bottom:7px !important;}
+    #tab-sale .sale-section-label{margin-bottom:6px !important;}
+    #tab-sale .grid{grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:6px 8px !important;}
+    /* الخانات العادية نص عرض؛ قوايم المنتجات والعميل بس هي اللي بعرض كامل */
+    #tab-sale .grid > .field:has(select), #tab-sale .grid > .field:has(.fancy-check-wrap), #tab-sale .grid > .field:has(.toggle-check),
+    #tab-sale .grid > .field:has(.tog), #tab-sale .grid > .field:has(input[type="checkbox"]){grid-column:auto;}
+    #tab-sale .grid > .field:has(.combo-wrap), #tab-sale .grid > .field:has(textarea), #tab-sale .grid > :not(.field),
+    #tab-sale .grid > .field:has(select[id*="oil" i]), #tab-sale .grid > .field:has(select[id*="Perfume"]), #tab-sale .grid > .field:has(select[id*="bali" i]),
+    #tab-sale .grid > .field:has(select[id*="aged" i]), #tab-sale .grid > .field:has(select[id*="customer" i]), #tab-sale .grid > .field:has(select[id*="shareholder" i]),
+    #tab-sale .grid > .field:has(select[id*="stand" i]), #tab-sale .grid > .field:has(select[id*="multi" i]){grid-column:1 / -1;}
+    #tab-sale input:not([type="checkbox"]):not([type="radio"]), #tab-sale select{height:38px; min-height:38px !important; font-size:15px; padding:4px 9px;}
+    #tab-sale textarea{font-size:15px; min-height:64px;}
+    #tab-sale label{font-size:12px !important;}
+    #tab-sale .fancy-check-wrap, #tab-sale .tog, #tab-sale .toggle-check{min-height:34px; font-size:13px; width:100%;}
+    #tab-sale .sale-section > div[style*="dashed"] .fancy-check-wrap{width:auto;}
+    #tab-sale .btn{min-height:36px; font-size:13.5px;}
+    #tab-sale #saleActionBar{padding:7px 10px !important; gap:8px;}
+    #tab-sale #saleActionBar #confirmBtn{min-height:40px; min-width:112px; font-size:14.5px;}
+  }
+
 </style>
 </head>
 <body>
@@ -13724,6 +13830,21 @@ try {
   document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('.card.cc-closed'); if(c && !e.target.matches('.card.cc > h2')) setOpen(c, true, false); });
 
   pass(); initJumpBars();
+
+// 📐 زرار تصغير القايمة الجانبية (الكمبيوتر): أيقونات بس — والتطبيق بيفتكر
+(function(){
+  const nav = document.getElementById('tabNav'); if(!nav || document.getElementById('navMiniBtn')) return;
+  const K = 'tayyib_nav_mini';
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'navMiniBtn';
+  b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>تصغير القايمة</span>';
+  const apply = on => { document.body.classList.toggle('nav-mini', on); b.title = on ? 'كبّر القايمة' : 'صغّر القايمة'; b.setAttribute('aria-label', b.title); };
+  let on = false; try{ on = localStorage.getItem(K) === '1'; }catch(e){}
+  apply(on);
+  b.addEventListener('click', () => { on = !on; apply(on); try{ localStorage.setItem(K, on ? '1' : '0'); }catch(e){} });
+  nav.insertBefore(b, nav.firstChild);
+  nav.querySelectorAll('.tabBtn').forEach(t => { const sp = t.querySelector('span'); if(sp && !t.title) t.title = sp.textContent.trim(); });
+})();
+
   let q = false;
   const mainEl = document.querySelector('main');
   if(mainEl && window.MutationObserver){
