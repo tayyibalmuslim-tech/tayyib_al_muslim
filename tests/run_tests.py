@@ -619,12 +619,25 @@ async def t_readable(b):
     check('📖 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_compact(b):
+    """📐 مساحة أقل: هيدر أقصر، قايمة بتتصغّر، وتسجيل البيع مضغوط"""
+    ctx, page, errs, info = await seeded(b, ctx_opts=dict(viewport={'width':1366,'height':860}))
+    await page.evaluate("showTab('sale')"); await page.wait_for_timeout(200)
+    r = await page.evaluate("({ h: document.querySelector('header').getBoundingClientRect().height, side: document.getElementById('tabNav').getBoundingClientRect().width, inp: document.getElementById('saleDate').getBoundingClientRect().height, conf: document.getElementById('confirmBtn').getBoundingClientRect().bottom })")
+    check('📐 الكمبيوتر: الهيدر ≤ 46px والقايمة ≤ 200px وخانات البيع ≤ 34px', r['h'] <= 46 and r['side'] <= 200 and r['inp'] <= 34, r)
+    check('📐 الكمبيوتر: زرار «تأكيد البيع» باين في أول شاشة من غير نزول', r['conf'] <= 860, r)
+    await page.click('#navMiniBtn'); await page.wait_for_timeout(200)
+    r = await page.evaluate("({ w: document.getElementById('tabNav').getBoundingClientRect().width, saved: localStorage.getItem('tayyib_nav_mini') })")
+    check('📐 «تصغير القايمة» بيخليها أيقونات بس وبيتحفظ', r['w'] <= 60 and r['saved'] == '1', r)
+    check('📐 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
