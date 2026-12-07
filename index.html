@@ -2084,6 +2084,10 @@
           </select>
         </div>
         <div class="field">
+          <label>المحافظة</label>
+          <select id="customerFormGov"></select>
+        </div>
+        <div class="field">
           <label>المنطقة</label>
           <select id="customerFormArea" onchange="onAreaStreetNew('area')"></select>
         </div>
@@ -2147,7 +2151,7 @@
     <div class="card">
       <h2>قائمة العملاء</h2>
       <div class="toolbar">
-        <input type="text" id="customerSearch" placeholder="🔍 ابحث بالاسم أو الهاتف أو المنطقة أو الشارع..." style="width:300px;" oninput="renderCustomers()">
+        <input type="text" id="customerSearch" placeholder="🔍 ابحث بالاسم أو الهاتف أو المحافظة أو المنطقة أو الشارع..." style="width:300px;" oninput="renderCustomers()">
         <label style="margin:0;">ترتيب حسب:</label>
         <select id="customerSort" onchange="setCustomerSort(this.value)" style="width:220px;">
           <option value="date">تاريخ الإضافة (الأحدث)</option>
@@ -2430,52 +2434,6 @@
 
   <!-- ===== PURCHASES TAB ===== -->
   <div class="tab" id="tab-purchases">
-    <div class="card" style="border:2px solid var(--accent2);">
-      <h2>🛒 قائمة الشراء المخطط له</h2>
-      <p class="muted">سجّل الأصناف اللي ناوي تشتريها قبل ما تنزل، وبعد ما تشتري فعلاً اضغط "تم الشراء" — هيتخصم من السيولة ويتضاف للمخزون تلقائياً في وقتها.</p>
-      <div class="grid">
-        <div class="field" style="grid-column:1/-1;">
-          <label id="plannedDescLabel">وصف الصنف</label>
-          <input type="text" id="plannedDesc" placeholder="مثال: مثبت فيراني 100 جم">
-        </div>
-        <div class="field">
-          <label>المبلغ المتوقع (جنيه)</label>
-          <input type="number" id="plannedAmount" placeholder="0">
-        </div>
-        <div class="field">
-          <label style="opacity:0;">.</label>
-          <label class="fancy-check-wrap" id="plannedLinkStockWrap" onclick="toggleFancyCheck('plannedLinkStock','plannedLinkStockWrap',event); togglePlannedStockFields();">
-            <input type="checkbox" id="plannedLinkStock">
-            <span class="fancy-check-box">✓</span>
-            <span style="font-weight:600;">اربطه بصنف مخزون</span>
-          </label>
-        </div>
-      </div>
-      <div id="plannedStockFields" class="grid" style="display:none;">
-        <div class="field">
-          <label>نوع الصنف</label>
-          <select id="plannedInvType" onchange="populatePlannedItems()">
-            <option value="oil">زيت</option>
-            <option value="bottle">زجاجة</option>
-            <option value="material">خامة (مثبت/استيكر/كحول)</option>
-            <option value="bali">عبوة بلي</option>
-            <option value="supply">مستلزم</option>
-            <option value="equipment">معدة</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>الصنف</label>
-          <select id="plannedInvItem"></select>
-        </div>
-        <div class="field">
-          <label>الكمية المتوقعة (جم/مل/عدد)</label>
-          <input type="number" id="plannedQty" placeholder="مثال: 100">
-        </div>
-      </div>
-      <button class="btn" onclick="addPlannedPurchase()">➕ إضافة للقائمة</button>
-      <table id="plannedPurchasesTable" style="margin-top:14px;"></table>
-    </div>
-
     <div class="card">
       <h2>تسجيل عملية شراء / مصروف</h2>
       <p class="muted">التعديل المباشر من تبويب «المخزون» لا يُسجَّل هنا. استخدم هذا التبويب لتسجيل المشتريات التي تريد ربطها بالأرباح والسيولة.</p>
@@ -2542,6 +2500,57 @@
       </div>
 
       <button class="btn" onclick="addPurchase()">تسجيل العملية</button>
+    </div>
+
+    <div class="card" style="border:2px solid var(--accent2);">
+      <h2>🛒 قائمة الشراء المخطط له</h2>
+      <p class="muted">سجّل الأصناف اللي ناوي تشتريها قبل ما تنزل، وبعد ما تشتري فعلاً اضغط "تم الشراء" وسجّل السعر الفعلي — هيتخصم من السيولة ويتضاف للمخزون، وسعر الصنف في المخزون بيتعدّل على أساس السعر الفعلي.</p>
+      <div class="grid">
+        <div class="field" style="grid-column:1/-1;">
+          <label id="plannedDescLabel">وصف الصنف</label>
+          <input type="text" id="plannedDesc" placeholder="مثال: مثبت فيراني 100 جم">
+        </div>
+        <div class="field">
+          <label>المبلغ المتوقع (جنيه)</label>
+          <input type="number" id="plannedAmount" placeholder="0">
+        </div>
+        <div class="field">
+          <label style="opacity:0;">.</label>
+          <label class="fancy-check-wrap" id="plannedLinkStockWrap" onclick="toggleFancyCheck('plannedLinkStock','plannedLinkStockWrap',event); togglePlannedStockFields();">
+            <input type="checkbox" id="plannedLinkStock">
+            <span class="fancy-check-box">✓</span>
+            <span style="font-weight:600;">اربطه بصنف مخزون</span>
+          </label>
+        </div>
+      </div>
+      <div id="plannedStockFields" class="grid" style="display:none;">
+        <div class="field">
+          <label>نوع الصنف</label>
+          <select id="plannedInvType" onchange="populatePlannedItems(); updatePlannedAutoPrice()">
+            <option value="oil">زيت</option>
+            <option value="bottle">زجاجة</option>
+            <option value="material">خامة (مثبت/استيكر/كحول)</option>
+            <option value="bali">عبوة بلي</option>
+            <option value="supply">مستلزم</option>
+            <option value="equipment">معدة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>الصنف</label>
+          <select id="plannedInvItem" onchange="updatePlannedAutoPrice()"></select>
+        </div>
+        <div class="field">
+          <label>الكمية المتوقعة (جم/مل/عدد)</label>
+          <input type="number" id="plannedQty" placeholder="مثال: 100" oninput="updatePlannedAutoPrice()">
+        </div>
+        <div class="field">
+          <label>🤖 السعر المتوقع تلقائي (من آخر سعر في المخزون)</label>
+          <input type="text" id="plannedAutoPrice" readonly tabindex="-1" placeholder="اختار الصنف واكتب الكمية" style="background:var(--surface-2);font-weight:bold;">
+          <small class="muted" id="plannedAutoPriceHint"></small>
+        </div>
+      </div>
+      <button class="btn" onclick="addPlannedPurchase()">➕ إضافة للقائمة</button>
+      <table id="plannedPurchasesTable" style="margin-top:14px;"></table>
     </div>
 
     <div class="card" id="mfgConsolidateCard" style="display:none; border:2px solid var(--accent2);">
@@ -3897,7 +3906,7 @@ function migrate(d){
   if(!d.readyPerfumes) d.readyPerfumes = [];
   d.readyPerfumes.forEach(r=>{ if(!r.id) r.id = uid(); if(r.remaining===undefined) r.remaining = r.count; });
   if(!d.customers) d.customers = [];
-  d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = todayLocal(); if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; if(c.lastContact===undefined) c.lastContact=''; if(c.nextContact===undefined) c.nextContact=''; });
+  d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = todayLocal(); if(c.governorate===undefined) c.governorate=''; if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; if(c.lastContact===undefined) c.lastContact=''; if(c.nextContact===undefined) c.nextContact=''; });
   if(!d._seedCustomersV1){ SEED_CUSTOMERS.forEach(c=>d.customers.push({ id:uid(), contactMethod:'زيارة محل', dateAdded:todayLocal(), ...c })); d._seedCustomersV1 = true; }
   if(!d.shareholders) d.shareholders = def.shareholders;
   if(!d.shareholders.sectionA) d.shareholders.sectionA = [];
@@ -5485,13 +5494,13 @@ function renderDashboard(){
   if(fuEl){
     const due = DATA.customers.filter(c=> c.nextContact && c.nextContact <= today && c.status!=='متوقف')
       .sort((a,b)=>(a.nextContact||'').localeCompare(b.nextContact||''));
-    let h = '<tr><th>العميل</th><th>الهاتف</th><th>المنطقة/الشارع</th><th>ميعاد التواصل</th><th>الحالة</th><th>ملاحظات</th></tr>';
+    let h = '<tr><th>العميل</th><th>الهاتف</th><th>العنوان</th><th>ميعاد التواصل</th><th>الحالة</th><th>ملاحظات</th></tr>';
     if(due.length===0){
       h += '<tr><td colspan="6" class="muted">مفيش متابعات مستحقة النهارده 👌</td></tr>';
     } else {
       due.forEach(c=>{
         const overdue = c.nextContact < today;
-        h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.area||'—'} / ${c.street||'—'}</td>
+        h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${[c.governorate, c.area, c.street].filter(x=>String(x||'').trim()).join(' / ') || '—'}</td>
           <td style="color:${overdue?'var(--bad)':'var(--good)'};">${c.nextContact}${overdue?' ⚠️ فات':''}</td>
           <td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td></tr>`;
       });
@@ -10323,8 +10332,20 @@ function distinctCustomerValues(field){
   DATA.customers.forEach(c=>{ const v=(c[field]||'').trim(); if(v) set.add(v); });
   return Array.from(set).sort();
 }
+// 🏙 محافظات مصر (الأكثر استخداماً الأول)
+const EG_GOVERNORATES = ['القاهرة','الجيزة','القليوبية','الإسكندرية','الدقهلية','الشرقية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح','شمال سيناء','جنوب سيناء'];
+function govOptionsHtml(val){
+  val = val || '';
+  const list = EG_GOVERNORATES.includes(val) || !val ? EG_GOVERNORATES : [val, ...EG_GOVERNORATES];
+  return '<option value="">— اختر المحافظة —</option>' + list.map(g=>`<option value="${g}" ${g===val?'selected':''}>${g}</option>`).join('');
+}
+function setCustomerGov(val){
+  const sel = document.getElementById('customerFormGov'); if(!sel) return;
+  sel.innerHTML = govOptionsHtml(val); sel.value = val || '';
+}
 function populateAreaStreetSelects(selectedArea, selectedStreet){
   selectedArea = selectedArea || ''; selectedStreet = selectedStreet || '';
+  { const g = document.getElementById('customerFormGov'); if(g && !g.options.length) setCustomerGov(''); }
   const areaSel = document.getElementById('customerFormArea');
   const streetSel = document.getElementById('customerFormStreet');
   if(areaSel){
@@ -10402,10 +10423,10 @@ function renderAreaStreetOrder(){
 }
 function renderCustomers(){
   syncOrder('area'); syncOrder('street');
-  let h = '<tr><th>الاسم</th><th>الهاتف</th><th>طريقة التواصل</th><th>نوع المتجر</th><th>المنطقة</th><th>الشارع</th><th>آخر تواصل</th><th>فترة التواصل</th><th>التواصل القادم</th><th>الحالة</th><th>ملاحظات</th><th>تاريخ الإضافة</th><th></th></tr>';
+  let h = '<tr><th>الاسم</th><th>الهاتف</th><th>طريقة التواصل</th><th>نوع المتجر</th><th>المحافظة</th><th>المنطقة</th><th>الشارع</th><th>آخر تواصل</th><th>فترة التواصل</th><th>التواصل القادم</th><th>الحالة</th><th>ملاحظات</th><th>تاريخ الإضافة</th><th></th></tr>';
   const q = ((document.getElementById('customerSearch')||{}).value||'').trim().toLowerCase();
   const source = q
-    ? DATA.customers.filter(c=> [c.name,c.phone,c.area,c.street,c.notes,c.storeType].some(v=> (v||'').toLowerCase().includes(q)))
+    ? DATA.customers.filter(c=> [c.name,c.phone,c.governorate,c.area,c.street,c.notes,c.storeType].some(v=> (v||'').toLowerCase().includes(q)))
     : DATA.customers;
   const sorted = [...source].sort((a,b)=>{
     if(customerSortMode==='area'){
@@ -10431,6 +10452,7 @@ function renderCustomers(){
         <td><input data-field="phone" value="${c.phone||''}" style="width:100%;min-width:80px;"></td>
         <td><select data-field="contactMethod">${_contactMethods.map(m=>`<option ${m===c.contactMethod?'selected':''}>${m}</option>`).join('')}</select></td>
         <td><select data-field="storeType">${_storeTypes.map(m=>`<option ${m===c.storeType?'selected':''}>${m}</option>`).join('')}</select></td>
+        <td><select data-field="governorate">${govOptionsHtml(c.governorate||'')}</select></td>
         <td><select data-field="area" onchange="inlineNewOption(this,'المنطقة')">${'<option value="">—</option>'+optHtml(_areas, c.area||'', true)}</select></td>
         <td><select data-field="street" onchange="inlineNewOption(this,'الشارع')">${'<option value="">—</option>'+optHtml(_streets, c.street||'', true)}</select></td>
         <td><input type="date" data-field="lastContact" value="${c.lastContact||''}"></td>
@@ -10444,14 +10466,14 @@ function renderCustomers(){
           <button class="btn secondary small" onclick="cancelInlineEdit()">إلغاء</button>
         </td></tr>`;
     } else {
-      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.area||'—'}</td><td>${c.street||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
+      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${c.area||'—'}</td><td>${c.street||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
         <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
     }
   });
   if(sorted.length===0){
-    h += '<tr><td colspan="13" class="muted">لا يوجد عملاء مسجلون</td></tr>';
+    h += '<tr><td colspan="14" class="muted">لا يوجد عملاء مسجلون</td></tr>';
   }
   document.getElementById('customersTable').innerHTML = h;
   if(typeof populateSelects === 'function') populateSelects();
@@ -10467,6 +10489,7 @@ function saveCustomer(){
   const phone = document.getElementById('customerFormPhone').value.trim();
   const contactMethod = document.getElementById('customerFormContact').value;
   const storeType = document.getElementById('customerFormStoreType').value;
+  const governorate = (document.getElementById('customerFormGov')||{}).value || '';
   let area = document.getElementById('customerFormArea').value; if(area==='__new__') area='';
   let street = document.getElementById('customerFormStreet').value; if(street==='__new__') street='';
   const status = document.getElementById('customerFormStatus').value || 'كاش';
@@ -10478,10 +10501,10 @@ function saveCustomer(){
   if(editId){
     const c = DATA.customers.find(x=>x.id===editId);
     const _oldName = c ? c.name : null;
-    if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.area=area; c.street=street; c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
+    if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.governorate=governorate; c.area=area; c.street=street; c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
     if(c) propagateCustomerRename(c, _oldName);   // 🔗
   } else {
-    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, area, street, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
+    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, governorate, area, street, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
   }
   saveData(DATA);
   resetCustomerForm();
@@ -10496,6 +10519,7 @@ function editCustomer(id){
   document.getElementById('customerFormPhone').value = c.phone||'';
   document.getElementById('customerFormContact').value = c.contactMethod||'فيسبوك';
   document.getElementById('customerFormStoreType').value = c.storeType||'عميل فردي';
+  setCustomerGov(c.governorate||'');
   populateAreaStreetSelects(c.area||'', c.street||'');
   document.getElementById('customerFormStatus').value = c.status||'كاش';
   document.getElementById('customerFormLastContact').value = c.lastContact||'';
@@ -10520,6 +10544,7 @@ function resetCustomerForm(){
   document.getElementById('customerFormPhone').value = '';
   document.getElementById('customerFormContact').value = 'فيسبوك';
   document.getElementById('customerFormStoreType').value = 'عميل فردي';
+  setCustomerGov('');
   populateAreaStreetSelects('', '');
   document.getElementById('customerFormStatus').value = 'كاش';
   document.getElementById('customerFormLastContact').value = '';
@@ -10570,6 +10595,7 @@ function saveInlineEdit(id){
   c.phone = g('phone');
   c.contactMethod = g('contactMethod');
   c.storeType = g('storeType');
+  c.governorate = g('governorate');
   c.area = g('area'); if(c.area==='__new__') c.area='';
   c.street = g('street'); if(c.street==='__new__') c.street='';
   c.status = g('status');
@@ -10870,7 +10896,7 @@ function _ordItemLines(it){
 }
 function buildOrderInfoText(s){
   const cust = saleCustomerOf(s);   // 🔗 بالرقم الأول، وبعدين بالاسم
-  const addr = cust ? [cust.area, cust.street].map(x => String(x||'').trim()).filter(Boolean).join(' — ') : '';
+  const addr = cust ? [cust.governorate, cust.area, cust.street].map(x => String(x||'').trim()).filter(Boolean).join(' — ') : '';
   const phone = cust ? String(cust.phone||'').trim() : '';
   const custNote = cust ? String(cust.notes||'').trim() : '';
 
@@ -12159,6 +12185,46 @@ function populatePlannedItems(){
   if(!sel) return;
   const names = purchaseItemNames(invType);
   sel.innerHTML = names.length ? names.map(n=>`<option value="${n}">${n}</option>`).join('') : '<option value="">لا يوجد</option>';
+  updatePlannedAutoPrice();
+}
+// 🤖 سعر الوحدة الحالي للصنف في المخزون (آخر سعر متسجل — بعد أي شراء بيتحدّث بالمتوسط المرجّح)
+function invUnitPrice(invType, item){
+  const n = v => Number(v)||0;
+  if(invType==='oil')       return DATA.oils[item] ? n(DATA.oils[item].pricePerGram) : 0;
+  if(invType==='bottle')    return DATA.bottles[item] ? n(DATA.bottles[item].price) : 0;
+  if(invType==='material'){
+    const m = DATA.materials || {};
+    if(item==='مثبت')   return m.fixative ? n(m.fixative.pricePerGram) : 0;
+    if(item==='استيكر') return m.sticker ? n(m.sticker.pricePerUnit) : 0;
+    if(item==='كحول')   return m.alcohol ? n(m.alcohol.pricePerMl) : 0;
+    return 0;
+  }
+  if(invType==='bali')      return (DATA.bali && DATA.bali[item] && n(DATA.bali[item].price)) || n((DATA.baliTypes||{})[item]);
+  if(invType==='supply')    return DATA.supplies[item] ? n(DATA.supplies[item].price) : 0;
+  if(invType==='equipment') return DATA.equipment[item] ? n(DATA.equipment[item].price) : 0;
+  return 0;
+}
+function invUnitLabel(invType, item){
+  if(invType==='oil' || (invType==='material' && (item==='مثبت' || item==='كحول'))) return 'جم';
+  return 'قطعة';
+}
+// المتوقع التلقائي لبند في القايمة = سعر الوحدة الحالي × الكمية المتوقعة
+function plannedAutoExpected(it){
+  if(!it || !it.linked) return 0;
+  return invUnitPrice(it.invType, it.invItem) * (Number(it.expectedQty)||0);
+}
+function updatePlannedAutoPrice(){
+  const out = document.getElementById('plannedAutoPrice'); if(!out) return;
+  const hint = document.getElementById('plannedAutoPriceHint');
+  const invType = (document.getElementById('plannedInvType')||{}).value;
+  const item = (document.getElementById('plannedInvItem')||{}).value;
+  const qty = parseFloat((document.getElementById('plannedQty')||{}).value)||0;
+  const unit = item ? invUnitPrice(invType, item) : 0;
+  const lbl = invUnitLabel(invType, item);
+  if(!item){ out.value = ''; if(hint) hint.textContent = ''; return; }
+  if(unit <= 0){ out.value = '—'; if(hint) hint.textContent = 'الصنف ده ملوش سعر في المخزون لسه'; return; }
+  out.value = qty > 0 ? `${fmt(unit*qty)} جنيه` : '';
+  if(hint) hint.textContent = `آخر سعر: ${fmt(unit)} جنيه/${lbl}`;
 }
 function addPlannedPurchase(){
   let desc = document.getElementById('plannedDesc').value.trim();
@@ -12179,6 +12245,7 @@ function addPlannedPurchase(){
   document.getElementById('plannedDesc').value='';
   document.getElementById('plannedAmount').value='';
   document.getElementById('plannedQty').value='';
+  updatePlannedAutoPrice();
   renderPlannedPurchases();
 }
 // 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
@@ -12191,7 +12258,9 @@ function _removePlannedPurchase_do(id){
 async function markPlannedPurchaseDone(id){
   const item = DATA.plannedPurchases.find(p=>p.id===id);
   if(!item) return;
-  const amountStr = await uiPrompt(`تم شراء "${item.desc}" فعلاً؟\nأدخل المبلغ الفعلي المدفوع:`, item.expectedAmount||0);
+  const _auto = plannedAutoExpected(item);
+  const _expTxt = [item.expectedAmount ? `المتوقع: ${fmt(item.expectedAmount)} جنيه` : '', _auto > 0 ? `المتوقع التلقائي: ${fmt(_auto)} جنيه` : ''].filter(Boolean).join(' — ');
+  const amountStr = await uiPrompt(`تم شراء "${item.desc}" فعلاً؟${_expTxt ? '\n' + _expTxt : ''}\nأدخل السعر الفعلي المدفوع (إجمالي):`, item.expectedAmount || (_auto > 0 ? Math.round(_auto*100)/100 : 0));
   if(amountStr===null) return;
   const amount = parseFloat(amountStr);
   if(!amount || amount<=0){ alert('أدخل مبلغ صحيح'); return; }
@@ -12231,15 +12300,16 @@ function renderPlannedPurchases(){
   const table = document.getElementById('plannedPurchasesTable');
   if(!table) return;
   const list = DATA.plannedPurchases || [];
-  let h = '<tr><th>الصنف</th><th>مرتبط بمخزون؟</th><th>المبلغ المتوقع</th><th>تاريخ الإضافة</th><th></th></tr>';
+  let h = '<tr><th>الصنف</th><th>مرتبط بمخزون؟</th><th>المبلغ المتوقع</th><th>🤖 متوقع تلقائي</th><th>تاريخ الإضافة</th><th></th></tr>';
   if(list.length===0){
-    h += '<tr><td colspan="5" class="muted">القائمة فاضية — أضف الأصناف اللي ناوي تشتريها.</td></tr>';
+    h += '<tr><td colspan="6" class="muted">القائمة فاضية — أضف الأصناف اللي ناوي تشتريها.</td></tr>';
   } else {
     list.forEach(item=>{
       h += `<tr>
         <td>${item.desc}</td>
         <td>${item.linked ? `${item.invItem} <span class="muted">(${item.expectedQty} ${item.invType==='oil'?'جم':item.invType==='material'?'وحدة':'قطعة'})</span>` : '—'}</td>
         <td>${sfmt(item.expectedAmount)} جنيه</td>
+        <td>${(()=>{ if(!item.linked) return '—'; const u = invUnitPrice(item.invType, item.invItem); return u > 0 ? `${sfmt(u*(Number(item.expectedQty)||0))} جنيه <span class="muted">(${sfmt(u)}/${invUnitLabel(item.invType, item.invItem)})</span>` : '<span class="muted">مفيش سعر</span>'; })()}</td>
         <td>${item.dateAdded}</td>
         <td style="white-space:nowrap;">
           <button class="btn small" onclick="markPlannedPurchaseDone('${item.id}')">✅ تم الشراء</button>
@@ -12247,6 +12317,9 @@ function renderPlannedPurchases(){
         </td>
       </tr>`;
     });
+    const _sumExp = list.reduce((t,i)=>t+(Number(i.expectedAmount)||0),0);
+    const _sumAuto = list.reduce((t,i)=>t+plannedAutoExpected(i),0);
+    h += `<tr style="background:var(--surface-3);"><th colspan="2">الإجمالي</th><th>${sfmt(_sumExp)} جنيه</th><th>${sfmt(_sumAuto)} جنيه</th><th colspan="2"></th></tr>`;
   }
   table.innerHTML = h;
 }

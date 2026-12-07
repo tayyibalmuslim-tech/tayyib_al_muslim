@@ -635,12 +635,62 @@ async def t_compact(b):
     check('📐 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_purch_cust(b):
+    """🛒 المشتريات (الترتيب + السعر التلقائي) و🏙 محافظة العميل"""
+    ctx, page, errs, info = await seeded(b)
+    await page.evaluate("showTab('purchases')"); await page.wait_for_timeout(200)
+    r = await page.evaluate("""() => { const cards = Array.from(document.querySelectorAll('#tab-purchases > .card'));
+      const t = c => (c.querySelector('h2')||{}).textContent || '';
+      return { first: t(cards[0]), plannedIdx: cards.findIndex(c => t(c).includes('قائمة الشراء')) }; }""")
+    check('🛒 «تسجيل عملية شراء» أول حاجة في المشتريات، والقايمة المخططة بعدها', 'تسجيل عملية شراء' in r['first'] and r['plannedIdx'] == 1, r)
+    r = await page.evaluate("""async () => {
+      const name = Object.keys(DATA.oils)[0]; const o = DATA.oils[name];
+      o.pricePerGram = 2; const g0 = o.remainingGrams;
+      const ck = document.getElementById('plannedLinkStock'); ck.checked = true; togglePlannedStockFields();
+      document.getElementById('plannedInvType').value = 'oil'; populatePlannedItems();
+      document.getElementById('plannedInvItem').value = name;
+      const q = document.getElementById('plannedQty'); q.value = '100'; q.dispatchEvent(new Event('input'));
+      const auto = document.getElementById('plannedAutoPrice').value;
+      document.getElementById('plannedAmount').value = '150';
+      addPlannedPurchase();
+      const it = DATA.plannedPurchases[DATA.plannedPurchases.length - 1];
+      const keepsManual = it.expectedAmount === 150 && plannedAutoExpected(it) === 200;
+      const tableAuto = document.getElementById('plannedPurchasesTable').textContent.includes('200');
+      window.__uiAuto = { answer: '300' };   // السعر الفعلي، والكمية بتاخد نفس الإجابة → 300 جم
+      await markPlannedPurchaseDone(it.id);
+      await new Promise(r => setTimeout(r, 50));
+      return { auto, keepsManual, tableAuto, grams: o.remainingGrams - g0, price: o.pricePerGram, g0, gone: !DATA.plannedPurchases.find(x => x.id === it.id) };
+    }""")
+    exp_price = (r['g0'] * 2 + 300) / (r['g0'] + 300) if r['g0'] >= 0 else 1
+    check('🤖 السعر المتوقع التلقائي = آخر سعر في المخزون × الكمية (2 × 100 = 200)، وخانة المتوقع اليدوي لسه موجودة', '200' in r['auto'] and r['keepsManual'] and r['tableAuto'], r)
+    check('🤖 «تم الشراء» بالسعر الفعلي: الكمية اتضافت للمخزون وسعره اتعدّل بالمتوسط المرجّح', r['gone'] and abs(r['grams'] - 300) < 1e-9 and abs(r['price'] - exp_price) < 1e-9, r)
+    await page.evaluate("showTab('customers')"); await page.wait_for_timeout(200)
+    r = await page.evaluate("""() => {
+      const labels = Array.from(document.querySelectorAll('#tab-customers .card .field > label')).map(l => l.textContent.trim());
+      document.getElementById('customerFormName').value = 'عميل المحافظة';
+      setCustomerGov('الجيزة');
+      saveCustomer();
+      const c = DATA.customers.find(x => x.name === 'عميل المحافظة');
+      document.getElementById('customerSearch').value = 'الجيزة'; renderCustomers();
+      const found = document.getElementById('customersTable').textContent.includes('عميل المحافظة');
+      document.getElementById('customerSearch').value = ''; renderCustomers();
+      const s = DATA.sales[0]; const old = s.customer; const oldCid = s.customerId;
+      s.customer = c.name; s.customerId = c.id; c.area = 'الدقي'; c.street = 'التحرير';
+      const txt = buildOrderInfoText(s);
+      s.customer = old; s.customerId = oldCid;
+      return { order: labels.indexOf('المحافظة') === labels.indexOf('المنطقة') - 1 && labels.includes('المحافظة'), gov: c.governorate, found, addr: txt.split('\\n').find(l => l.startsWith('📍')) };
+    }""")
+    check('🏙 خانة «المحافظة» قبل «المنطقة» وبتتحفظ وبيتبحث فيها', r['order'] and r['gov'] == 'الجيزة' and r['found'], r)
+    check('🏙 العنوان في نسخ الطلبية بيبدأ بالمحافظة', r['addr'] == '📍 العنوان: الجيزة — الدقي — التحرير', r)
+    check('🛒 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
