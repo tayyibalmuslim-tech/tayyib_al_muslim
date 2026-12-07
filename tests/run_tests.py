@@ -714,12 +714,57 @@ async def t_purch_cust(b):
     check('🛒 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_street(b):
+    """🛣 البضاعة اللي عند العملاء: بيعة بعربون ما بتعملش عجز، وتقفيلها ما بيغيّرش العجز"""
+    ctx, page, errs, info = await seeded(b)
+    # العجز (شامل الأرباح اللي لسه ما اترحّلتش) = كل حقوق المساهمين − رأس المال
+    GAP = """(() => { const sh = DATA.shareholders, o = sh.sectionB.owner;
+      const claims = sh.sectionA.reduce((t, p) => t + Math.max(Number(p.contribution)||0, 0) + (Number(p.earned)||0), 0) + (Number(o.parked)||0) + (Number(o.earned)||0);
+      return claims - computeTotalCapital(); })()"""
+    await page.evaluate("""() => {
+      DATA.readyPerfumes.push({ id:'rpSt', oilName:'زيت تجربة 3', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cSt', name:'عميل الشارع', phone:'01000000009' });
+      saveData(DATA); populateSelects(); }""")
+    g0 = await page.evaluate(GAP)
+    r = await page.evaluate("() => {" + SALE_SET + """
+      showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpSt'); __set('customerSelect', DATA.customers[0].id); __set('saleQty', 1); __set('salePrice', 500); __set('saleStatus', 'تجهيز');
+      setFancyCheck('depositToggle', 'depositWrap', true); toggleDepositField(); __set('depositAmount', 100);
+      const st0 = computeStreetMoney();
+      window._pendingSale = null; previewSale(); confirmSale();
+      const s = DATA.sales[DATA.sales.length - 1], st = computeStreetMoney(), o = st.orders.find(x => x.sale.id === s.id);
+      return { sid: s.id, status: s.status, dep: s.deposit, street: st.street - st0.street, cap: st.capital - st0.capital, o: o ? { due: o.due, capital: o.capital, stock: o.stock } : null };
+    }""")
+    check('🛣 بيعة 500 بعربون 100 (تكلفة 60): هيتحصّل 400، وفي رأس المال 60 − 100 = −40', r['status'] == 'تجهيز' and r['o'] and abs(r['o']['due'] - 400) < 1e-6 and abs(r['o']['capital'] + 40) < 1e-6 and abs(r['street'] - 400) < 1e-6 and abs(r['cap'] + 40) < 1e-6, r)
+    g1 = await page.evaluate(GAP)
+    check('🛣 تسجيل بيعة بعربون ما بيزوّدش العجز', abs(g1 - g0) < 1e-6, (g0, g1))
+    await page.evaluate("showTab('cash')"); await page.wait_for_timeout(300)
+    txt = await page.evaluate("document.getElementById('streetMoneyBox').innerText")
+    check('🛣 كارت «فلوس في الشارع» في السيولة فيه الطلب والـ 400', '400' in txt and 'تجهيز' in txt, txt[:300])
+    await page.evaluate("(sid) => collectSaleQuick(sid)", r['sid']); await page.wait_for_timeout(500)
+    r2 = await page.evaluate("(sid) => { const s = DATA.sales.find(x => x.id === sid); return { status: s.status, open: computeStreetMoney().orders.some(o => o.sale.id === sid) }; }", r['sid'])
+    g2 = await page.evaluate(GAP)
+    check('🛣 تقفيل الطلب: خرج من الشارع، والربح اتوزع والعجز زي ما هو', r2['status'] == 'منتهي' and not r2['open'] and abs(g2 - g0) < 1e-6, (r2, g0, g2))
+    r3 = await page.evaluate("""() => {
+      const a = saleStockCost({ mode:'scratch', cost:310, componentFlags:{ oil:false, alc:false, bottle:false } });
+      const c = saleStockCost({ mode:'bali', cost:500, shippingTotal:70 });
+      const m = saleStockCost({ mode:'multi', cost:400, shippingTotal:50, items:[{ mode:'scratch', cost:100, componentFlags:{ oil:false } }, { mode:'bali', cost:250 }] });
+      const old = localDateStr(new Date(Date.now() - 40*86400000)), old0 = computeStreetMoney().oldCount;
+      DATA.sales.push({ id:'oldSt', date: old, customer:'عميل قديم', mode:'bali', cost:50, salePrice:90, profit:40, status:'تحصيل', deposit:0, orderStatus:'تم التأكيد' });
+      const st = computeStreetMoney(); DATA.sales = DATA.sales.filter(s => s.id !== 'oldSt');
+      return { a, c, m, old: st.oldCount - old0 };
+    }""")
+    check('🛣 البضاعة اللي ما اتخصمتش من المخزون والشحن ما بيتحسبوش، والطلب اللي عدّى 30 يوم بينبّه', r3['a'] == 0 and abs(r3['c'] - 430) < 1e-9 and abs(r3['m'] - 250) < 1e-9 and r3['old'] == 1, r3)
+    await page.evaluate("showTab('dashboard')"); await page.wait_for_timeout(300)
+    check('🛣 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

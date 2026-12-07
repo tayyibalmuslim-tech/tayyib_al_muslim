@@ -2627,6 +2627,11 @@
       <div class="grandTotal" id="cashSummaryBox"></div>
     </div>
 
+    <div class="card" id="streetMoneyCard">
+      <h2>🛣 فلوس في الشارع</h2>
+      <div id="streetMoneyBox"></div>
+    </div>
+
     <div class="card" id="mfgSettleCard" style="display:none; border:2px solid var(--orange);">
       <h2>⏳ تسوية تكاليف التصنيع</h2>
       <p class="muted">تكاليف التصنيع معلّقة ولم تُخصم من السيولة بعد. اضغط «تسوية» لخصمها من الكاش.</p>
@@ -5518,7 +5523,9 @@ function renderDashboard(){
   const weekAgo = localDateStr(new Date(Date.now() - 7*86400000));
 
   const collectSales = DATA.sales.filter(s=> s.status==='تحصيل' && s.orderStatus!=='ملغي');
-  const streetMoney = collectSales.reduce((t,s)=> t + saleDueOnDelivery(s), 0);   // v35.1: بعد خصم العربون
+  const collectMoney = collectSales.reduce((t,s)=> t + saleDueOnDelivery(s), 0);   // v35.1: بعد خصم العربون
+  const _street = computeStreetMoney();                 // كل الطلبات المفتوحة (تجهيز/تسليم/تحصيل) + الديون
+  const streetMoney = _street.street;
 
   const weekSales = DATA.sales.filter(s=> s.date >= weekAgo && s.orderStatus!=='ملغي');
   const weekRevenue = weekSales.reduce((t,s)=> t + (Number(s.salePrice)||0), 0);
@@ -5526,7 +5533,7 @@ function renderDashboard(){
 
   const invTotal = getInventoryGrandTotal();
   const woodBalance = Number(DATA.woodBalance)||0;
-  const totalCapital = invTotal + cash.balance + woodBalance;
+  const totalCapital = invTotal + cash.balance + woodBalance + _street.capital;   // نفس computeTotalCapital
 
   // 🏠 أهم 3 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
   const monthKey = today.slice(0, 7);
@@ -5539,7 +5546,10 @@ function renderDashboard(){
     dashCards.innerHTML =
       `<div class="kpi-hero">` +
         hero('💵', 'الكاش', cash.balance, cash.balance < 0 ? 'bad' : '', cash.balance < 0 ? 'الرصيد بالسالب — راجع السيولة' : 'رصيد الخزنة دلوقتي') +
-        hero('🛣', 'فلوس في الشارع', streetMoney, streetMoney > 0.01 ? 'warn' : '', collectSales.length ? `${collectSales.length} بيعة مستنية تحصيل` : 'مفيش فلوس برّه') +
+        hero('🛣', 'فلوس في الشارع', streetMoney, _street.oldCount ? 'bad' : (streetMoney > 0.01 ? 'warn' : ''),
+          (_street.orders.length || _street.debts.length)
+            ? [_street.orders.length ? `${_street.orders.length} طلب مفتوح` : '', collectSales.length ? `${collectSales.length} مستني تحصيل (${sfmt(collectMoney)})` : '', _street.debts.length ? `${_street.debts.length} دين` : '', _street.oldCount ? `⚠️ ${_street.oldCount} عدّى ${STREET_AGE_WARN_DAYS} يوم` : ''].filter(Boolean).join(' · ')
+            : 'مفيش فلوس برّه') +
         hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر`) +
       `</div>` +
       `<div class="quick-acts">` +
@@ -5550,6 +5560,7 @@ function renderDashboard(){
       `<div class="kpi-more">` +
         mini('🏦 إجمالي رأس المال', totalCapital) + mini('📈 مبيعات آخر 7 أيام', weekRevenue) + mini('💚 ربح آخر 7 أيام', weekProfit) +
         mini('📦 قيمة المخزون والأصول', invTotal) + (woodBalance !== 0 ? mini('🪵 رصيد لدى مورد الخشب', woodBalance) : '') +
+        (Math.abs(_street.capital) > 0.01 ? mini('🚚 بضاعة عند العملاء (بالتكلفة)', _street.capital) : '') +
       `</div>`;
   }
 
@@ -5568,7 +5579,7 @@ function renderDashboard(){
           <td style="font-weight:bold;">${sfmt(saleDueOnDelivery(s))}${(Number(s.deposit)||0)>0.01 ? `<br><span class="muted" style="font-size:max(var(--fs-min), 11px);font-weight:normal;">💵 عربون ${sfmt(s.deposit)} من ${sfmt(s.salePrice)}</span>` : ''}</td>
           <td><button class="btn small" onclick="collectSaleQuick('${s.id}')">اتحصّل ✓</button></td></tr>`;
       });
-      h += `<tr><td colspan="3"><b>الإجمالي</b></td><td colspan="2" style="color:var(--bad); font-weight:bold;">${sfmt(streetMoney)} جنيه</td></tr>`;
+      h += `<tr><td colspan="3"><b>الإجمالي</b></td><td colspan="2" style="color:var(--bad); font-weight:bold;">${sfmt(collectMoney)} جنيه</td></tr>`;
     }
     collectEl.innerHTML = h;
   }
@@ -8191,7 +8202,8 @@ function renderShareholders(){
       </div>`}
       <table>
         <tr><td>إجمالي مساهمات القسم الأول (شامل مازن)</td><td><b>${sfmt(_split.totalA)}</b> جنيه</td></tr>
-        <tr><td>إجمالي رأس المال (مخزون + كاش + خشب)</td><td><b>${sfmt(_split.capital)}</b> جنيه</td></tr>
+        <tr><td>إجمالي رأس المال (مخزون + كاش + خشب + بضاعة عند العملاء)</td><td><b>${sfmt(_split.capital)}</b> جنيه</td></tr>
+        ${(()=>{ const _st = computeStreetMoney(); return Math.abs(_st.capital) > 0.01 ? `<tr><td class="muted">↳ منها بضاعة عند العملاء (طلبات مفتوحة بالتكلفة − اللي دخل الكاش${_st.debtTotal > 0.01 ? ' + ديون' : ''})</td><td class="muted">${sfmt(_st.capital)} جنيه</td></tr>` : ''; })()}
         ${moved ? `
         <tr><td>س = إجمالي القسم الأول ÷ 50</td><td>${sfmt(_x)}</td></tr>
         <tr><td>ص = الفرق (القسم الأول − رأس المال)</td><td>${sfmt(_y)}</td></tr>
@@ -9994,13 +10006,82 @@ async function saveSaleEdit(){
   alert('تم حفظ التعديل.' + (cashSync.action==='created' ? `\n💰 دخل الخزنة ${fmt(cashSync.amount)} جنيه بتاريخ ${cashSyncDate} — هتلاقيها في التقويم.` : ''));
 }
 
-// ──────── إجمالي رأس المال (مخزون + كاش + رصيد الخشب) ────────
+/* ──────── 🛣 فلوس في الشارع + بضاعة عند العملاء ────────
+   الطلب اللي لسه ما خلصش (تجهيز / تسليم / تحصيل) بضاعته اتخصمت من المخزون، والكاش ما دخلهوش غير العربون.
+   • في رأس المال بيدخل بـ «تكلفة البضاعة − اللي دخل الكاش منه» → البضاعة لسه بتاعتنا لحد ما الفلوس تيجي،
+     والربح ما بيدخلش رأس المال غير لما الطلب يخلص ويتوزع (فالعجز ما بيتحركش وانت بتقفل الطلبات).
+   • للعرض بس: «فلوس في الشارع» = سعر البيع − اللي دخل الكاش (ده اللي هتحصّله فعلاً).
+   • ديون بيعات خلصت (ربحها اتوزع خلاص) بتدخل الاتنين بباقيها. */
+const STREET_AGE_WARN_DAYS = 30;
+function _cfNoneDeducted(cf){
+  return !!cf && typeof cf === 'object' && Object.keys(cf).length > 0 && !Object.values(cf).some(Boolean);
+}
+// قيمة البضاعة اللي اتخصمت فعلاً من المخزون في البيعة (من غير الشحن، ومن غير مكونات ما اتخصمتش)
+function saleStockCost(s){
+  let c = (Number(s.cost)||0) - (Number(s.shippingTotal)||0);
+  if(s.mode === 'multi' && Array.isArray(s.items)){
+    s.items.forEach(it=>{ if((it.mode==='scratch' || it.mode==='aged') && _cfNoneDeducted(it.componentFlags)) c -= Number(it.cost)||0; });
+  } else if((s.mode==='scratch' || s.mode==='aged') && _cfNoneDeducted(s.componentFlags)){
+    c = 0;
+  }
+  return Math.max(c, 0);
+}
+function _isOpenOrder(s){
+  return !s.isShareholder && s.orderStatus !== 'ملغي' && s.status !== 'منتهي';
+}
+function computeStreetMoney(){
+  const debtsBySale = {};
+  (DATA.debts||[]).forEach(d=>{ if(!d.settled && d.saleId) debtsBySale[d.saleId] = (debtsBySale[d.saleId]||0) + (Number(d.remaining)||0); });
+  const saleById = {};
+  const today = todayLocal();
+  const orders = [];
+  let capitalPart = 0, street = 0;
+  (DATA.sales||[]).forEach(s=>{
+    saleById[s.id] = s;
+    if(!_isOpenOrder(s)) return;
+    const price = Number(s.salePrice)||0;
+    // نفس منطق computeCash: الدفع الجزئي = المدفوع + اللي اتحصّل من الدين، غير كده العربون بس
+    const inCash = s.isPartialPayment
+      ? (s.id in debtsBySale ? price - debtsBySale[s.id] : (Number(s.paidNow)||0))
+      : (Number(s.deposit)||0);
+    const stock = saleStockCost(s);
+    const due = Math.max(price - inCash, 0);
+    const days = Math.max(Math.floor((new Date(today) - new Date(String(s.date||today).slice(0,10))) / 86400000), 0);
+    capitalPart += stock - inCash;
+    street += due;
+    orders.push({ sale: s, price, inCash, stock, due, capital: stock - inCash, days, old: days > STREET_AGE_WARN_DAYS });
+  });
+  // ديون بيعات خلصت (أو بيعتها اتمسحت) — ربحها اتوزع، فباقيها كله فلوس لينا
+  const debts = [];
+  let debtTotal = 0;
+  (DATA.debts||[]).forEach(d=>{
+    if(d.settled) return;
+    const rem = Number(d.remaining)||0;
+    if(rem <= 0.004) return;
+    const s = saleById[d.saleId];
+    if(s && _isOpenOrder(s)) return;   // متحسوب فوق مع الطلب
+    debtTotal += rem;
+    debts.push(d);
+  });
+  orders.sort((a,b)=> b.days - a.days);
+  return {
+    orders, debts, debtTotal,
+    ordersCapital: capitalPart,           // اللي بيدخل رأس المال من الطلبات المفتوحة
+    ordersStreet: street,                 // اللي هيتحصّل من الطلبات المفتوحة
+    capital: capitalPart + debtTotal,     // إجمالي اللي بيدخل رأس المال
+    street: street + debtTotal,           // إجمالي فلوس في الشارع
+    oldCount: orders.filter(o=>o.old).length
+  };
+}
+
+// ──────── إجمالي رأس المال (مخزون + كاش + رصيد الخشب + بضاعة عند العملاء) ────────
 function computeTotalCapital(){
   try{
     const inv  = (typeof getInventoryGrandTotal === 'function') ? (Number(getInventoryGrandTotal())||0) : 0;
     const cash = (typeof computeCash === 'function') ? (Number(computeCash().balance)||0) : 0;
     const wood = Number(DATA.woodBalance)||0;
-    return inv + cash + wood;
+    const street = (typeof computeStreetMoney === 'function') ? (Number(computeStreetMoney().capital)||0) : 0;
+    return inv + cash + wood + street;
   }catch(e){ return NaN; }
 }
 
@@ -12779,6 +12860,7 @@ function renderCash(){
     ${totalDebts > 0 ? `<div class="money-alert bad">💳 ديون قائمة على العملاء: <b>${sfmt(totalDebts)}</b> جنيه (لم تدخل الكاش بعد)</div>` : ''}
     <p class="muted" style="margin:10px 0 0;">ملاحظة: بيع المساهم لا يدخل كاش (بيتخصم من رأس ماله). البيعة العادية (بدون دفع جزئي) لسه مش «منتهي» مش متحسبة كاش لحد ما تخلص. أما البيعة بدفع جزئي فبتدخل الكاش بالمبلغ المدفوع فوراً بغض النظر عن حالة تجهيز الطلب، والباقي بيدخل الكاش لما تحصّله من تاب الديون. والعربون بيدخل الكاش فوراً، والباقي بيدخل لما البيعة توصل «منتهي» — ولو الطلب اتلغى، المبلغ المسترد بيظهر هنا كحركة «خروج».</p>
   `;
+  renderStreetMoney();
   // عرض/إخفاء كارت تسوية التصنيع
   const settleCard = document.getElementById('mfgSettleCard');
   if(settleCard){
@@ -12803,6 +12885,39 @@ function renderCash(){
   });
   if(sorted.length===0) h += '<tr><td colspan="5" class="muted">لا توجد تعديلات يدوية</td></tr>';
   document.getElementById('cashAdjTable').innerHTML = h;
+}
+
+// 🛣 كارت «فلوس في الشارع»: الطلبات المفتوحة والديون — اللي هيتحصّل، واللي داخل رأس المال
+function renderStreetMoney(){
+  const box = document.getElementById('streetMoneyBox');
+  if(!box) return;
+  const st = computeStreetMoney();
+  if(!st.orders.length && !st.debts.length){
+    box.innerHTML = '<p class="muted">مفيش طلبات مفتوحة ولا ديون — كله متحصّل ✅</p>';
+    return;
+  }
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  let rows = '<tr><th>العميل</th><th>التاريخ</th><th>الحالة</th><th>السعر</th><th>دخل الكاش</th><th>هيتحصّل</th><th>في رأس المال</th></tr>';
+  st.orders.forEach(o=>{
+    const s = o.sale;
+    rows += `<tr${o.old ? ' style="background:#fdecea;"' : ''}><td>${esc(s.customer)}</td>
+      <td>${esc(s.date)} <span class="muted">(${o.days} يوم)</span>${o.old ? ' ⚠️' : ''}</td>
+      <td>${esc(s.status)}</td><td>${sfmt(o.price)}</td><td>${sfmt(o.inCash)}</td>
+      <td><b>${sfmt(o.due)}</b></td><td>${sfmt(o.capital)}</td></tr>`;
+  });
+  st.debts.forEach(d=>{
+    rows += `<tr><td>${esc(d.customerName)}</td><td>${esc(d.date)}</td><td>دين</td><td>${sfmt(d.originalAmount)}</td>
+      <td>${sfmt((Number(d.originalAmount)||0) - (Number(d.remaining)||0))}</td><td><b>${sfmt(d.remaining)}</b></td><td>${sfmt(d.remaining)}</td></tr>`;
+  });
+  rows += `<tr><td colspan="5"><b>الإجمالي</b></td><td><b style="color:var(--bad);">${sfmt(st.street)}</b></td><td><b>${sfmt(st.capital)}</b></td></tr>`;
+  box.innerHTML = `
+    <div class="money-rows">
+      <div><span>💵 هيتحصّل من العملاء <small>(سعر البيع − اللي دخل الكاش)</small></span><b class="pos" dir="ltr">${sfmt(st.street)}</b></div>
+      <div><span>🚚 داخل رأس المال <small>(تكلفة البضاعة − اللي دخل الكاش، والديون بباقيها)</small></span><b dir="ltr">${sfmt(st.capital)}</b></div>
+    </div>
+    ${st.oldCount ? `<div class="money-alert bad">⚠️ ${st.oldCount} طلب عدّى عليه أكتر من ${STREET_AGE_WARN_DAYS} يوم ولسه ما خلصش — حصّله أو لغيه عشان رأس المال ما يتنفخش.</div>` : ''}
+    <div style="overflow-x:auto;"><table style="margin-top:10px;">${rows}</table></div>
+    <p class="muted" style="margin:10px 0 0;">الربح بيدخل رأس المال ويتوزع لما الطلب يبقى «منتهي» بس — عشان كده البضاعة بتتحسب هنا بالتكلفة مش بسعر البيع، والعجز ما بيتحركش وانت بتقفل الطلبات.</p>`;
 }
 
 function addCashAdjustment(){
