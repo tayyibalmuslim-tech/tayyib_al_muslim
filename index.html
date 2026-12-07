@@ -10894,16 +10894,15 @@ function buildOrderInfoText(s){
   L.push(`👤 العميل: ${s.customer || '—'}`);
   L.push(`📍 العنوان: ${addr || '—'}`);
   L.push(`📞 الرقم: ${phone || '—'}`);
+  L.push(`📝 ملاحظة العميل: ${custNote || '—'}`);
   L.push('━━━━━━━━━━━━');
   L.push('📦 تفاصيل الطلبية:');
   items.forEach(x => L.push(x));
+  L.push(`📝 ملاحظة الطلبية: ${String(s.notes||'').trim() || '—'}`);
   L.push('━━━━━━━━━━━━');
   L.push(`💰 إجمالي الأوردر: ${_ordMoney(total)}${shipPaid > 0.004 ? ` (شامل شحن ${_ordMoney(shipPaid)})` : ''}`);
   L.push(`✅ المدفوع: ${_ordMoney(paid)}${s.isShareholder ? ' (اتخصم من رأس مال المساهم)' : ''}`);
   L.push(`⏳ المتبقي: ${_ordMoney(remaining)}`);
-  L.push('━━━━━━━━━━━━');
-  L.push(`📝 ملاحظة العميل: ${custNote || '—'}`);
-  L.push(`📝 ملاحظة البيعة: ${String(s.notes||'').trim() || '—'}`);
   if(s.orderStatus === 'ملغي') L.push('⚠️ الطلب ده ملغي' + (s.cancelReason ? ` (${s.cancelReason})` : ''));
   return L.join('\n');
 }
