@@ -600,14 +600,19 @@
   .deduct-master.on{ background:var(--danger-soft); border-color:var(--danger-line); color:var(--danger); }
 
   /* ── القوائم المنسدلة الذكية (بحث) ── */
-  .combo-wrap{ position:relative; width:100%; }
-  .combo-input{ width:100%; cursor:pointer; }
+  .combo-wrap{ position:relative; display:block; width:100%; }
+  .combo-wrap.combo-inline{ display:inline-block; width:auto; vertical-align:middle; max-width:100%; }
+  .combo-inline > .combo-input{ width:auto; min-width:5em; }
+  select.combo-src{ display:none !important; }
+  .combo-input{ width:100%; cursor:pointer; text-overflow:ellipsis; }
+  .combo-input:disabled{ cursor:not-allowed; opacity:.75; }
   .combo-list{
-    position:absolute; top:100%; right:0; left:0; z-index:600;
+    position:fixed; z-index:10050;
     background:var(--surface); border:1px solid var(--border); border-radius:8px;
-    max-height:280px; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,0.15);
-    margin-top:2px;
+    max-height:280px; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,0.18);
+    direction:rtl; text-align:right;
   }
+  .combo-item.active{ background:var(--surface-3); outline:1px solid var(--accent2); }
   .combo-item{ padding:8px 12px; cursor:pointer; font-size:14px; border-bottom:1px solid var(--line); }
   .combo-item:hover{ background:var(--surface-3); }
   .combo-item.selected{ background:var(--brand-soft); font-weight:bold; }
@@ -4978,101 +4983,179 @@ function _normAr(s){
     .replace(/[ً-ْـ]/g,'');
 }
 
-function makeSearchable(selId){
-  const sel = document.getElementById(selId);
-  if(!sel || sel._searchified) return;
+// 🔍 v36: كل القوائم المنسدلة في التطبيق بقت بالبحث (مش أول حرف بس):
+//   - أي <select> في الصفحة — حتى اللي بيتعمل بعدين جوه الجداول والنوافذ — بيتحوّل تلقائي
+//   - الـ select الأصلي بيفضل موجود ومخفي، والكود كله بيقرا/يكتب فيه زي الأول
+//   - القايمة بتظهر fixed فوق كل حاجة عشان ما تتقصّش جوه جدول بيسكرول
+//   - استثناء: select فيه multiple أو size>1 أو data-native
+const _combos = new Set();
+let _comboOpen = null;   // الكومبو المفتوح حالياً
+function _comboEligible(sel){
+  return sel && sel.tagName === 'SELECT' && !sel._searchified && !sel.multiple && !(Number(sel.size) > 1) && !sel.hasAttribute('data-native');
+}
+function makeSearchable(selOrId){
+  const sel = typeof selOrId === 'string' ? document.getElementById(selOrId) : selOrId;
+  if(!_comboEligible(sel) || !sel.parentNode) return;
   sel._searchified = true;
 
-  const wrap = document.createElement('div');
-  wrap.className = 'combo-wrap';
+  const inField = !!sel.closest('.field, .grid, .ui-fields');
+  const wrap = document.createElement('span');
+  wrap.className = 'combo-wrap' + (inField ? '' : ' combo-inline');
+  // المقاسات اللي كانت مكتوبة على الـ select تروح للغلاف
+  ['width','minWidth','maxWidth','flex','margin','marginTop','marginBottom','marginInlineStart','marginInlineEnd','verticalAlign'].forEach(k => { if(sel.style[k]) wrap.style[k] = sel.style[k]; });
   sel.parentNode.insertBefore(wrap, sel);
   wrap.appendChild(sel);
-  sel.style.display = 'none';
+  sel.classList.add('combo-src');
 
   const inp = document.createElement('input');
   inp.type = 'text';
-  inp.className = 'combo-input';
-  inp.setAttribute('placeholder','🔍 اكتب أي كلمة للبحث...');
   inp.autocomplete = 'off';
+  inp.spellcheck = false;
+  inp.setAttribute('placeholder','🔍 اكتب للبحث...');
+  inp.setAttribute('role', 'combobox');
+  if(sel.getAttribute('aria-label')) inp.setAttribute('aria-label', sel.getAttribute('aria-label'));
+  if(sel.title) inp.title = sel.title;
+  ['fontSize','fontWeight','height','minHeight','padding'].forEach(k => { if(sel.style[k]) inp.style[k] = sel.style[k]; });
   const list = document.createElement('div');
   list.className = 'combo-list';
   list.style.display = 'none';
   wrap.appendChild(inp);
-  wrap.appendChild(list);
+  document.body.appendChild(list);   // برّه الجدول عشان ما يتقصّش
+  let active = -1;
 
-  const selectedText = ()=>{
-    const o = sel.options[sel.selectedIndex];
-    return o ? o.textContent : '';
-  };
-
+  const selectedText = () => { const o = sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ''; };
+  function fitWidth(){
+    if(!wrap.classList.contains('combo-inline') || sel.style.width) return;
+    let longest = 4;
+    for(const o of sel.options){ const l = o.textContent.trim().length; if(l > longest) longest = l; }
+    inp.style.width = Math.min(longest * 0.62 + 2.6, 24) + 'em';
+  }
+  function sync(){
+    if(!sel.isConnected){ list.remove(); _combos.delete(api); return; }
+    const hide = sel.style.display === 'none' || sel.hidden;
+    wrap.style.display = hide ? 'none' : '';
+    inp.disabled = sel.disabled;
+    const cls = Array.from(sel.classList).filter(c => c !== 'combo-src').join(' ');
+    inp.className = 'combo-input' + (cls ? ' ' + cls : '');
+    if(document.activeElement !== inp){ const t = selectedText(); if(inp.value !== t) inp.value = t; }
+  }
+  function place(){
+    const r = inp.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom, above = r.top;
+    const h = Math.min(280, Math.max(below, above) - 12);
+    list.style.maxHeight = Math.max(h, 120) + 'px';
+    list.style.width = Math.max(r.width, 180) + 'px';
+    list.style.left = Math.max(4, Math.min(r.right - Math.max(r.width, 180), window.innerWidth - Math.max(r.width, 180) - 4)) + 'px';
+    if(below < 200 && above > below){ list.style.top = ''; list.style.bottom = (window.innerHeight - r.top + 2) + 'px'; }
+    else { list.style.bottom = ''; list.style.top = (r.bottom + 2) + 'px'; }
+  }
+  function setActive(i){
+    const items = list.querySelectorAll('.combo-item:not(.disabled)');
+    if(!items.length){ active = -1; return; }
+    active = (i + items.length) % items.length;
+    items.forEach((el, k) => el.classList.toggle('active', k === active));
+    items[active].scrollIntoView({ block:'nearest' });
+  }
   function openList(query){
     const words = _normAr(query).split(/\s+/).filter(Boolean);
     let html = '';
-    Array.from(sel.options).forEach((o, i)=>{
-      const t = o.textContent;
-      const tn = _normAr(t);
+    Array.from(sel.options).forEach((o, i) => {
+      if(o.hidden) return;
+      const t = o.textContent.trim();
       // البحث: كل الكلمات المكتوبة لازم تتواجد في أي مكان من الاسم
-      if(words.length && !words.every(w=>tn.includes(w))) return;
-      html += `<div class="combo-item${o.disabled?' disabled':''}${i===sel.selectedIndex?' selected':''}" data-i="${i}">${t}</div>`;
+      if(words.length && !words.every(w => _normAr(t).includes(w))) return;
+      html += `<div class="combo-item${o.disabled?' disabled':''}${i===sel.selectedIndex?' selected':''}" data-i="${i}">${_uiEscC(t) || '&nbsp;'}</div>`;
     });
     list.innerHTML = html || '<div class="combo-empty">لا توجد نتائج مطابقة — عدّل كلمات البحث</div>';
+    if(_comboOpen && _comboOpen !== api) _comboOpen.close();
+    _comboOpen = api;
     list.style.display = 'block';
+    place();
+    active = -1;
+    if(words.length) setActive(0);
+    else { const s = list.querySelector('.combo-item.selected'); if(s) s.scrollIntoView({ block:'nearest' }); }
   }
-
+  function close(){ list.style.display = 'none'; if(_comboOpen === api) _comboOpen = null; }
   function pickItem(item){
     if(!item || item.classList.contains('disabled')) return;
-    sel.selectedIndex = parseInt(item.getAttribute('data-i'));
+    const i = parseInt(item.getAttribute('data-i'));
+    const changed = i !== sel.selectedIndex;
+    sel.selectedIndex = i;
     inp.value = selectedText();
-    list.style.display = 'none';
-    sel.dispatchEvent(new Event('change'));
+    close();
+    if(changed){ sel.dispatchEvent(new Event('input', { bubbles:true })); sel.dispatchEvent(new Event('change', { bubbles:true })); }
   }
 
-  inp.addEventListener('focus', ()=>{ inp.select(); openList(''); });
-  inp.addEventListener('input', ()=>{ openList(inp.value); });
-  inp.addEventListener('keydown', (e)=>{
-    if(e.key === 'Enter'){
+  inp.addEventListener('focus', () => { inp.select(); openList(''); });
+  inp.addEventListener('click', () => { if(list.style.display === 'none') openList(''); });
+  inp.addEventListener('input', () => openList(inp.value));
+  inp.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
       e.preventDefault();
-      pickItem(list.querySelector('.combo-item:not(.disabled)'));
+      if(list.style.display === 'none') openList('');
+      setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+    } else if(e.key === 'Enter'){
+      e.preventDefault();
+      const items = list.querySelectorAll('.combo-item:not(.disabled)');
+      pickItem(items[active >= 0 ? active : 0]);
       inp.blur();
     } else if(e.key === 'Escape'){
-      list.style.display = 'none';
-      inp.value = selectedText();
-      inp.blur();
-    }
+      close(); inp.value = selectedText(); inp.blur();
+    } else if(e.key === 'Tab'){ close(); }
   });
   // mousedown عشان تشتغل قبل الـ blur
-  list.addEventListener('mousedown', (e)=>{
-    e.preventDefault();
-    pickItem(e.target.closest('.combo-item'));
-  });
-  inp.addEventListener('blur', ()=>{
-    setTimeout(()=>{ list.style.display = 'none'; inp.value = selectedText(); }, 150);
-  });
+  list.addEventListener('mousedown', (e) => { e.preventDefault(); pickItem(e.target.closest('.combo-item')); });
+  inp.addEventListener('blur', () => { setTimeout(() => { close(); inp.value = selectedText(); }, 150); });
+
+  // أي تغيير في الـ select الأصلي (إظهار/إخفاء، قفل، كلاسات، عناصر جديدة) يتنقل للخانة
+  new MutationObserver(() => { fitWidth(); sync(); }).observe(sel, { attributes:true, attributeFilter:['style','disabled','class','hidden'], childList:true, subtree:true, characterData:true });
+
+  const api = { sel, inp, sync, place, close, list };
+  sel._combo = api;
+  _combos.add(api);
+  fitWidth(); sync();
 }
+function _uiEscC(t){ return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-// مزامنة دورية: لو الكود غيّر قيمة القائمة برمجياً أو أعاد بناء عناصرها، النص المعروض يتحدث تلقائياً
-setInterval(()=>{
-  document.querySelectorAll('.combo-wrap').forEach(wrap=>{
-    const sel = wrap.querySelector('select');
-    const inp = wrap.querySelector('.combo-input');
-    if(!sel || !inp || document.activeElement === inp) return;
-    const o = sel.options[sel.selectedIndex];
-    const t = o ? o.textContent : '';
-    if(inp.value !== t) inp.value = t;
+// لو الكود غيّر .value أو .selectedIndex برمجياً، الخانة تتحدّث على طول
+(function(){
+  const P = HTMLSelectElement.prototype;
+  ['value','selectedIndex'].forEach(k => {
+    const d = Object.getOwnPropertyDescriptor(P, k);
+    if(!d || !d.set) return;
+    Object.defineProperty(P, k, { configurable:true, enumerable:d.enumerable, get:d.get,
+      set(v){ d.set.call(this, v); if(this._combo) this._combo.sync(); } });
   });
-}, 700);
+  const f = P.focus;
+  P.focus = function(o){ if(this._combo && this._combo.inp.isConnected) return this._combo.inp.focus(o); return f.call(this, o); };
+})();
+// أمان إضافي (لو option اتعلّم selected من غير setter)
+setInterval(() => { _combos.forEach(c => c.sync()); }, 1200);
+// القايمة المفتوحة تمشي مع السكرول/تغيير المقاس
+window.addEventListener('scroll', () => { if(_comboOpen) _comboOpen.place(); }, true);
+window.addEventListener('resize', () => { if(_comboOpen) _comboOpen.place(); });
 
-// القوائم اللي هتتحول لنظام البحث الذكي (الطويلة والمهمة)
-const SEARCHABLE_SELECTS = [
-  'oilSelect','bottleSelect','agedUnitSelect','agedBottleSelect',
-  'agingOilSelect','agingContainerSelect','customerSelect','shareholderSaleSelect',
-  'baliBaliTypeSelect','baliStandTypeSelect','readyPerfumeSaleSelect',
-  'baliMixOil','baliFillMixSelect','baliFillType','baliTypeSelect',
-  'readyOilSelect','readyBottleSelect','standTypeSelect','standBatchSaleSelect',
-  'saleEditCustomer','customerFormArea','customerFormStreet','purchaseInvItem'
-];
+// كل القوائم: الموجودة دلوقتي + اللي هتتعمل بعدين (جداول بتترسم، نوافذ، صفوف تعديل)
+let _comboPending = false;
+function _searchifyAll(root){
+  (root || document).querySelectorAll('select').forEach(sel => { try{ makeSearchable(sel); }catch(e){ console.warn('combo err:', sel.id, e); } });
+}
 function initSearchableSelects(){
-  SEARCHABLE_SELECTS.forEach(id=>{ try{ makeSearchable(id); }catch(e){ console.warn('combo err:', id, e); } });
+  _searchifyAll(document);
+  if(window._comboMO) return;
+  window._comboMO = new MutationObserver(muts => {
+    if(_comboPending) return;
+    for(const m of muts){
+      for(const n of m.addedNodes){
+        if(n.nodeType === 1 && (n.tagName === 'SELECT' || (n.querySelector && n.querySelector('select')))){
+          _comboPending = true;
+          queueMicrotask(() => { _comboPending = false; _searchifyAll(document); });
+          return;
+        }
+      }
+    }
+  });
+  window._comboMO.observe(document.body, { childList:true, subtree:true });
 }
 
 // ---------- لوحة التحكم الرئيسية (Dashboard) ----------
