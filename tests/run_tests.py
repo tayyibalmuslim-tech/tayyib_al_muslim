@@ -701,6 +701,16 @@ async def t_purch_cust(b):
     }""")
     check('🔍 كل القوائم المنسدلة بقت بالبحث (حتى اللي بتتعمل بعدين)', r['raw'] == 0 and r['dyn'], r)
     check('🔍 البحث بكلمة من نص الاسم (مش أول حرف) والاختيار بـ Enter بيغيّر القايمة الأصلية', r['hits'] == ['مسك الطهارة'] and r['picked'] == 'مسك الطهارة' and r['changed'] == 1 and r['shown'] == 'عنبر أسود', r)
+    r = await page.evaluate("""async () => {
+      DATA.woodBalance = 1000; const cash0 = computeCash().balance, exp0 = DATA.expenses.length, n0 = (DATA.woodBalanceLog||[]).length;
+      window.__uiAuto = { answer: '750' }; await editWoodBalance();
+      const last = DATA.woodBalanceLog[DATA.woodBalanceLog.length - 1];
+      showTab('purchases'); renderPurchases();
+      return { bal: DATA.woodBalance, logged: DATA.woodBalanceLog.length === n0 + 1 && last.type === 'adjust' && last.amount === -250 && last.balanceAfter === 750,
+               cashSame: Math.abs(computeCash().balance - cash0) < 1e-9 && DATA.expenses.length === exp0,
+               shown: document.getElementById('woodBalanceValue').textContent.includes('750') && document.getElementById('woodBalanceTable').textContent.includes('تعديل يدوي') };
+    }""")
+    check('🪵 تعديل رصيد مورد الخشب: الرصيد اتغيّر واتسجل في الحركات من غير ما يلمس السيولة', r['bal'] == 750 and r['logged'] and r['cashSame'] and r['shown'], r)
     check('🛒 من غير أخطاء', not errs, errs)
     await ctx.close()
 
