@@ -2573,6 +2573,7 @@
       <div class="toolbar" style="margin-bottom:10px;">
         <span class="muted">الرصيد الحالي لدى المورد: </span>
         <b id="woodBalanceValue" style="font-size:1.2em;">0</b> <span class="muted">جنيه</span>
+        <button class="btn secondary small" onclick="editWoodBalance()" title="تصحيح الرصيد يدوي — من غير ما يأثر على السيولة">✏️ تعديل الرصيد</button>
       </div>
 
       <div class="grid">
@@ -12658,12 +12659,32 @@ function renderWoodBalance(){
   let h = '<tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد بعدها</th></tr>';
   const log = [...(DATA.woodBalanceLog||[])].sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b._seq||0)-(a._seq||0));
   log.forEach(l=>{
-    const typeLabel = l.type==='deposit' ? '💵 دفع مقدم' : '📦 استلام تصنيع';
-    const amountLabel = l.type==='deposit' ? `+${sfmt(l.amount)}` : `-${sfmt(l.amount)}`;
+    const typeLabel = l.type==='deposit' ? '💵 دفع مقدم' : (l.type==='adjust' ? '✏️ تعديل يدوي' : '📦 استلام تصنيع');
+    const amountLabel = l.type==='deposit' ? `+${sfmt(l.amount)}` : (l.type==='adjust' ? `${l.amount>=0?'+':'−'}${sfmt(Math.abs(l.amount))}` : `-${sfmt(l.amount)}`);
     h += `<tr><td>${l.date}</td><td>${typeLabel}</td><td>${l.note||'—'}</td><td>${amountLabel}</td><td>${sfmt(l.balanceAfter)}</td></tr>`;
   });
   if(log.length===0) h += '<tr><td colspan="5" class="muted">لا توجد حركات بعد</td></tr>';
   document.getElementById('woodBalanceTable').innerHTML = h;
+}
+
+// ✏️ تعديل رصيد مورد الخشب يدوي (تصحيح) — بيتسجل كحركة في الجدول، ومش بيلمس السيولة ولا المصروفات
+async function editWoodBalance(){
+  const cur = Number(DATA.woodBalance)||0;
+  const v = await uiPrompt(`الرصيد الحالي لدى مورد الخشب: ${fmt(cur)} جنيه\nاكتب الرصيد الصحيح (لو انت مديون للمورد اكتبه بالسالب):`, cur);
+  if(v === null) return;
+  const nv = parseFloat(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.'));
+  if(!isFinite(nv)){ alert('اكتب رقم صحيح'); return; }
+  const diff = Math.round((nv - cur) * 100) / 100;
+  if(Math.abs(diff) < 0.005){ alert('الرصيد زي ما هو — مفيش تغيير.'); return; }
+  const reason = ((await uiPrompt('سبب التعديل (اختياري):', '')) || '').trim();
+  DATA.woodBalance = nv;
+  if(!DATA.woodBalanceLog) DATA.woodBalanceLog = [];
+  DATA.woodBalanceLog.push({ id:uid(), date: todayLocal(), type:'adjust', amount: diff, note: 'تعديل يدوي للرصيد' + (reason ? ` — ${reason}` : '') + ` (من ${fmt(cur)} لـ ${fmt(nv)})`, balanceAfter: nv, _seq: DATA.woodBalanceLog.length });
+  saveData(DATA);
+  renderPurchases();
+  if(typeof renderDashboard==='function') renderDashboard();
+  if(typeof renderShareholders==='function'){ try{ renderShareholders(); }catch(e){} }
+  alert(`✅ الرصيد لدى المورد بقى ${sfmt(nv)} جنيه (${diff>0?'+':'−'}${sfmt(Math.abs(diff))}).\nالتعديل اتسجل في جدول الحركات، والسيولة ما اتأثرتش.`);
 }
 
 function addWoodDeposit(){
