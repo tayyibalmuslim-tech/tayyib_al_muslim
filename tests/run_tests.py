@@ -192,7 +192,7 @@ async def t_money(b):
     # «حساب لله» على المساهم التالت
     await page.click('.tabBtn[data-tab="shareholders"]'); await page.wait_for_timeout(300)
     pid = await page.evaluate("DATA.shareholders.sectionA.find(p => p.name === 'شريك تجربة 3').id")
-    await page.select_option('#charityPartnerSel', pid)
+    await page.select_option('#charityPartnerSel', pid, force=True)
     await page.evaluate("activateCharity()"); await page.wait_for_timeout(300)
     r = await page.evaluate("""(pid) => {
       const sh = DATA.shareholders, A = sh.sectionA.filter(p => p._linkedTo !== 'owner');
@@ -682,6 +682,25 @@ async def t_purch_cust(b):
     }""")
     check('🏙 خانة «المحافظة» قبل «المنطقة» وبتتحفظ وبيتبحث فيها', r['order'] and r['gov'] == 'الجيزة' and r['found'], r)
     check('🏙 العنوان في نسخ الطلبية بيبدأ بالمحافظة', r['addr'] == '📍 العنوان: الجيزة — الدقي — التحرير', r)
+    await page.evaluate("showTab('log')"); await page.wait_for_timeout(300)
+    r = await page.evaluate("""async () => {
+      const raw = Array.from(document.querySelectorAll('select')).filter(s => !s.classList.contains('combo-src') && !s.multiple).length;
+      const d = document.createElement('div'); d.innerHTML = '<select id="__t"><option>زيت عود ملكي</option><option>مسك الطهارة</option><option>عنبر أسود</option></select>';
+      document.querySelector('#tab-log .card').appendChild(d);
+      await new Promise(r => setTimeout(r, 30));
+      const sel = document.getElementById('__t'), inp = sel._combo && sel._combo.inp;
+      if(!inp) return { raw, dyn:false };
+      inp.focus(); inp.value = 'طهاره'; inp.dispatchEvent(new Event('input'));
+      const hits = Array.from(sel._combo.list.querySelectorAll('.combo-item')).map(x => x.textContent);
+      let changed = 0; sel.addEventListener('change', () => changed++);
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter' }));
+      const picked = sel.value;
+      sel.value = 'عنبر أسود'; const shown = inp.value;
+      d.remove();
+      return { raw, dyn:true, hits, picked, changed, shown };
+    }""")
+    check('🔍 كل القوائم المنسدلة بقت بالبحث (حتى اللي بتتعمل بعدين)', r['raw'] == 0 and r['dyn'], r)
+    check('🔍 البحث بكلمة من نص الاسم (مش أول حرف) والاختيار بـ Enter بيغيّر القايمة الأصلية', r['hits'] == ['مسك الطهارة'] and r['picked'] == 'مسك الطهارة' and r['changed'] == 1 and r['shown'] == 'عنبر أسود', r)
     check('🛒 من غير أخطاء', not errs, errs)
     await ctx.close()
 
