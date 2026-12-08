@@ -759,12 +759,73 @@ async def t_street(b):
     check('🛣 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_delivery(b):
+    """⏱ مدة التسليم: الميعاد = تاريخ الطلب + الأيام، الألوان، تنبيه التأخير، و🚚 التسليم لشركة الشحن"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    await page.evaluate("""() => {
+      DATA.readyPerfumes.push({ id:'rpDl', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cDl', name:'عميل التسليم', phone:'01000000008' });
+      // الطلبات المفتوحة بتاعة «بيانات تجربة» تتقفل عشان الكارت يبقى فيه طلبنا بس
+      DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
+      saveData(DATA); populateSelects(); }""")
+    r = await page.evaluate("() => {" + SALE_SET + """
+      showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpDl'); __set('customerSelect', DATA.customers[0].id); __set('saleQty', 1); __set('salePrice', 300); __set('saleStatus', 'تجهيز');
+      __set('saleDate', todayLocal()); __set('saleDeliveryDays', 5);
+      const hint = document.getElementById('saleDeliveryHint').textContent;
+      window._pendingSale = null; previewSale(); confirmSale();
+      const s = DATA.sales[DATA.sales.length - 1];
+      return { sid: s.id, days: s.deliveryDays, hint, kept: document.getElementById('saleDeliveryDays').value };
+    }""")
+    check('⏱ البيعة اتسجلت بمدة 5 أيام، والتلميح بيقول «يتسلّم لحد»', r['days'] == 5 and 'يتسلّم لحد' in r['hint'], r)
+    sid = r['sid']
+    money0 = await page.evaluate("JSON.stringify([computeCash().balance, DATA.shareholders])")
+    STATE = """(sid) => { showTab('dashboard'); renderDashboard(); const s = DATA.sales.find(x => x.id === sid), i = saleDeliveryInfo(s);
+      const box = document.getElementById('dashDeliveryBox'), row = box.querySelector('.dl-row');
+      return { left: i ? i.left : null, tone: i ? i.tone : null, row: row ? row.className : '', alarm: !!box.querySelector('.dl-alarm'),
+               badge: [...document.querySelectorAll('[data-badge="delivery"]')].some(b => !b.hidden), text: box.innerText,
+               before: !!document.getElementById('dashDeliveryCard').nextElementSibling.querySelector('#dashCalendarGrid') }; }"""
+    s1 = await page.evaluate(STATE, sid)
+    check('⏱ الكارت قبل التقويم الشهري، و5 أيام = أخضر', s1['before'] and s1['left'] == 5 and 'dl-green' in s1['row'] and not s1['alarm'], s1)
+    async def shift(d):   # تاريخ الطلب يرجع لورا d يوم
+        await page.evaluate("([sid, d]) => { const s = DATA.sales.find(x => x.id === sid); s.date = dlAddDays(todayLocal(), -d); }", [sid, d])
+        return await page.evaluate(STATE, sid)
+    tones = {}
+    for back, want in ((1, 'green'), (2, 'yellow'), (3, 'yellow'), (4, 'red'), (5, 'red')):
+        st = await shift(back); tones[5 - back] = (st['tone'], 'dl-' + want in st['row'])
+    check('⏱ الألوان: 4 أخضر، 3 و2 أصفر، 1 والنهارده أحمر', all(v[1] for v in tones.values()) and tones[4][0] == 'green' and tones[2][0] == 'yellow' and tones[1][0] == 'red' and tones[0][0] == 'red', tones)
+    s2 = await shift(7)
+    check('⏱ عدّى الميعاد بيومين: تنبيه أحمر فوق + علامة على «الرئيسية» + «متأخر يومين»', s2['left'] == -2 and s2['alarm'] and s2['badge'] and 'dl-over' in s2['row'] and 'متأخر يومين' in s2['text'], s2)
+    # 🚚 سلّمته للشحن (الرد التلقائي في الاختبار: أول خانة = 1 يوم)
+    await page.evaluate("(sid) => saleShipDialog(sid)", sid); await page.wait_for_timeout(300)
+    sh = await page.evaluate("(sid) => { const s = DATA.sales.find(x => x.id === sid); renderSalesLog(); return { st: s.status, c: s.courier, h: s.history[s.history.length - 1], txt: document.getElementById('dashDeliveryBox').innerText, log: document.body.innerText.includes('مع الشحن') }; }", sid)
+    check('🚚 التسليم للشحن: المدة اتسجلت، و«تجهيز» بقت «تسليم» لوحدها، والكارت بيقول متوقع يوصل', sh['st'] == 'تسليم' and sh['c'] and sh['c']['days'] == 1 and sh['h'].get('viaCourier') and 'متوقع يوصل' in sh['txt'] and sh['log'], sh)
+    await page.evaluate("(sid) => _saleShipUndo(sid)", sid); await page.wait_for_timeout(200)
+    un = await page.evaluate("(sid) => { const s = DATA.sales.find(x => x.id === sid); return { st: s.status, c: s.courier || null, n: s.history.length }; }", sid)
+    check('🚚 «لسه ما اتسلّمش» بيرجّع «تجهيز» ويشيل بيانات الشحن', un['st'] == 'تجهيز' and un['c'] is None, un)
+    money1 = await page.evaluate("JSON.stringify([computeCash().balance, DATA.shareholders])")
+    check('🚚 المدة والشحن ما بيلمسوش الكاش ولا حسابات المساهمين', money0 == money1)
+    txt = await page.evaluate("(sid) => buildOrderInfoText(DATA.sales.find(x => x.id === sid))", sid)
+    check('📋 «نسخ الطلب» فيه ميعاد التسليم', 'ميعاد التسليم' in txt, txt[-200:])
+    # تعديل البيعة: المدة بتتغيّر وبتتشال
+    ed = await page.evaluate("""async (sid) => { openSaleEdit(sid); const a = document.getElementById('saleEditDeliveryDays').value;
+      document.getElementById('saleEditDeliveryDays').value = '10'; await saveSaleEdit(); const b = DATA.sales.find(x => x.id === sid).deliveryDays;
+      openSaleEdit(sid); document.getElementById('saleEditDeliveryDays').value = ''; await saveSaleEdit();
+      return { a, b, c: DATA.sales.find(x => x.id === sid).deliveryDays ?? null }; }""", sid)
+    check('✏️ تعديل البيعة: المدة ظاهرة، وبتتغيّر، والفاضي بيشيل العدّاد', ed['a'] == '5' and ed['b'] == 10 and ed['c'] is None, ed)
+    await page.evaluate("(sid) => { DATA.sales.find(x => x.id === sid).deliveryDays = 3; }", sid)
+    await page.evaluate("(sid) => updateSaleStatus(sid, 'تحصيل')", sid); await page.wait_for_timeout(300)
+    s3 = await page.evaluate(STATE, sid)
+    check('⏱ لما العميل يستلم («تحصيل») الطلب بيخرج من الكارت والتنبيه بيروح', not s3['row'] and not s3['alarm'] and not s3['badge'], s3)
+    check('⏱ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_delivery):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
