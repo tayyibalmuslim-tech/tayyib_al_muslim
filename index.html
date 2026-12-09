@@ -2721,6 +2721,57 @@
       <table id="woodBalanceTable" style="margin-top:14px;"></table>
     </div>
 
+    <!-- v37.2: حساب مورد الاستيكرات (رصيد مقدم) — نفس فكرة حساب مورد الخشب -->
+    <div class="card" id="stickerBalanceCard" style="border:2px solid var(--accent2);">
+      <h2>🏷️ حساب مورد الاستيكرات (رصيد مقدم)</h2>
+      <p class="muted">بتدفع عربون مقدم لمورد الاستيكرات، وبيتخصم من السيولة فوراً (من غير ما يقلل الربح). وكل ما تستلم استيكرات، قيمتها بتتخصم من الرصيد ده مش من السيولة تاني، وتتضاف تلقائياً للمخزون.</p>
+      <div class="toolbar" style="margin-bottom:10px;">
+        <span class="muted">الرصيد الحالي لدى المورد: </span>
+        <b id="stickerBalanceValue" style="font-size:1.2em;">0</b> <span class="muted">جنيه</span>
+        <button class="btn secondary small" onclick="editStickerBalance()" title="تصحيح الرصيد يدوي — من غير ما يأثر على السيولة">✏️ تعديل الرصيد</button>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label>تاريخ الدفع</label>
+          <input type="date" id="stickerDepositDate">
+        </div>
+        <div class="field">
+          <label>مبلغ العربون (جنيه)</label>
+          <input type="number" id="stickerDepositAmount" placeholder="مثال: 500">
+        </div>
+        <div class="field" style="align-self:flex-end;">
+          <button class="btn" onclick="addStickerDeposit()">💵 دفع عربون للمورد</button>
+        </div>
+      </div>
+
+      <hr style="margin:16px 0; border-color:var(--border);">
+
+      <div class="grid">
+        <div class="field">
+          <label>تاريخ الاستلام</label>
+          <input type="date" id="stickerConsumeDate">
+        </div>
+        <div class="field">
+          <label>الاستيكر المستلم</label>
+          <select id="stickerConsumeItem"></select>
+        </div>
+        <div class="field">
+          <label>الكمية المستلمة</label>
+          <input type="number" id="stickerConsumeQty" placeholder="مثال: 1000">
+        </div>
+        <div class="field">
+          <label>سعر القطعة (جنيه)</label>
+          <input type="number" id="stickerConsumePrice" step="any" placeholder="فاضي = سعر المخزون الحالي">
+        </div>
+        <div class="field" style="align-self:flex-end;">
+          <button class="btn secondary" onclick="addStickerConsume()">📦 تسجيل استلام استيكرات</button>
+        </div>
+      </div>
+
+      <table id="stickerBalanceTable" style="margin-top:14px;"></table>
+    </div>
+
     <div class="card">
       <h2>سجل المشتريات والمصروفات</h2>
       <div class="toolbar"><span class="muted">الإجمالي: <b id="purchasesTotal">0</b> جنيه</span></div>
@@ -3916,7 +3967,7 @@ function defaultData(){
     sectionB: { investor: { name:"المستثمر", contribution:0 }, owner: { name:"مازن" } }
   };
 
-  return { bottles, oils, materials, equipment, supplies, baliTypes, bali, baliMixes, baliBatches, standTypes, standBatches, readyPerfumes, customers, agingTypes, agingUnits, sales: [], shareholders, expenses: [], cashAdjustments: [], capitalData, debts: [], paymentEvents: [], plannedPurchases: [], woodBalance: 0, woodBalanceLog: [], _seedCustomersV1:true, _weightMigrated:true, areaOrder:[], streetOrder:[] };
+  return { bottles, oils, materials, equipment, supplies, baliTypes, bali, baliMixes, baliBatches, standTypes, standBatches, readyPerfumes, customers, agingTypes, agingUnits, sales: [], shareholders, expenses: [], cashAdjustments: [], capitalData, debts: [], paymentEvents: [], plannedPurchases: [], woodBalance: 0, woodBalanceLog: [], stickerBalance: 0, stickerBalanceLog: [], _seedCustomersV1:true, _weightMigrated:true, areaOrder:[], streetOrder:[] };
 }
 
 function migrate(d){
@@ -3927,6 +3978,8 @@ function migrate(d){
   if(!d.plannedPurchases) d.plannedPurchases = [];
   if(d.woodBalance === undefined) d.woodBalance = 0;
   if(!d.woodBalanceLog) d.woodBalanceLog = []; // {id, date, type:'deposit'|'consume', amount, note}
+  if(d.stickerBalance === undefined) d.stickerBalance = 0;          // v37.2: رصيد مقدم لدى مورد الاستيكرات
+  if(!d.stickerBalanceLog) d.stickerBalanceLog = []; // {id, date, type:'deposit'|'consume'|'adjust', amount, note, balanceAfter}
   if(!d.paymentEvents){
     // بناء أحداث الدفع تلقائياً من البيانات القديمة (مرة واحدة فقط عند أول فتح بعد التحديث)
     d.paymentEvents = [];
@@ -5651,7 +5704,8 @@ function renderDashboard(){
 
   const invTotal = getInventoryGrandTotal();
   const woodBalance = Number(DATA.woodBalance)||0;
-  const totalCapital = invTotal + cash.balance + woodBalance + _street.capital;   // نفس computeTotalCapital
+  const stickerBalance = Number(DATA.stickerBalance)||0;   // v37.2
+  const totalCapital = invTotal + cash.balance + woodBalance + stickerBalance + _street.capital;   // نفس computeTotalCapital
 
   // 🏠 أهم 3 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
   const monthKey = today.slice(0, 7);
@@ -5677,7 +5731,7 @@ function renderDashboard(){
       `</div>` +
       `<div class="kpi-more">` +
         mini('🏦 إجمالي رأس المال', totalCapital) + mini('📈 مبيعات آخر 7 أيام', weekRevenue) + mini('💚 ربح آخر 7 أيام', weekProfit) +
-        mini('📦 قيمة المخزون والأصول', invTotal) + (woodBalance !== 0 ? mini('🪵 رصيد لدى مورد الخشب', woodBalance) : '') +
+        mini('📦 قيمة المخزون والأصول', invTotal) + (woodBalance !== 0 ? mini('🪵 رصيد لدى مورد الخشب', woodBalance) : '') + (stickerBalance !== 0 ? mini('🏷️ رصيد لدى مورد الاستيكرات', stickerBalance) : '') +
         (Math.abs(_street.capital) > 0.01 ? mini('🚚 بضاعة عند العملاء (بالتكلفة)', _street.capital) : '') +
       `</div>`;
   }
@@ -8752,7 +8806,7 @@ function renderShareholders(){
       </div>`}
       <table>
         <tr><td>إجمالي مساهمات القسم الأول (شامل مازن)</td><td><b>${sfmt(_split.totalA)}</b> جنيه</td></tr>
-        <tr><td>إجمالي رأس المال (مخزون + كاش + خشب + بضاعة عند العملاء)</td><td><b>${sfmt(_split.capital)}</b> جنيه</td></tr>
+        <tr><td>إجمالي رأس المال (مخزون + كاش + أرصدة الموردين + بضاعة عند العملاء)</td><td><b>${sfmt(_split.capital)}</b> جنيه</td></tr>
         ${(()=>{ const _st = computeStreetMoney(); return Math.abs(_st.capital) > 0.01 ? `<tr><td class="muted">↳ منها بضاعة عند العملاء (طلبات مفتوحة بالتكلفة − اللي دخل الكاش${_st.debtTotal > 0.01 ? ' + ديون' : ''})</td><td class="muted">${sfmt(_st.capital)} جنيه</td></tr>` : ''; })()}
         ${moved ? `
         <tr><td>س = إجمالي القسم الأول ÷ 50</td><td>${sfmt(_x)}</td></tr>
@@ -10692,12 +10746,12 @@ function computeStreetMoney(){
   };
 }
 
-// ──────── إجمالي رأس المال (مخزون + كاش + رصيد الخشب + بضاعة عند العملاء) ────────
+// ──────── إجمالي رأس المال (مخزون + كاش + رصيد الخشب والاستيكرات + بضاعة عند العملاء) ────────
 function computeTotalCapital(){
   try{
     const inv  = (typeof getInventoryGrandTotal === 'function') ? (Number(getInventoryGrandTotal())||0) : 0;
     const cash = (typeof computeCash === 'function') ? (Number(computeCash().balance)||0) : 0;
-    const wood = Number(DATA.woodBalance)||0;
+    const wood = (Number(DATA.woodBalance)||0) + (Number(DATA.stickerBalance)||0);   // v37.2: + رصيد مورد الاستيكرات
     const street = (typeof computeStreetMoney === 'function') ? (Number(computeStreetMoney().capital)||0) : 0;
     return inv + cash + wood + street;
   }catch(e){ return NaN; }
@@ -13360,6 +13414,7 @@ function renderPurchases(){
   document.getElementById('purchasesTable').innerHTML = h;
   document.getElementById('purchasesTotal').textContent = sfmt(total);
   renderWoodBalance();
+  renderStickerBalance();
 }
 
 // ---------- حساب مورد الخشب (رصيد مقدم) ----------
@@ -13460,6 +13515,115 @@ function addWoodConsume(){
   renderInventory();
   const warn = DATA.woodBalance < 0 ? `\n⚠️ تنبيه: الرصيد بقى سالب (${sfmt(DATA.woodBalance)} جنيه) — يعني إنت مديون للمورد بالفرق ده.` : '';
   alert(`تم تسجيل الاستلام وإضافته للمخزون. الرصيد الحالي: ${sfmt(DATA.woodBalance)} جنيه${warn}`);
+}
+
+// ---------- v37.2: حساب مورد الاستيكرات (رصيد مقدم) — نفس فكرة مورد الخشب ----------
+// الاستيكرات اللي ممكن تستلمها: استيكر الزجاجات (خامات) + أي مستلزم اسمه فيه «استيكر»
+function stickerReceiveOptions(){
+  const opts = [];
+  if(DATA.materials && DATA.materials.sticker) opts.push({ key:'material|استيكر', type:'material', item:'استيكر', label:'استيكر الزجاجات', price: Number(DATA.materials.sticker.pricePerUnit)||0 });
+  Object.keys(DATA.supplies||{}).filter(n=> n.includes('استيكر')).forEach(n=>
+    opts.push({ key:'supply|'+n, type:'supply', item:n, label:n, price: Number(DATA.supplies[n].price)||0 }));
+  return opts;
+}
+function renderStickerBalance(){
+  const sd = document.getElementById('stickerDepositDate');
+  if(sd && !sd.value) sd.value = todayLocal();
+  const sc = document.getElementById('stickerConsumeDate');
+  if(sc && !sc.value) sc.value = todayLocal();
+
+  const balance = Number(DATA.stickerBalance)||0;
+  const balEl = document.getElementById('stickerBalanceValue');
+  if(balEl){
+    balEl.textContent = sfmt(balance);
+    balEl.style.color = balance < 0 ? 'var(--bad)' : 'var(--good, inherit)';
+  }
+  const sel = document.getElementById('stickerConsumeItem');
+  if(sel){
+    const prev = sel.value;
+    sel.innerHTML = stickerReceiveOptions().map(o=>`<option value="${escAttr(o.key)}">${escAttr(o.label)} (${sfmt(o.price)} ج/قطعة)</option>`).join('');
+    if(prev && [...sel.options].some(op=> op.value===prev)) sel.value = prev;
+  }
+  const tbl = document.getElementById('stickerBalanceTable');
+  if(!tbl) return;
+  let h = '<tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد بعدها</th></tr>';
+  const log = [...(DATA.stickerBalanceLog||[])].sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b._seq||0)-(a._seq||0));
+  log.forEach(l=>{
+    const typeLabel = l.type==='deposit' ? '💵 عربون' : (l.type==='adjust' ? '✏️ تعديل يدوي' : '📦 استلام استيكرات');
+    const amountLabel = l.type==='deposit' ? `+${sfmt(l.amount)}` : (l.type==='adjust' ? `${l.amount>=0?'+':'−'}${sfmt(Math.abs(l.amount))}` : `-${sfmt(l.amount)}`);
+    h += `<tr><td>${escAttr(l.date)}</td><td>${typeLabel}</td><td>${escAttr(l.note||'—')}</td><td>${amountLabel}</td><td>${sfmt(l.balanceAfter)}</td></tr>`;
+  });
+  if(log.length===0) h += '<tr><td colspan="5" class="muted">لا توجد حركات بعد</td></tr>';
+  tbl.innerHTML = h;
+}
+
+// ✏️ تصحيح رصيد مورد الاستيكرات يدوي — بيتسجل كحركة، ومش بيلمس السيولة ولا المصروفات
+async function editStickerBalance(){
+  const cur = Number(DATA.stickerBalance)||0;
+  const v = await uiPrompt(`الرصيد الحالي لدى مورد الاستيكرات: ${fmt(cur)} جنيه\nاكتب الرصيد الصحيح (لو انت مديون للمورد اكتبه بالسالب):`, cur);
+  if(v === null) return;
+  const nv = parseFloat(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.'));
+  if(!isFinite(nv)){ alert('اكتب رقم صحيح'); return; }
+  const diff = Math.round((nv - cur) * 100) / 100;
+  if(Math.abs(diff) < 0.005){ alert('الرصيد زي ما هو — مفيش تغيير.'); return; }
+  const reason = ((await uiPrompt('سبب التعديل (اختياري):', '')) || '').trim();
+  DATA.stickerBalance = nv;
+  if(!DATA.stickerBalanceLog) DATA.stickerBalanceLog = [];
+  DATA.stickerBalanceLog.push({ id:uid(), date: todayLocal(), type:'adjust', amount: diff, note: 'تعديل يدوي للرصيد' + (reason ? ` — ${reason}` : '') + ` (من ${fmt(cur)} لـ ${fmt(nv)})`, balanceAfter: nv, _seq: DATA.stickerBalanceLog.length });
+  saveData(DATA);
+  renderPurchases();
+  if(typeof renderDashboard==='function') renderDashboard();
+  if(typeof renderShareholders==='function'){ try{ renderShareholders(); }catch(e){} }
+  alert(`✅ الرصيد لدى مورد الاستيكرات بقى ${sfmt(nv)} جنيه (${diff>0?'+':'−'}${sfmt(Math.abs(diff))}).\nالتعديل اتسجل في جدول الحركات، والسيولة ما اتأثرتش.`);
+}
+
+function addStickerDeposit(){
+  const date = document.getElementById('stickerDepositDate').value || todayLocal();
+  const amount = parseFloat(document.getElementById('stickerDepositAmount').value)||0;
+  if(amount<=0){ alert('اكتب مبلغ العربون'); return; }
+  // بيخرج من الخزنة فوراً كمصروف، بس مش بيقلل صافي الربح — لأنه هيتحول لمخزون استيكرات
+  DATA.expenses.push({ id: uid(), date, category:'دفعة مقدمة - مورد استيكرات', description:'عربون لمورد الاستيكرات', amount, affectsProfit:false, affectsInventory:false, _stickerDeposit:true });
+  if(!DATA.stickerBalanceLog) DATA.stickerBalanceLog = [];
+  DATA.stickerBalance = (Number(DATA.stickerBalance)||0) + amount;
+  DATA.stickerBalanceLog.push({ id:uid(), date, type:'deposit', amount, note:'عربون للمورد', balanceAfter: DATA.stickerBalance, _seq: DATA.stickerBalanceLog.length });
+  document.getElementById('stickerDepositAmount').value='';
+  saveData(DATA);
+  renderPurchases();
+  if(typeof renderExpenses==='function') renderExpenses();
+  if(typeof renderCash==='function') renderCash();
+  if(typeof renderDashboard==='function') renderDashboard();
+  alert(`تم تسجيل العربون. الرصيد الحالي لدى مورد الاستيكرات: ${sfmt(DATA.stickerBalance)} جنيه`);
+}
+
+function addStickerConsume(){
+  const date = document.getElementById('stickerConsumeDate').value || todayLocal();
+  const key = document.getElementById('stickerConsumeItem').value;
+  const qty = parseFloat(document.getElementById('stickerConsumeQty').value)||0;
+  const opt = stickerReceiveOptions().find(o=> o.key===key);
+  if(!opt){ alert('اختر الاستيكر المستلم'); return; }
+  if(qty<=0){ alert('اكتب الكمية المستلمة'); return; }
+  const priceIn = document.getElementById('stickerConsumePrice').value;
+  const unitPrice = priceIn !== '' ? (parseFloat(priceIn)||0) : opt.price;
+  if(unitPrice < 0){ alert('سعر القطعة مينفعش يبقى بالسالب'); return; }
+  const totalValue = Math.round(unitPrice * qty * 100) / 100;
+
+  // بيتضاف للمخزون بمتوسط السعر (الفلوس اتدفعت مقدم، فمفيش خروج من الخزنة تاني)
+  if(!addStockToInventory(opt.type, opt.item, qty, totalValue)){ alert('الصنف مش موجود في المخزون'); return; }
+  const variance = (typeof stockVarianceMsg==='function') ? stockVarianceMsg(_lastStockVariance) : '';
+
+  // بيتخصم من رصيد المورد (ممكن يبقى سالب لو العربون مش مكفّي)
+  if(!DATA.stickerBalanceLog) DATA.stickerBalanceLog = [];
+  DATA.stickerBalance = (Number(DATA.stickerBalance)||0) - totalValue;
+  DATA.stickerBalanceLog.push({ id:uid(), date, type:'consume', amount: totalValue, note:`استلام ${fmt(qty)} × ${opt.label} (${fmt(unitPrice)} ج)`, balanceAfter: DATA.stickerBalance, _seq: DATA.stickerBalanceLog.length });
+
+  document.getElementById('stickerConsumeQty').value='';
+  document.getElementById('stickerConsumePrice').value='';
+  saveData(DATA);
+  renderPurchases();
+  renderInventory();
+  if(typeof renderDashboard==='function') renderDashboard();
+  const warn = DATA.stickerBalance < 0 ? `\n⚠️ تنبيه: الرصيد بقى سالب (${sfmt(DATA.stickerBalance)} جنيه) — يعني إنت مديون للمورد بالفرق ده.` : '';
+  alert(`تم تسجيل الاستلام (${sfmt(totalValue)} جنيه) وإضافته للمخزون. الرصيد الحالي لدى مورد الاستيكرات: ${sfmt(DATA.stickerBalance)} جنيه${warn}${variance}`);
 }
 
 // ---------- السيولة (الكاش) ----------
@@ -14652,7 +14816,7 @@ try {
     sync: ['سجل النسخ الاحتياطية', 'سجل النسخ في السحابة'],
     aging: ['إضافة عبوات تعتيق جديدة'],
     baliMaking: ['الجرد الشهري'],
-    purchases: ['حساب مورد الخشب'],
+    purchases: ['حساب مورد الخشب', 'حساب مورد الاستيكرات'],
     customers: ['إضافة / تعديل عميل'],
     dashboard: ['تنبيهات المخزون المنخفض'],
     analysis: ['المصروفات خلال الفترة', 'تنبيهات المخزون المنخفض', 'المبيعات حسب القناة', 'أفضل العملاء', 'خط البيع والتحصيل', 'سرعة التحصيل', 'عملاء محتاجين تنشيط']
