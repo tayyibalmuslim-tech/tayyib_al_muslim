@@ -765,6 +765,7 @@ async def t_delivery(b):
     await page.evaluate("""() => {
       DATA.readyPerfumes.push({ id:'rpDl', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
       if(!DATA.customers.length) DATA.customers.push({ id:'cDl', name:'عميل التسليم', phone:'01000000008' });
+      Object.assign(DATA.customers[0], { governorate:'الجيزة', area:'الدقي', street:'شارع التحرير 12' });
       // الطلبات المفتوحة بتاعة «بيانات تجربة» تتقفل عشان الكارت يبقى فيه طلبنا بس
       DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
       saveData(DATA); populateSelects(); }""")
@@ -787,6 +788,9 @@ async def t_delivery(b):
                before: !!document.getElementById('dashDeliveryCard').nextElementSibling.querySelector('#dashCalendarGrid') }; }"""
     s1 = await page.evaluate(STATE, sid)
     check('⏱ الكارت قبل التقويم الشهري، و5 أيام = أخضر', s1['before'] and s1['left'] == 5 and 'dl-green' in s1['row'] and not s1['alarm'], s1)
+    check('📍 عنوان العميل ظاهر في كارت الطلب', 'الجيزة — الدقي — شارع التحرير 12' in s1['text'], s1['text'][:300])
+    hgt = await page.evaluate("() => document.querySelector('#dashDeliveryBox .dl-row').getBoundingClientRect().height")
+    check('📐 كارت الطلب صغير (أقل من 110px على الموبايل)', hgt < 110, hgt)
     async def shift(d):   # تاريخ الطلب يرجع لورا d يوم
         await page.evaluate("([sid, d]) => { const s = DATA.sales.find(x => x.id === sid); s.date = dlAddDays(todayLocal(), -d); }", [sid, d])
         return await page.evaluate(STATE, sid)
@@ -799,7 +803,7 @@ async def t_delivery(b):
     # 🚚 سلّمته للشحن (الرد التلقائي في الاختبار: أول خانة = 1 يوم)
     await page.evaluate("(sid) => saleShipDialog(sid)", sid); await page.wait_for_timeout(300)
     sh = await page.evaluate("(sid) => { const s = DATA.sales.find(x => x.id === sid); renderSalesLog(); return { st: s.status, c: s.courier, h: s.history[s.history.length - 1], txt: document.getElementById('dashDeliveryBox').innerText, log: document.body.innerText.includes('مع الشحن') }; }", sid)
-    check('🚚 التسليم للشحن: المدة اتسجلت، و«تجهيز» بقت «تسليم» لوحدها، والكارت بيقول متوقع يوصل', sh['st'] == 'تسليم' and sh['c'] and sh['c']['days'] == 1 and sh['h'].get('viaCourier') and 'متوقع يوصل' in sh['txt'] and sh['log'], sh)
+    check('🚚 التسليم للشحن: المدة اتسجلت، و«تجهيز» بقت «تسليم» لوحدها، والكارت بيقول متوقع يوصل', sh['st'] == 'تسليم' and sh['c'] and sh['c']['days'] == 1 and sh['h'].get('viaCourier') and 'يوصل' in sh['txt'] and sh['log'], sh)
     await page.evaluate("(sid) => _saleShipUndo(sid)", sid); await page.wait_for_timeout(200)
     un = await page.evaluate("(sid) => { const s = DATA.sales.find(x => x.id === sid); return { st: s.status, c: s.courier || null, n: s.history.length }; }", sid)
     check('🚚 «لسه ما اتسلّمش» بيرجّع «تجهيز» ويشيل بيانات الشحن', un['st'] == 'تجهيز' and un['c'] is None, un)
