@@ -853,6 +853,8 @@
   .dl-zone{flex:0 0 auto; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--info-soft); color:var(--info); white-space:nowrap;}
   .dl-zone.none{background:var(--surface-3); color:var(--ink-3);}
   .dl-late{color:var(--danger);}
+  .dl-money{display:flex; gap:10px; font-size:11.5px; font-weight:700; line-height:1.4;}
+  .dl-money .dl-tot{color:var(--danger);} .dl-money .dl-rem{color:var(--ok);}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .dl-ship2 b{color:var(--danger);}
   .dl-ibs{flex:0 0 auto; display:flex; flex-direction:column; gap:4px; justify-content:center;}
@@ -5776,6 +5778,17 @@ function _dlIconBtns(s, hasDl){
     <button type="button" class="dl-ib" onclick="saleSetDeliveryDays('${s.id}')" title="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}" aria-label="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}">⏱</button>
   </div>`;
 }
+// 💰 إجمالي الأوردر (أحمر) والمتبقي على العميل (أخضر) — نفس حساب «📋 نسخ الطلب»
+function dlSaleMoney(s){
+  const total = Number(s.salePrice) || 0;
+  let paid = s.isShareholder ? total : (DATA.paymentEvents || []).filter(e => e.saleId === s.id).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  paid = Math.min(Math.max(paid, 0), total);
+  return { total, paid, remaining: Math.max(total - paid, 0) };
+}
+function _dlMoneyLine(s){
+  const m = dlSaleMoney(s);
+  return `<div class="dl-money"><span class="dl-tot">الإجمالي ${fmt(m.total)}</span><span class="dl-rem">المتبقي ${fmt(m.remaining)}</span></div>`;
+}
 function _dlAddrLine(s){
   const a = dlCustAddr(s);
   return a ? `<div class="dl-addr" title="${_uiEsc(a)}">📍 ${_uiEsc(a)}</div>` : `<div class="dl-addr none">📍 من غير عنوان</div>`;
@@ -5823,6 +5836,7 @@ function renderDeliveryDeadlines(){
       <div class="dl-box"><b>${i.left === 0 ? '!' : Math.abs(i.left)}</b><small>${small}</small></div>
       <div class="dl-body">
         <div class="dl-head"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${z ? `<span class="dl-zone" title="مدة الشحن المتوقعة لـ${_uiEsc(z.label)}: ${z.time}">🚚 ${z.short}</span>` : `<span class="dl-zone none" title="حدّد محافظة العميل عشان تظهر مدة الشحن">🚚 ؟</span>`}</div>
+        ${_dlMoneyLine(s)}
         ${_dlAddrLine(s)}
         <div class="dl-sub" title="${_uiEsc(dlProductLabel(s))}">${shipBy}📅 ${dlPretty(i.due)} · ${s.status === 'تسليم' ? '🚚' : '🔧'} ${_uiEsc(dlProductLabel(s))}</div>
         ${dlShipShort(s, today)}
@@ -5833,7 +5847,7 @@ function renderDeliveryDeadlines(){
   if(noDl.length){
     h += `<details class="dl-nodl"><summary>${noDl.length === 1 ? 'طلب مفتوح' : `${noDl.length} طلبات مفتوحة`} من غير مدة تسليم</summary><div class="dl-list" style="margin-top:6px;">` +
       noDl.map(s => `<div class="dl-row">
-        <div class="dl-body"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${_dlAddrLine(s)}
+        <div class="dl-body"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${_dlMoneyLine(s)}${_dlAddrLine(s)}
           <div class="dl-sub">${_uiEsc(dlProductLabel(s))} · اتطلب ${dlPretty(s.date)}</div>${dlShipShort(s, today)}</div>
         ${_dlIconBtns(s, false)}
       </div>`).join('') +

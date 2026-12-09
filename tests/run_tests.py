@@ -788,6 +788,9 @@ async def t_delivery(b):
                before: !!document.getElementById('dashDeliveryCard').nextElementSibling.querySelector('#dashCalendarGrid') }; }"""
     s1 = await page.evaluate(STATE, sid)
     check('⏱ الكارت قبل التقويم الشهري، و5 أيام = أخضر', s1['before'] and s1['left'] == 5 and 'dl-green' in s1['row'] and not s1['alarm'], s1)
+    mon = await page.evaluate("""(sid) => { const r = [...document.querySelectorAll('#dashDeliveryBox .dl-row')].find(x => x.innerHTML.includes(sid)); const t = r.querySelector('.dl-tot'), m = r.querySelector('.dl-rem');
+        return { t: t.textContent, m: m.textContent, tc: getComputedStyle(t).color, mc: getComputedStyle(m).color, fs: parseFloat(getComputedStyle(t).fontSize) }; }""", sid)
+    check('💰 الإجمالي بالأحمر والمتبقي جنبه بالأخضر بخط صغير', '300' in mon['t'] and 'المتبقي' in mon['m'] and mon['tc'] != mon['mc'] and mon['fs'] <= 12.5, mon)
     check('📍 عنوان العميل ظاهر في كارت الطلب', 'الجيزة — الدقي — شارع التحرير 12' in s1['text'], s1['text'][:300])
     z = await page.evaluate("""() => ({ cai: shipZoneOfGov('القاهره').days, alx: shipZoneOfGov('اسكندرية').days, giza: shipZoneOfGov('الجيزة').days,
         qal: shipZoneOfGov('القليوبية').days, asw: shipZoneOfGov('أسوان').days, mat: shipZoneOfGov('مطروح').days, none: shipZoneOfGov('مش محافظة'),
