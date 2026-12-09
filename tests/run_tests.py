@@ -817,6 +817,11 @@ async def t_delivery(b):
           and 'زيت 40 جم' in prep['html'] and 'مثبت 5 جم' in prep['html'] and 'زجاجات 6' in prep['html'], prep)
     check('🫙 البلي لوحده: العبوات بالتفصيل، والزيت والمثبت من الحجم (12 مل × 0.95 = 11.4 جم → زيت 7.6 + مثبت 3.8)',
           'عبوات بلي 3 مل: 4' in prep['html'] and 'زيت 7.6 جم' in prep['html'] and 'مثبت 3.8 جم' in prep['html'] and '🧴 عطور الكحول' in prep['html'], prep['html'][prep['html'].find('🧪'):prep['html'].find('🧪')+700])
+    st = await page.evaluate("""() => { showTab('dashboard'); renderDashboard(); const box = document.querySelector('#dashDeliveryBox .dl-prep');
+      const cells = box ? [...box.querySelectorAll('.dl-st')] : [];
+      return { inBox: cells.length >= 3, red: !!box.querySelector('.dl-st.dl-red'), yel: !!box.querySelector('.dl-st.dl-yellow'), rest: !!box.querySelector('.dl-st.dl-green'),
+               noChips: !document.querySelector('#dashDeliveryBox .dl-sum'), h: Math.max(...cells.map(c => c.getBoundingClientRect().height)) }; }""")
+    check('📊 إجمالي الأحمر والأصفر والباقي بقوا خانات صغيرة جوه مربع الكميات', st['inBox'] and st['red'] and st['yel'] and st['rest'] and st['noChips'] and st['h'] < 40, st)
     bm = await page.evaluate("() => { const B = dlBaliMix({'4.5 مل': 2, '2.5 مل': 2, '6 مل': 1}); return { ml: B.ml, oil: Math.round(B.oil * 1000) / 1000, fix: Math.round(B.fix * 1000) / 1000, k: dlMlOf('4.5 مل') }; }")
     check('🫙 مقاسات بكسور (4.5 و2.5): 20 مل → زيت 12.667 + مثبت 6.333 (المثبت = نص الزيت)', bm['k'] == 4.5 and bm['ml'] == 20 and bm['oil'] == 12.667 and bm['fix'] == 6.333, bm)
     check('🚚 مدة الشحن («48 ساعة») جنب الوقت المتبقي + «اشحن لحد»', '48 ساعة' in s1['text'] and 'اشحن' in s1['text'], s1['text'][:300])
