@@ -828,19 +828,32 @@
   .sc-items{margin-top:8px;}
   .sale-note-row{color:var(--ink); background:var(--warn-soft); border-radius:6px; padding:1px 6px;}
   /* ⏱ مواعيد التسليم (v36) — أخضر 4+ أيام · أصفر 2-3 · أحمر يوم/النهارده · متأخر = تنبيه */
-  .dl-alarm{display:flex; gap:10px; align-items:flex-start; background:var(--danger); color:#fff; border-radius:12px; padding:12px 14px; margin:0 0 12px; font-size:15px; line-height:1.7; animation:dlPulse 1.6s ease-in-out infinite;}
-  @keyframes dlPulse{0%,100%{box-shadow:0 0 0 0 rgba(184,50,50,.55);} 50%{box-shadow:0 0 0 7px rgba(184,50,50,0);}}
+  .dl-alarm{display:flex; gap:8px; align-items:center; background:var(--danger); color:#fff; border-radius:10px; padding:8px 12px; margin:0 0 8px; font-size:14px; line-height:1.55; animation:dlPulse 1.6s ease-in-out infinite;}
+  .dl-alarm small{opacity:.9;}
+  @keyframes dlPulse{0%,100%{box-shadow:0 0 0 0 rgba(184,50,50,.55);} 50%{box-shadow:0 0 0 6px rgba(184,50,50,0);}}
   @media (prefers-reduced-motion:reduce){ .dl-alarm{animation:none;} }
-  .dl-list{display:flex; flex-direction:column; gap:8px;}
-  .dl-row{display:flex; flex-wrap:wrap; gap:10px 12px; align-items:stretch; border:1px solid var(--line); border-inline-start:6px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--surface);}
-  .dl-box{flex:0 0 64px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:10px; padding:4px; text-align:center; line-height:1.15;}
-  .dl-box b{font-size:26px;} .dl-box small{font-size:11.5px; font-weight:600;}
-  .dl-body{flex:1; min-width:0; font-size:14px; line-height:1.65;}
-  .dl-body .dl-cust{font-size:15.5px; color:var(--ink); overflow-wrap:anywhere;}
-  .dl-body .dl-sub{color:var(--ink-3); font-size:13px;}
-  .dl-row > .dl-acts{flex-basis:100%; display:flex; gap:8px;}
-  .dl-row > .dl-acts .btn{flex:1 1 0; justify-content:center; min-width:0;}
-  @media (min-width:1024px){ .dl-row > .dl-acts{margin-inline-start:76px;} .dl-row > .dl-acts .btn{flex:0 0 auto;} }
+  /* سطر الملخص: نظرة شاملة في سطر واحد */
+  .dl-sum{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px;}
+  .dl-sum span{display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border-radius:20px; font-size:12.5px; font-weight:700; background:var(--surface-3); color:var(--ink-2);}
+  .dl-sum .dl-over{background:var(--danger); color:#fff;} .dl-sum .dl-red{background:var(--danger-soft); color:var(--danger);}
+  .dl-sum .dl-yellow{background:var(--warn-soft); color:var(--warn);} .dl-sum .dl-green{background:var(--ok-soft); color:var(--ok);}
+  /* كروت صغيرة: رقم ملوّن + 3 سطور + زرارين أيقونة */
+  .dl-list{display:grid; grid-template-columns:1fr; gap:6px;}
+  @media (min-width:1024px){ .dl-list{grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));} }
+  .dl-row{display:flex; gap:8px; align-items:stretch; border:1px solid var(--line); border-inline-start:5px solid var(--line); border-radius:10px; padding:6px 8px; background:var(--surface); min-width:0;}
+  .dl-box{flex:0 0 44px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:8px; padding:2px; text-align:center; line-height:1.1;}
+  .dl-box b{font-size:19px;} .dl-box small{font-size:10px; font-weight:700;}
+  .dl-body{flex:1; min-width:0; font-size:13px; line-height:1.5;}
+  .dl-body .dl-cust{font-size:14.5px; color:var(--ink); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .dl-body .dl-addr, .dl-body .dl-sub{color:var(--ink-3); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .dl-body .dl-addr{color:var(--ink-2); white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.45;}   /* العنوان لحد سطرين */
+  .dl-body .dl-addr.none{color:var(--ink-3); font-style:italic;}
+  .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .dl-ship2 b{color:var(--danger);}
+  .dl-ibs{flex:0 0 auto; display:flex; flex-direction:column; gap:4px; justify-content:center;}
+  .dl-ib{width:36px; height:32px; min-height:0; padding:0; border-radius:8px; border:1px solid var(--line); background:var(--surface); font-size:16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
+  .dl-ib.on{background:var(--info-soft); border-color:var(--info, #2a5d8f);}
+  .dl-ib:focus-visible{outline:2px solid var(--accent, #8a5a2b); outline-offset:1px;}
   .dl-ship{margin-top:6px; padding:6px 10px; border-radius:8px; background:var(--info-soft); color:var(--ink); font-size:13.5px; line-height:1.6;}
   .dl-warn{margin-top:4px; color:var(--danger); font-weight:700;}
   .dl-green{border-inline-start-color:var(--ok);}   .dl-green .dl-box{background:var(--ok-soft); color:var(--ok);}
@@ -854,7 +867,6 @@
   .dl-log .dl-ship{flex-basis:100%;}
   td .dl-log{margin-top:6px;}
   .dl-nodl{margin-top:12px; font-size:14px;} .dl-nodl summary{cursor:pointer; color:var(--ink-3);}
-  .dl-nodl .dl-plain{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed var(--line);}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
     #salesTable .day-group > .dayHeader{position:sticky; top:calc(var(--header-h) + 61px); z-index:5; margin:14px 0 6px; box-shadow:0 2px 6px rgba(31,23,18,.06);}
@@ -5721,6 +5733,29 @@ function dlProductLabel(s){
   if(s.mode === 'multi' && Array.isArray(s.items)) return `🧺 ${s.items.length} أصناف`;
   return [s.oil, s.mode === 'bali' ? '' : s.bottle].filter(Boolean).join(' — ') + ((s.qty || 1) > 1 ? ` × ${s.qty}` : '');
 }
+function dlCustAddr(s){
+  const c = (typeof saleCustomerOf === 'function') ? saleCustomerOf(s) : null;
+  return c ? [c.governorate, c.area, c.street].map(x => String(x || '').trim()).filter(Boolean).join(' — ') : '';
+}
+function dlShipShort(s, today){
+  const ci = saleCourierInfo(s, today); if(!ci) return '';
+  let warn = '';
+  if(ci.etaLeft < 0) warn = `<b>📞 المفروض وصل — تابع الشحن</b> · `;
+  else if(ci.lateBy > 0) warn = `<b>⚠️ متأخر عن ميعادك بـ${dlDaysTxt(ci.lateBy)}</b> · `;
+  const full = `مع ${ci.company || 'شركة الشحن'} من ${dlPretty(ci.date)} — متوقع يوصل ${dlPretty(ci.eta)}`;
+  return `<div class="dl-ship2" title="${_uiEsc(full)}">${warn}🚚 ${ci.company ? _uiEsc(ci.company) : 'الشحن'} يوصل ${dlPretty(ci.eta)}</div>`;
+}
+function _dlIconBtns(s, hasDl){
+  const shipped = !!(s.courier && s.courier.date);
+  return `<div class="dl-ibs">
+    <button type="button" class="dl-ib${shipped ? ' on' : ''}" onclick="saleShipDialog('${s.id}')" title="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}" aria-label="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}">🚚</button>
+    <button type="button" class="dl-ib" onclick="saleSetDeliveryDays('${s.id}')" title="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}" aria-label="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}">⏱</button>
+  </div>`;
+}
+function _dlAddrLine(s){
+  const a = dlCustAddr(s);
+  return a ? `<div class="dl-addr" title="${_uiEsc(a)}">📍 ${_uiEsc(a)}</div>` : `<div class="dl-addr none">📍 من غير عنوان</div>`;
+}
 function _dlShipBtn(s){
   const shipped = !!(s.courier && s.courier.date);
   return `<button type="button" class="btn small ${shipped ? 'secondary' : ''}" onclick="saleShipDialog('${s.id}')">${shipped ? '🚚 مع الشحن ✏️' : '🚚 سلّمته للشحن؟'}</button>`;
@@ -5737,31 +5772,40 @@ function renderDeliveryDeadlines(){
   const box = document.getElementById('dashDeliveryBox'); if(!box) return;
   let h = '';
   if(over.length){
-    h += `<div class="dl-alarm" role="alert"><span style="font-size:22px;">🚨</span><div><b>${over.length === 1 ? 'طلب عدّى' : `${over.length} طلبات عدّت`} ميعاد التسليم!</b><br>` +
+    h += `<div class="dl-alarm" role="alert"><span style="font-size:18px;">🚨</span><div><b>${over.length === 1 ? 'طلب عدّى' : `${over.length} طلبات عدّت`} الميعاد:</b> ` +
       over.map(x => `${_uiEsc(x.s.customer || '—')} (متأخر ${dlDaysTxt(x.i.left)})`).join(' · ') +
-      `<br><small>كلّم العميل وطمّنه بميعاد جديد، أو اشحن النهارده.</small></div></div>`;
+      ` <small>— كلّم العميل أو اشحن النهارده</small></div></div>`;
   }
   if(!rows.length && !noDl.length) h += '<p class="muted">مفيش طلبات مستنية تسليم ✅</p>';
   else if(!rows.length) h += '<p class="muted">مفيش طلب مفتوح عليه مدة تسليم. حدّد المدة من تحت أو وانت بتسجّل البيعة.</p>';
+  if(rows.length){
+    const cnt = t => rows.filter(x => x.i.tone === t).length;
+    const shipped = open.filter(s => s.courier && s.courier.date).length;
+    const chips = [['over', '⛔ متأخر'], ['red', '🔴'], ['yellow', '🟡'], ['green', '🟢']].filter(([k]) => cnt(k)).map(([k, l]) => `<span class="dl-${k}">${l} ${cnt(k)}</span>`);
+    if(shipped) chips.push(`<span>🚚 مع الشحن ${shipped}</span>`);
+    h += `<div class="dl-sum">${chips.join('')}</div>`;
+  }
   h += '<div class="dl-list">' + rows.map(({ s, i }) => {
-    const big = i.left < 0 ? Math.abs(i.left) : i.left;
-    const small = i.left < 0 ? (Math.abs(i.left) === 1 ? 'يوم تأخير' : 'أيام تأخير') : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم فاضل' : 'أيام فاضلة');
-    return `<div class="dl-row dl-${i.tone}">
-      <div class="dl-box"><b>${i.left === 0 ? '!' : big}</b><small>${small}</small></div>
+    const small = i.left < 0 ? 'تأخير' : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم' : 'أيام');
+    return `<div class="dl-row dl-${i.tone}" title="${_uiEsc(i.label)}">
+      <div class="dl-box"><b>${i.left === 0 ? '!' : Math.abs(i.left)}</b><small>${small}</small></div>
       <div class="dl-body">
-        <b class="dl-cust">${_uiEsc(s.customer || '—')}</b> <span class="dl-tag dl-${i.tone}">${i.label}</span>
-        <div class="dl-sub">${_uiEsc(dlProductLabel(s))} · ${s.status === 'تسليم' ? '🚚 تسليم' : '🔧 تجهيز'}</div>
-        <div class="dl-sub">اتطلب ${dlPretty(s.date)} · ميعاد التسليم ${dlPretty(i.due)} (${dlDaysTxt(i.days)})</div>
-        ${dlShipLine(s, today)}
+        <b class="dl-cust">${_uiEsc(s.customer || '—')}</b>
+        ${_dlAddrLine(s)}
+        <div class="dl-sub" title="${_uiEsc(dlProductLabel(s))}">📅 ${dlPretty(i.due)} · ${s.status === 'تسليم' ? '🚚' : '🔧'} ${_uiEsc(dlProductLabel(s))}</div>
+        ${dlShipShort(s, today)}
       </div>
-      <div class="dl-acts">${_dlShipBtn(s)}<button type="button" class="btn secondary small" onclick="saleSetDeliveryDays('${s.id}')">⏱ تعديل المدة</button></div>
+      ${_dlIconBtns(s, true)}
     </div>`;
   }).join('') + '</div>';
   if(noDl.length){
-    h += `<details class="dl-nodl"><summary>${noDl.length === 1 ? 'طلب مفتوح' : `${noDl.length} طلبات مفتوحة`} من غير مدة تسليم</summary>` +
-      noDl.map(s => `<div class="dl-plain"><span><b>${_uiEsc(s.customer || '—')}</b> <span class="muted">— ${_uiEsc(dlProductLabel(s))} · اتطلب ${dlPretty(s.date)}</span>${dlShipLine(s, today)}</span>
-        <span style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn secondary small" onclick="saleSetDeliveryDays('${s.id}')">⏱ حدّد مدة</button>${_dlShipBtn(s)}</span></div>`).join('') +
-      '</details>';
+    h += `<details class="dl-nodl"><summary>${noDl.length === 1 ? 'طلب مفتوح' : `${noDl.length} طلبات مفتوحة`} من غير مدة تسليم</summary><div class="dl-list" style="margin-top:6px;">` +
+      noDl.map(s => `<div class="dl-row">
+        <div class="dl-body"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${_dlAddrLine(s)}
+          <div class="dl-sub">${_uiEsc(dlProductLabel(s))} · اتطلب ${dlPretty(s.date)}</div>${dlShipShort(s, today)}</div>
+        ${_dlIconBtns(s, false)}
+      </div>`).join('') +
+      '</div></details>';
   }
   box.innerHTML = h;
 }
