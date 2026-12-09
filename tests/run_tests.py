@@ -759,6 +759,73 @@ async def t_street(b):
     check('🛣 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_deposit_pending(b):
+    """⏳ العربون بيدخل الخزنة بس لما الطلب «تم التأكيد»"""
+    ctx, page, errs, info = await seeded(b)
+    await page.evaluate("""() => {
+      DATA.readyPerfumes.push({ id:'rpDp', oilName:'زيت تجربة 2', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cDp', name:'عميل العربون', phone:'01000000007' });
+      saveData(DATA); populateSelects();
+      // نوافذ الأسئلة بإجابات جاهزة بالترتيب
+      window.__answers = [];
+      window.uiPrompt = async () => window.__answers.length ? window.__answers.shift() : todayLocal();
+      window.uiDialog = async () => window.__answers.length ? window.__answers.shift() : null;
+      window.uiConfirm = async () => true;
+      window.__newSale = (ord, status, dep) => {""" + SALE_SET + """
+        showTab('sale'); setSaleMode('ready');
+        __set('readyPerfumeSaleSelect', 'rpDp'); __set('customerSelect', DATA.customers[0].id); __set('saleQty', 1); __set('salePrice', 500); __set('saleStatus', status);
+        __set('orderStatus', ord);
+        setFancyCheck('depositToggle', 'depositWrap', true); toggleDepositField(); __set('depositAmount', dep);
+        window._pendingSale = null; previewSale(); confirmSale();
+        return DATA.sales[DATA.sales.length - 1].id;
+      };
+      window.__depEv = sid => (DATA.paymentEvents || []).filter(e => e.saleId === sid && e.isDeposit);
+      window.__evSum = sid => (DATA.paymentEvents || []).filter(e => e.saleId === sid).reduce((t, e) => t + (Number(e.amount)||0), 0);
+    }""")
+    r = await page.evaluate("""() => {
+      const c0 = computeCash();
+      const sid = __newSale('لم يتم التأكيد', 'تجهيز', 100);
+      const c1 = computeCash(), o = computeStreetMoney().orders.find(x => x.sale.id === sid);
+      return { sid, cash: c1.balance - c0.balance, pend: c1.pendingDeposits - c0.pendingDeposits, ev: __depEv(sid).length, due: o.due, inCash: o.inCash, c0: c0.balance };
+    }""")
+    check('⏳ طلب «لم يتم التأكيد» بعربون 100: الخزنة ما اتحركتش، والـ 100 ظاهرين «معلّقين»، ومفيش حدث في التقويم', abs(r['cash']) < 1e-6 and abs(r['pend'] - 100) < 1e-6 and r['ev'] == 0 and abs(r['due'] - 400) < 1e-6 and abs(r['inCash']) < 1e-6, r)
+    sid, c0 = r['sid'], r['c0']
+    r = await page.evaluate("""async (sid) => { await updateOrderStatus(sid, 'تم التأكيد'); const e = __depEv(sid);
+      return { cash: computeCash().balance, ev: e.length, date: e[0] && e[0].date, today: todayLocal(), pend: pendingDepositAmount(DATA.sales.find(s => s.id === sid)) }; }""", sid)
+    check('✅ الطلب اتأكد: العربون دخل الخزنة (+100) بتاريخ النهارده', abs(r['cash'] - c0 - 100) < 1e-6 and r['ev'] == 1 and r['date'] == r['today'] and r['pend'] == 0, r)
+    r = await page.evaluate("""async (sid) => { window.__answers = [todayLocal()]; await updateOrderStatus(sid, 'طلب التأجيل');
+      return { cash: computeCash().balance, ev: __depEv(sid).length }; }""", sid)
+    check('⏳ الطلب بقى «طلب التأجيل»: العربون طلع من الخزنة تاني ورجع معلّق', abs(r['cash'] - c0) < 1e-6 and r['ev'] == 0, r)
+    r = await page.evaluate("""async (sid) => { window.__answers = ['العميل غيّر رأيه', { mode:'2' }, '30']; await cancelOrReturnSale(sid);
+      const s = DATA.sales.find(x => x.id === sid);
+      return { cash: computeCash().balance, out: (DATA.cashAdjustments || []).filter(a => a.saleId === sid).length, ev: __depEv(sid).map(e => e.amount), ord: s.orderStatus, kept: s.depositKept }; }""", sid)
+    check('❌ إلغاء طلب عربونه معلّق (اترد 70 واتخصم 30 شحن): الخزنة زادت 30 بس، ومفيش «خروج» اتسجل', abs(r['cash'] - c0 - 30) < 1e-6 and r['out'] == 0 and r['ev'] == [30] and r['ord'] == 'ملغي', r)
+    r = await page.evaluate("""async () => { const c0 = computeCash().balance; const sid = __newSale('تم التأكيد', 'تجهيز', 100); const c1 = computeCash().balance;
+      window.__answers = ['سبب', { mode:'1' }]; await cancelOrReturnSale(sid); const c2 = computeCash().balance;
+      return { inAtOnce: c1 - c0, afterRefund: c2 - c0 }; }""")
+    check('✅ طلب «تم التأكيد» من الأول: العربون بيدخل فوراً زي الأول، والاسترداد الكامل بيرجّع الخزنة زي ما كانت', abs(r['inAtOnce'] - 100) < 1e-6 and abs(r['afterRefund']) < 1e-6, r)
+    r = await page.evaluate("""async () => { const c0 = computeCash().balance; const sid = __newSale('لم يتم التأكيد', 'منتهي', 100);
+      const a = { cash: computeCash().balance - c0, ev: __evSum(sid) };
+      await updateOrderStatus(sid, 'تم التأكيد');
+      return { a, b: { cash: computeCash().balance - c0, ev: __evSum(sid), dep: __depEv(sid).length } }; }""")
+    check('📦 بيعة «منتهي» لسه متأكدتش: الـ 500 كلهم في الخزنة والتقويم، والتأكيد بعدها ما بيكررش العربون', abs(r['a']['cash'] - 500) < 1e-6 and abs(r['a']['ev'] - 500) < 1e-6 and abs(r['b']['cash'] - 500) < 1e-6 and abs(r['b']['ev'] - 500) < 1e-6, r)
+    r = await page.evaluate("""async () => { const c0 = computeCash().balance; const sid = __newSale('لم يتم التأكيد', 'تجهيز', 100); const c1 = computeCash().balance;
+      openSaleEdit(sid); document.getElementById('saleEditOrder').value = 'تم التأكيد'; await saveSaleEdit();
+      const e = __depEv(sid);
+      return { before: c1 - c0, after: computeCash().balance - c0, ev: e.length, date: e[0] && e[0].date, today: todayLocal() }; }""")
+    check('✏️ التأكيد من نافذة «تعديل البيعة» كمان بيدخّل العربون الخزنة بتاريخ النهارده', abs(r['before']) < 1e-6 and abs(r['after'] - 100) < 1e-6 and r['ev'] == 1 and r['date'] == r['today'], r)
+    r = await page.evaluate("""() => {
+      const d = JSON.parse(JSON.stringify(DATA));
+      d.sales.push({ id:'oldDp', date: todayLocal(), customer:'قديم', mode:'bali', cost:50, salePrice:200, profit:150, status:'تجهيز', deposit:80, orderStatus:'لم يتم التأكيد' });
+      d.paymentEvents.push({ id:'evOld', saleId:'oldDp', date: todayLocal(), amount:80, profitShare:60, isDeposit:true });
+      const m = migrate(d) || d;
+      return (m.paymentEvents || []).filter(e => e.saleId === 'oldDp').length;
+    }""")
+    check('🔧 الداتا القديمة: عربون طلب متأكدش بيتشال من التقويم ويبقى معلّق', r == 0, r)
+    await page.evaluate("showTab('cash')"); await page.wait_for_timeout(300)
+    check('⏳ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_delivery(b):
     """⏱ مدة التسليم: الميعاد = تاريخ الطلب + الأيام، الألوان، تنبيه التأخير، و🚚 التسليم لشركة الشحن"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -939,7 +1006,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_delivery, t_mix_recipe):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_delivery, t_mix_recipe):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
