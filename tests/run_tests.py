@@ -870,6 +870,19 @@ async def t_delivery(b):
     check('✏️ زرار التعديل في كارت التسليم بيفتح نافذة فوق الصفحة من غير ما يطلع لفوق', mo['open'] and mo['inView'] and mo['y'] and mo['tab'] and mo['id'] and '📍' in mo['info'], mo)
     check('👤 «تعديل بيانات العميل» من جوه النافذة: الاسم الجديد وصل للبيعة والقايمة، والمحافظة ما اتمسحتش، والنافذة لسه مفتوحة', mo['renamed'] and mo['optRenamed'] and mo['stillOpen'] and mo['closed'], mo)
     check('✏️ «تعديل» في سجل المبيعات بقى نافذة في مكانك (من غير ما يطلع لأول الصفحة)', mo['logOpen'], mo)
+    # 👤 اختيار المحافظة بالماوس في نافذة العميل (القايمة كانت بتفتح ورا النافذة)
+    await page.evaluate("(sid) => { window._autoBak = window.__uiAuto; window.__uiAuto = null; showTab('dashboard'); openSaleEdit(sid); saleEditCustomerDialog(); }", sid)
+    await page.wait_for_timeout(300)
+    gsel = page.locator('.ui-overlay .ui-field').nth(2).locator('input.combo-input')
+    await gsel.click(); await page.wait_for_timeout(150)
+    await page.locator('.combo-list .combo-item', has_text='أسوان').first.click(); await page.wait_for_timeout(150)
+    await page.locator('.ui-overlay button[type="submit"]').click(); await page.wait_for_timeout(300)
+    # وقايمة العميل جوه نافذة البيعة نفسها
+    await page.locator('#saleEditCard input.combo-input').first.click(); await page.wait_for_timeout(150)
+    top = await page.evaluate("""() => { const l = [...document.querySelectorAll('.combo-list')].find(x => x.style.display === 'block'); if(!l) return null;
+        const r = l.getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + 10); return !!(el && l.contains(el)); }""")
+    gv = await page.evaluate("(sid) => { const c = saleCustomerOf(DATA.sales.find(x => x.id === sid)); closeSaleEdit(); document.querySelectorAll('.combo-list').forEach(l => l.style.display = 'none'); window.__uiAuto = window._autoBak; return c ? c.governorate : null; }", sid)
+    check('👤 المحافظة بتتغيّر بالماوس من نافذة العميل، وقوايم نافذة البيعة بتظهر فوقها', gv == 'أسوان' and top is True, {'gov': gv, 'listOnTop': top})
     # تعديل البيعة: المدة بتتغيّر وبتتشال
     ed = await page.evaluate("""async (sid) => { openSaleEdit(sid); const a = document.getElementById('saleEditDeliveryDays').value;
       document.getElementById('saleEditDeliveryDays').value = '10'; await saveSaleEdit(); const b = DATA.sales.find(x => x.id === sid).deliveryDays;
