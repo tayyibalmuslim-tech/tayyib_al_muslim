@@ -799,6 +799,22 @@ async def t_delivery(b):
     check('🚚 مدة الشحن بالمحافظة: القاهرة 0، إسكندرية 1، الجيزة والقليوبية 2، الصعيد ومطروح 4، وكل المحافظات ليها مدة',
           z['cai'] == 0 and z['alx'] == 1 and z['giza'] == 2 and z['qal'] == 2 and z['asw'] == 4 and z['mat'] == 4 and z['none'] is None and z['all'], z)
     check('🚚 أيام العمل بتنط الجمعة (الخميس + يومين = الأحد)، وقايمة المحافظات متقسّمة 4 مجموعات', z['wd'] == '2026-12-13' and z['back'] == '2026-12-10' and z['grp'] == 4, z)
+    prep = await page.evaluate("""() => {
+      const base = { date: todayLocal(), customer: 'تجربة خامات', status: 'تجهيز', orderStatus: 'تم التأكيد', salePrice: 0, history: [] };
+      const a = { ...base, id: 'pA', mode: 'scratch', qty: 2, rev: { mode: 'scratch', qty: 2, oilName: 'عود', oilGrams: 6, fixGrams: 1.5, alcoholMl: 20, bottleName: '30 مل' } };
+      const b = { ...base, id: 'pB', mode: 'multi', items: [
+        { mode: 'scratch', qty: 1, rev: { mode: 'scratch', qty: 1, oilName: 'مسك', oilGrams: 10, fixGrams: 2, alcoholMl: 35, bottleName: '50 مل' } },
+        { mode: 'scratch', qty: 3, rev: { mode: 'scratch', qty: 3, oilName: 'عود', oilGrams: 6, fixGrams: 0, alcoholMl: 20, bottleName: '30 مل' } },
+        { mode: 'bali', qty: 4, rev: { mode: 'bali', qty: 4, baliType: 'بلي 3 مل' } } ] };
+      const c = { ...base, id: 'pC', mode: 'scratch', qty: 5, status: 'تسليم', rev: { mode: 'scratch', qty: 5, oilName: 'عود', oilGrams: 100, fixGrams: 9, bottleName: '30 مل' } };
+      const N = dlPrepNeeds([a, b]);
+      DATA.sales.push(a, b, c); renderDashboard();
+      const html = document.getElementById('dashDeliveryBox').innerText;
+      DATA.sales = DATA.sales.filter(s => !['pA', 'pB', 'pC'].includes(s.id)); renderDashboard();
+      return { oud: N.oils['عود'], musk: N.oils['مسك'], fix: N.fix, b30: N.bottles['30 مل'], b50: N.bottles['50 مل'], bali: N.bali['بلي 3 مل'], html }; }""")
+    check('🧪 خامات التجهيز: زيت لكل نوع، مثبت، وعبوات لكل مقاس (من غير «تسليم»)',
+          prep['oud'] == 30 and prep['musk'] == 10 and prep['fix'] == 5 and prep['b30'] == 5 and prep['b50'] == 1 and prep['bali'] == 4
+          and 'زيت 40 جم' in prep['html'] and 'مثبت 5 جم' in prep['html'] and 'عبوات 6' in prep['html'], prep)
     check('🚚 مدة الشحن («48 ساعة») جنب الوقت المتبقي + «اشحن لحد»', '48 ساعة' in s1['text'] and 'اشحن' in s1['text'], s1['text'][:300])
     hgt = await page.evaluate("() => document.querySelector('#dashDeliveryBox .dl-row').getBoundingClientRect().height")
     check('📐 كارت الطلب صغير (أقل من 110px على الموبايل)', hgt < 110, hgt)
