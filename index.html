@@ -848,6 +848,11 @@
   .dl-body .dl-addr, .dl-body .dl-sub{color:var(--ink-3); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .dl-body .dl-addr{color:var(--ink-2); white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.45;}   /* العنوان لحد سطرين */
   .dl-body .dl-addr.none{color:var(--ink-3); font-style:italic;}
+  .dl-head{display:flex; align-items:center; gap:6px; min-width:0;}
+  .dl-head .dl-cust{flex:1 1 auto; min-width:0;}
+  .dl-zone{flex:0 0 auto; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--info-soft); color:var(--info); white-space:nowrap;}
+  .dl-zone.none{background:var(--surface-3); color:var(--ink-3);}
+  .dl-late{color:var(--danger);}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .dl-ship2 b{color:var(--danger);}
   .dl-ibs{flex:0 0 auto; display:flex; flex-direction:column; gap:4px; justify-content:center;}
@@ -5702,6 +5707,25 @@ function dlDiff(from, to){ return Math.round((_dlParse(to) - _dlParse(from)) / 8
 const _DL_WD = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 function dlPretty(dateStr){ const t = _dlParse(dateStr); if(isNaN(t)) return dateStr || ''; const d = new Date(t); return `${_DL_WD[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`; }
 function dlDaysTxt(n){ n = Math.abs(n); return n === 1 ? 'يوم' : n === 2 ? 'يومين' : (n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوم`); }
+// 🚚 مدة الشحن حسب المحافظة (أيام عمل — الجمعة إجازة شركات الشحن مش محسوبة)
+const SHIP_ZONES = [
+  { key: 'cairo', label: 'القاهرة', time: '6 ساعات', short: '6 ساعات', days: 0, govs: ['القاهرة'] },
+  { key: 'alex', label: 'الإسكندرية', time: '24 ساعة عمل', short: '24 ساعة', days: 1, govs: ['الإسكندرية'] },
+  { key: 'delta', label: 'الدلتا والقناة والجيزة', time: '48 ساعة عمل', short: '48 ساعة', days: 2,
+    govs: ['الجيزة', 'القليوبية', 'الدقهلية', 'الشرقية', 'الغربية', 'المنوفية', 'البحيرة', 'كفر الشيخ', 'دمياط', 'بورسعيد', 'الإسماعيلية', 'السويس'] },
+  { key: 'upper', label: 'الصعيد والمحافظات الحدودية', time: '4 أيام عمل', short: '4 أيام', days: 4,
+    govs: ['الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'شمال سيناء', 'جنوب سيناء'] }
+];
+// «القاهره» = «القاهرة»، «اسكندرية» = «الإسكندرية» … عشان العملاء القدام اللي اتكتبت محافظتهم بإيد
+function _govNorm(s){ return String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '').replace(/^ال/, '').replace(/^محافظه/, '').replace(/^ال/, ''); }
+const _SHIP_ZONE_MAP = (() => { const m = {}; SHIP_ZONES.forEach(z => z.govs.forEach(g => { m[_govNorm(g)] = z; })); m[_govNorm('اسكندريه')] = SHIP_ZONES[1]; m[_govNorm('اسماعيليه')] = SHIP_ZONES[2]; m[_govNorm('بور سعيد')] = SHIP_ZONES[2]; return m; })();
+function shipZoneOfGov(gov){ return gov ? (_SHIP_ZONE_MAP[_govNorm(gov)] || null) : null; }
+function shipZoneOfSale(s){ const c = (typeof saleCustomerOf === 'function') ? saleCustomerOf(s) : null; return c ? shipZoneOfGov(c.governorate) : null; }
+function _dlIsFri(dateStr){ const t = _dlParse(dateStr); return !isNaN(t) && new Date(t).getUTCDay() === 5; }
+// تاريخ + n يوم عمل (الجمعة بتتنط)
+function dlAddWorkDays(dateStr, n){ let d = dateStr; let k = Number(n) || 0; while(k > 0){ d = dlAddDays(d, 1); if(!_dlIsFri(d)) k--; } return d; }
+// آخر يوم تقدر تسلّم فيه لشركة الشحن عشان يوصل في الميعاد
+function dlSubWorkDays(dateStr, n){ let d = dateStr; let k = Number(n) || 0; while(k > 0){ d = dlAddDays(d, -1); if(!_dlIsFri(d)) k--; } while(_dlIsFri(d)) d = dlAddDays(d, -1); return d; }
 function _dlInt(v){ const n = parseInt(_uiDigits(v), 10); return (n >= 0 && n <= 365) ? n : null; }
 function saleNeedsDelivery(s){ return !!s && s.orderStatus !== 'ملغي' && DELIVERY_OPEN_STATUSES.includes(s.status); }
 // اللون: 4 أيام أو أكتر أخضر · 2-3 أصفر · يوم واحد أو النهارده أحمر · عدّى الميعاد = متأخر (تنبيه)
@@ -5718,7 +5742,7 @@ function saleDeliveryInfo(s, today){
 function saleCourierInfo(s, today){
   const c = s && s.courier; if(!c || !c.date) return null;
   today = today || todayLocal();
-  const days = _dlInt(c.days) || 0, eta = dlAddDays(c.date, days);
+  const days = _dlInt(c.days) || 0, eta = dlAddWorkDays(c.date, days);   // أيام عمل
   const dl = saleDeliveryInfo(s, today);
   return { date: c.date, days, company: c.company || '', eta, etaLeft: dlDiff(today, eta), lateBy: dl ? dlDiff(dl.due, eta) : 0 };
 }
@@ -5727,7 +5751,7 @@ function dlShipLine(s, today){
   let warn = '';
   if(saleNeedsDelivery(s) && ci.etaLeft < 0) warn = `📞 المفروض وصل من ${dlDaysTxt(ci.etaLeft)} — تابع مع شركة الشحن، ولو العميل استلم غيّر الحالة لـ«تحصيل»`;
   else if(ci.lateBy > 0) warn = `⚠️ هيوصل بعد الميعاد اللي وعدت بيه العميل بـ ${dlDaysTxt(ci.lateBy)} — بلّغه`;
-  return `<div class="dl-ship">🚚 مع ${ci.company ? _uiEsc(ci.company) : 'شركة الشحن'} من ${dlPretty(ci.date)} — متوقع يوصل ${dlPretty(ci.eta)} (${dlDaysTxt(ci.days)} توصيل)${warn ? `<div class="dl-warn">${warn}</div>` : ''}</div>`;
+  return `<div class="dl-ship">🚚 مع ${ci.company ? _uiEsc(ci.company) : 'شركة الشحن'} من ${dlPretty(ci.date)} — متوقع يوصل ${dlPretty(ci.eta)} (${ci.days ? dlDaysTxt(ci.days) + ' عمل' : 'نفس اليوم'})${warn ? `<div class="dl-warn">${warn}</div>` : ''}</div>`;
 }
 function dlProductLabel(s){
   if(s.mode === 'multi' && Array.isArray(s.items)) return `🧺 ${s.items.length} أصناف`;
@@ -5787,12 +5811,20 @@ function renderDeliveryDeadlines(){
   }
   h += '<div class="dl-list">' + rows.map(({ s, i }) => {
     const small = i.left < 0 ? 'تأخير' : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم' : 'أيام');
+    const z = shipZoneOfSale(s), shipped = !!(s.courier && s.courier.date);
+    let shipBy = '';
+    if(z && !shipped){
+      const last = dlSubWorkDays(i.due, z.days), lastLeft = dlDiff(today, last);
+      shipBy = lastLeft < 0 ? `<b class="dl-late">📦 فات آخر يوم شحن (${dlPretty(last)})</b> · `
+             : lastLeft === 0 ? `<b class="dl-late">📦 اشحن النهارده!</b> · `
+             : `📦 اشحن لحد ${dlPretty(last)} · `;
+    }
     return `<div class="dl-row dl-${i.tone}" title="${_uiEsc(i.label)}">
       <div class="dl-box"><b>${i.left === 0 ? '!' : Math.abs(i.left)}</b><small>${small}</small></div>
       <div class="dl-body">
-        <b class="dl-cust">${_uiEsc(s.customer || '—')}</b>
+        <div class="dl-head"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${z ? `<span class="dl-zone" title="مدة الشحن المتوقعة لـ${_uiEsc(z.label)}: ${z.time}">🚚 ${z.short}</span>` : `<span class="dl-zone none" title="حدّد محافظة العميل عشان تظهر مدة الشحن">🚚 ؟</span>`}</div>
         ${_dlAddrLine(s)}
-        <div class="dl-sub" title="${_uiEsc(dlProductLabel(s))}">📅 ${dlPretty(i.due)} · ${s.status === 'تسليم' ? '🚚' : '🔧'} ${_uiEsc(dlProductLabel(s))}</div>
+        <div class="dl-sub" title="${_uiEsc(dlProductLabel(s))}">${shipBy}📅 ${dlPretty(i.due)} · ${s.status === 'تسليم' ? '🚚' : '🔧'} ${_uiEsc(dlProductLabel(s))}</div>
         ${dlShipShort(s, today)}
       </div>
       ${_dlIconBtns(s, true)}
@@ -5849,10 +5881,12 @@ async function _saleShipEdit(id){
   const prev = s.courier || {};
   const companies = [...new Set((DATA.sales || []).map(x => x.courier && x.courier.company).filter(Boolean))];
   const dl = saleDeliveryInfo(s);
+  const z = shipZoneOfSale(s), cust = saleCustomerOf(s);
   const r = await uiDialog({ title: '🚚 سلّمت الطلب لشركة الشحن', okText: 'حفظ',
     message: `${s.customer || ''}${dl ? ` — ميعاد التسليم اللي وعدت بيه: ${dlPretty(dl.due)}` : ''}`,
     fields: [
-      { key: 'days', type: 'int', label: 'مدة التوصيل المتوقعة من شركة الشحن (أيام)', value: prev.days != null ? prev.days : '', min: 0, max: 60 },
+      { key: 'days', type: 'int', label: 'مدة التوصيل المتوقعة (أيام عمل — الجمعة مش محسوبة)', value: prev.days != null ? prev.days : (z ? z.days : ''), min: 0, max: 60,
+        hint: z ? `حسب المحافظة (${cust.governorate}): ${z.time}${z.days === 0 ? ' — يعني 0 = نفس اليوم' : ''}` : 'حدّد محافظة العميل عشان المدة تتكتب لوحدها' },
       { key: 'date', type: 'date', label: 'اتسلّم لشركة الشحن يوم', value: prev.date || todayLocal() },
       { key: 'company', type: 'text', label: 'اسم شركة الشحن (اختياري)', value: prev.company || '', list: companies }
     ] });
@@ -5885,9 +5919,19 @@ function updateSaleDeliveryHint(){
   const el = document.getElementById('saleDeliveryHint'); if(!el) return;
   const v = _dlInt((document.getElementById('saleDeliveryDays') || {}).value);
   const d = (document.getElementById('saleDate') || {}).value || todayLocal();
-  el.textContent = v === null ? '' : `📅 يتسلّم لحد ${dlPretty(dlAddDays(d, v))}`;
+  const cid = (document.getElementById('customerSelect') || {}).value || '';
+  const cust = cid ? (DATA.customers || []).find(c => c.id === cid || c.name === cid) : null;
+  const z = cust ? shipZoneOfGov(cust.governorate) : null;
+  const parts = [];
+  if(v !== null) parts.push(`📅 يتسلّم لحد ${dlPretty(dlAddDays(d, v))}`);
+  if(z) parts.push(`🚚 شحن ${cust.governorate}: ${z.time}`);
+  if(v !== null && z && v < z.days) parts.push(`⚠️ المدة أقل من مدة الشحن`);
+  el.textContent = parts.join(' · ');
 }
-(function(){ const d = document.getElementById('saleDate'); if(d) d.addEventListener('change', updateSaleDeliveryHint); })();
+(function(){
+  const d = document.getElementById('saleDate'); if(d) d.addEventListener('change', updateSaleDeliveryHint);
+  const c = document.getElementById('customerSelect'); if(c) c.addEventListener('change', updateSaleDeliveryHint);
+})();
 
 // ---------- fancy checkbox toggle ----------
 function toggleFancyCheck(checkboxId, wrapId, event){
@@ -10762,8 +10806,13 @@ function distinctCustomerValues(field){
 const EG_GOVERNORATES = ['القاهرة','الجيزة','القليوبية','الإسكندرية','الدقهلية','الشرقية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح','شمال سيناء','جنوب سيناء'];
 function govOptionsHtml(val){
   val = val || '';
-  const list = EG_GOVERNORATES.includes(val) || !val ? EG_GOVERNORATES : [val, ...EG_GOVERNORATES];
-  return '<option value="">— اختر المحافظة —</option>' + list.map(g=>`<option value="${g}" ${g===val?'selected':''}>${g}</option>`).join('');
+  const opt = g => `<option value="${g}" ${g===val?'selected':''}>${g}</option>`;
+  // 🚚 المحافظات متقسّمة حسب مدة الشحن (v37)
+  let h = '<option value="">— اختر المحافظة —</option>';
+  if(val && !EG_GOVERNORATES.includes(val)) h += opt(val);   // قيمة قديمة مكتوبة بإيد بتفضل زي ما هي
+  if(typeof SHIP_ZONES !== 'undefined') h += SHIP_ZONES.map(z => `<optgroup label="${z.label} — 🚚 ${z.time}">${z.govs.map(opt).join('')}</optgroup>`).join('');
+  else h += EG_GOVERNORATES.map(opt).join('');
+  return h;
 }
 function setCustomerGov(val){
   const sel = document.getElementById('customerFormGov'); if(!sel) return;
