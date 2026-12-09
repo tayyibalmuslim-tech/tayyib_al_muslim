@@ -853,6 +853,16 @@
   .dl-zone{flex:0 0 auto; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--info-soft); color:var(--info); white-space:nowrap;}
   .dl-zone.none{background:var(--surface-3); color:var(--ink-3);}
   .dl-late{color:var(--danger);}
+  .dl-prep{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:8px 10px; margin:0 0 8px; font-size:13px;}
+  .dl-prep-h{font-weight:700; color:var(--ink); margin-bottom:6px; font-size:13.5px;}
+  .dl-prep-g{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;}
+  .dl-prep-c{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:5px 7px; min-width:0;}
+  .dl-prep-c b{display:block; font-size:13px; color:var(--ink);}
+  .dl-prep-l{display:flex; flex-wrap:wrap; gap:2px 8px; font-size:11.5px; color:var(--ink-3); margin-top:2px;}
+  .dl-prep-x{margin-top:6px; font-size:12px; color:var(--ink-2);}
+  .dl-neg, .dl-neg b{color:var(--danger) !important;}
+  .dl-prep-l span{white-space:nowrap;}
+  @media (max-width:700px){ .dl-prep-g{grid-template-columns:1fr 1fr;} .dl-prep-g .dl-prep-c:first-child{grid-column:1 / -1;} }
   .dl-money{display:flex; gap:10px; font-size:11.5px; font-weight:700; line-height:1.4;}
   .dl-money .dl-tot{color:var(--danger);} .dl-money .dl-rem{color:var(--ok);}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -5822,6 +5832,7 @@ function renderDeliveryDeadlines(){
     if(shipped) chips.push(`<span>🚚 مع الشحن ${shipped}</span>`);
     h += `<div class="dl-sum">${chips.join('')}</div>`;
   }
+  h += dlPrepNeedsHtml(open.filter(s => s.status === 'تجهيز'));   // 🧪 v38
   h += '<div class="dl-list">' + rows.map(({ s, i }) => {
     const small = i.left < 0 ? 'تأخير' : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم' : 'أيام');
     const z = shipZoneOfSale(s), shipped = !!(s.courier && s.courier.date);
@@ -5854,6 +5865,68 @@ function renderDeliveryDeadlines(){
       '</div></details>';
   }
   box.innerHTML = h;
+}
+// 🧪 الخامات اللي محتاجها عشان تخلّص الطلبات اللي لسه «تجهيز» (v38)
+// بتتحسب من سجل كل صنف (rev) — الكمية للوحدة × العدد. ملحوظة: المخزون اتخصم منه الكميات دي وقت تسجيل البيعة.
+function dlSaleLines(s){
+  if(s.mode === 'multi' && Array.isArray(s.items))
+    return s.items.map(it => it.rev ? { ...it.rev } : { mode: it.mode, qty: it.qty, oilName: it.oil, bottleName: it.bottle, baliType: it.mode === 'bali' ? it.bottle : null });
+  const r = s.rev ? { ...s.rev } : { mode: s.mode, qty: s.qty, oilName: s.oil, oilGrams: s.oilGrams, alcoholMl: s.alcoholMl, fixGrams: 0,
+    bottleName: s.bottle, baliType: s.mode === 'bali' ? s.bottle : null };
+  if(s.mode === 'scratch' && s.isMix && Array.isArray(s.mixParts)) r.mixParts = s.mixParts;
+  return [r];
+}
+function dlPrepNeeds(sales){
+  const N = { orders: sales.length, oils: {}, aged: {}, fix: 0, alc: 0, bottles: {}, bali: {}, ready: 0, stand: 0 };
+  const add = (o, k, v) => { if(!(v > 0)) return; k = k || 'غير محدد'; o[k] = (o[k] || 0) + v; };
+  sales.forEach(s => dlSaleLines(s).forEach(l => {
+    const q = Number(l.qty) || 1;
+    if(l.mode === 'scratch'){
+      if(Array.isArray(l.mixParts) && l.mixParts.length){
+        l.mixParts.forEach(p => { const g = (Number(p.takeG) || 0) * q; if(p.source === 'oil') add(N.oils, p.name, g); else add(N.aged, p.label || p.name, g); });
+      } else add(N.oils, l.oilName, (Number(l.oilGrams) || 0) * q);
+      N.fix += (Number(l.fixGrams) || 0) * q;
+      N.alc += (Number(l.alcoholMl) || 0) * q;
+      add(N.bottles, l.bottleName, q);
+    } else if(l.mode === 'aged'){
+      add(N.aged, l.oilName, (Number(l.ml) || 0) * q);
+      add(N.bottles, l.bottleName, q);
+    } else if(l.mode === 'bali') add(N.bali, l.baliType, q);
+    else if(l.mode === 'ready') N.ready += q;
+    else if(l.mode === 'stand') N.stand += q;
+  }));
+  return N;
+}
+function dlPrepNeedsHtml(sales){
+  if(!sales.length) return '';
+  const N = dlPrepNeeds(sales);
+  const g = v => fmt(Math.round(v * 10) / 10);
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  // ⚠️ لو المخزون بالسالب، يبقى الكمية دي مش موجودة فعلاً
+  const neg = (kind, k) => {
+    if(kind === 'oil') return DATA.oils && DATA.oils[k] && Number(DATA.oils[k].remainingGrams) < 0;
+    if(kind === 'bottle') return DATA.bottles && DATA.bottles[k] && Number(DATA.bottles[k].count) < 0;
+    return false;
+  };
+  const list = (o, unit, kind) => Object.entries(o).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<span class="${neg(kind, k) ? 'dl-neg' : ''}" ${neg(kind, k) ? 'title="المخزون بالسالب — لازم تشتري"' : ''}>${_uiEsc(k)} ${unit === '×' ? '×' + v : g(v) + ' ' + unit}${neg(kind, k) ? ' ⚠️' : ''}</span>`).join('');
+  const fixNeg = DATA.materials && DATA.materials.fixative && Number(DATA.materials.fixative.remaining) < 0;
+  const oilT = sum(N.oils), botT = sum(N.bottles);
+  const extra = [];
+  if(N.alc > 0) extra.push(`⚗️ كحول ${g(N.alc)} مل`);
+  if(sum(N.aged) > 0) extra.push(`⏳ من التعتيق: ${Object.entries(N.aged).map(([k, v]) => `${_uiEsc(k)} ${g(v)} جم`).join('، ')}`);
+  if(sum(N.bali) > 0) extra.push(`🫙 بلي: ${Object.entries(N.bali).map(([k, v]) => `${_uiEsc(k)} ×${v}`).join('، ')}`);
+  if(N.ready) extra.push(`✅ عطر جاهز ×${N.ready}`);
+  if(N.stand) extra.push(`🪵 استند ×${N.stand}`);
+  return `<div class="dl-prep">
+    <div class="dl-prep-h">🧪 محتاج إيه عشان تخلّص ${N.orders === 1 ? 'الطلب اللي' : `الـ${N.orders} طلبات اللي`} في «التجهيز»</div>
+    <div class="dl-prep-g">
+      <div class="dl-prep-c"><b>🛢 زيت ${g(oilT)} جم</b>${oilT ? `<div class="dl-prep-l">${list(N.oils, 'جم', 'oil')}</div>` : ''}</div>
+      <div class="dl-prep-c${fixNeg ? ' dl-neg' : ''}"><b>💧 مثبت ${g(N.fix)} جم${fixNeg ? ' ⚠️' : ''}</b></div>
+      <div class="dl-prep-c"><b>🧴 عبوات ${botT}</b>${botT ? `<div class="dl-prep-l">${list(N.bottles, '×', 'bottle')}</div>` : ''}</div>
+    </div>
+    ${extra.length ? `<div class="dl-prep-x">${extra.join(' · ')}</div>` : ''}
+  </div>`;
 }
 // السطر اللي في سجل المبيعات (كارت الموبايل + جدول الكمبيوتر)
 function dlLogHtml(s, noShipLine){
