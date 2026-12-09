@@ -789,6 +789,14 @@ async def t_delivery(b):
     s1 = await page.evaluate(STATE, sid)
     check('⏱ الكارت قبل التقويم الشهري، و5 أيام = أخضر', s1['before'] and s1['left'] == 5 and 'dl-green' in s1['row'] and not s1['alarm'], s1)
     check('📍 عنوان العميل ظاهر في كارت الطلب', 'الجيزة — الدقي — شارع التحرير 12' in s1['text'], s1['text'][:300])
+    z = await page.evaluate("""() => ({ cai: shipZoneOfGov('القاهره').days, alx: shipZoneOfGov('اسكندرية').days, giza: shipZoneOfGov('الجيزة').days,
+        qal: shipZoneOfGov('القليوبية').days, asw: shipZoneOfGov('أسوان').days, mat: shipZoneOfGov('مطروح').days, none: shipZoneOfGov('مش محافظة'),
+        all: EG_GOVERNORATES.every(g => shipZoneOfGov(g)), wd: dlAddWorkDays('2026-12-10', 2), back: dlSubWorkDays('2026-12-12', 1),
+        grp: (govOptionsHtml('').match(/<optgroup/g) || []).length })""")
+    check('🚚 مدة الشحن بالمحافظة: القاهرة 0، إسكندرية 1، الجيزة والقليوبية 2، الصعيد ومطروح 4، وكل المحافظات ليها مدة',
+          z['cai'] == 0 and z['alx'] == 1 and z['giza'] == 2 and z['qal'] == 2 and z['asw'] == 4 and z['mat'] == 4 and z['none'] is None and z['all'], z)
+    check('🚚 أيام العمل بتنط الجمعة (الخميس + يومين = الأحد)، وقايمة المحافظات متقسّمة 4 مجموعات', z['wd'] == '2026-12-13' and z['back'] == '2026-12-10' and z['grp'] == 4, z)
+    check('🚚 مدة الشحن («48 ساعة») جنب الوقت المتبقي + «اشحن لحد»', '48 ساعة' in s1['text'] and 'اشحن' in s1['text'], s1['text'][:300])
     hgt = await page.evaluate("() => document.querySelector('#dashDeliveryBox .dl-row').getBoundingClientRect().height")
     check('📐 كارت الطلب صغير (أقل من 110px على الموبايل)', hgt < 110, hgt)
     async def shift(d):   # تاريخ الطلب يرجع لورا d يوم
