@@ -853,6 +853,17 @@
   .dl-zone{flex:0 0 auto; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--info-soft); color:var(--info); white-space:nowrap;}
   .dl-zone.none{background:var(--surface-3); color:var(--ink-3);}
   .dl-late{color:var(--danger);}
+  /* ✏️ تعديل البيعة كنافذة فوق الصفحة (v39) — بدل ما يطلّعك لأول الصفحة */
+  .se-overlay{position:fixed; inset:0; z-index:100000; background:rgba(20,14,10,.5); display:flex; align-items:center; justify-content:center; padding:16px;}
+  .se-overlay[hidden]{display:none !important;}
+  .se-overlay #saleEditCard{width:min(780px, 100%); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow:auto; margin:0; box-shadow:0 18px 50px rgba(0,0,0,.3); overscroll-behavior:contain;}
+  .se-head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .se-head h2{margin:0;}
+  html.se-open, html.se-open body{overflow:hidden;}
+  @media (max-width:760px){
+    .se-overlay{align-items:flex-end; padding:0;}
+    .se-overlay #saleEditCard{border-radius:16px 16px 0 0; max-height:92vh; max-height:92dvh; padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+  }
   .dl-prep{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:8px 10px; margin:0 0 8px; font-size:13px;}
   .dl-prep-h{font-weight:700; color:var(--ink); margin-bottom:6px; font-size:13.5px;}
   .dl-prep-g{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;}
@@ -867,8 +878,8 @@
   .dl-money .dl-tot{color:var(--danger);} .dl-money .dl-rem{color:var(--ok);}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .dl-ship2 b{color:var(--danger);}
-  .dl-ibs{flex:0 0 auto; display:flex; flex-direction:column; gap:4px; justify-content:center;}
-  .dl-ib{width:36px; height:32px; min-height:0; padding:0; border-radius:8px; border:1px solid var(--line); background:var(--surface); font-size:16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
+  .dl-ibs{flex:0 0 auto; display:flex; flex-direction:column; gap:3px; justify-content:center;}
+  .dl-ib{width:34px; height:28px; min-height:0; padding:0; border-radius:8px; border:1px solid var(--line); background:var(--surface); font-size:16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
   .dl-ib.on{background:var(--info-soft); border-color:var(--info, #2a5d8f);}
   .dl-ib:focus-visible{outline:2px solid var(--accent, #8a5a2b); outline-offset:1px;}
   .dl-ship{margin-top:6px; padding:6px 10px; border-radius:8px; background:var(--info-soft); color:var(--ink); font-size:13.5px; line-height:1.6;}
@@ -2393,11 +2404,14 @@
           <option value="__cancelled__">❌ الطلبات الملغية فقط</option>
         </select>
       </div>
-      <div class="card" id="saleEditCard" style="display:none; border:2px solid var(--accent2);">
-        <h2>تعديل البيعة</h2>
+      <div class="card" id="saleEditCard" style="display:none; border:2px solid var(--accent2);" role="dialog" aria-modal="true" aria-labelledby="saleEditTitle">
+        <div class="se-head"><h2 id="saleEditTitle">✏️ تعديل البيعة</h2><button type="button" class="ui-x" onclick="closeSaleEdit()" aria-label="إغلاق">✕</button></div>
+        <div id="saleEditSummary" class="muted" style="margin:-4px 0 10px; font-size:13.5px;"></div>
         <input type="hidden" id="saleEditId">
         <div class="grid">
-          <div class="field"><label>العميل</label><select id="saleEditCustomer"></select></div>
+          <div class="field"><label for="saleEditCustomer">العميل</label><select id="saleEditCustomer" onchange="_saleEditCustInfo()"></select>
+            <button type="button" class="btn secondary small" style="margin-top:6px; align-self:flex-start;" onclick="saleEditCustomerDialog()">👤 تعديل بيانات العميل</button>
+            <span id="saleEditCustInfo" class="muted" style="font-size:12.5px;"></span></div>
           <div class="field"><label>المصدر</label>
             <select id="saleEditSource">
               <option value="إعلانات فيسبوك">إعلانات فيسبوك</option>
@@ -4428,7 +4442,7 @@ function uiToast(msg, opts){
   return close;
 }
 
-// 🪟 النافذة العامة. fields: [{key, type:'amount'|'int'|'date'|'text'|'textarea'|'choice'|'copy', label, value, min, max, optional, required, hint, options, list}]
+// 🪟 النافذة العامة. fields: [{key, type:'amount'|'int'|'date'|'text'|'textarea'|'choice'|'copy'|'select', label, value, min, max, optional, required, hint, options, list}]
 function uiDialog(o){
   o = o || {};
   if(window.__uiAuto){   // للاختبارات الآلية بس (مش بيتفعّل في الاستخدام العادي): رد تلقائي زي ما المتصفح كان بيعمل مع النوافذ القديمة
@@ -4461,6 +4475,8 @@ function uiDialog(o){
             `<label class="ui-choice"><input type="radio" name="${id}" value="${_uiEsc(op.value)}"${String(op.value) === val ? ' checked' : ''}><span>${_uiEsc(op.label)}</span></label>`).join('') + '</div>';
         } else if(f.type === 'textarea' || f.type === 'copy'){
           h += `<textarea id="${id}" rows="${f.rows || 4}"${f.type === 'copy' ? ' readonly dir="auto"' : ''} placeholder="${_uiEsc(f.placeholder || '')}">${_uiEsc(val)}</textarea>`;
+        } else if(f.type === 'select'){   // v39: قايمة اختيار (f.html = الـ<option> جاهزة)
+          h += `<select id="${id}">${f.html || ''}</select>`;
         } else if(f.type === 'date'){
           h += `<input id="${id}" type="date" value="${/^\d{4}-\d{2}-\d{2}$/.test(val) ? val : ''}">`;
         } else if(f.type === 'amount' || f.type === 'int'){
@@ -4500,7 +4516,7 @@ function uiDialog(o){
         const wrap = wraps[i], err = wrap.querySelector('.ui-err');
         let v, msg = '';
         if(f.type === 'choice'){ const c = wrap.querySelector('input:checked'); v = c ? c.value : ''; if(!v) msg = 'اختار واحدة'; }
-        else v = wrap.querySelector('input,textarea').value;
+        else v = wrap.querySelector('input,textarea,select').value;
         if(f.type === 'amount' || f.type === 'int'){
           const n = _uiDigits(v);
           if(n === ''){ if(!f.optional) msg = 'اكتب رقم'; }
@@ -5784,6 +5800,7 @@ function dlShipShort(s, today){
 function _dlIconBtns(s, hasDl){
   const shipped = !!(s.courier && s.courier.date);
   return `<div class="dl-ibs">
+    <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
     <button type="button" class="dl-ib${shipped ? ' on' : ''}" onclick="saleShipDialog('${s.id}')" title="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}" aria-label="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}">🚚</button>
     <button type="button" class="dl-ib" onclick="saleSetDeliveryDays('${s.id}')" title="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}" aria-label="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}">⏱</button>
   </div>`;
@@ -10234,10 +10251,70 @@ function openSaleEdit(id){
   }
   document.getElementById('saleEditStatus').value = s.status||'تجهيز';
   document.getElementById('saleEditOrder').value = (s.orderStatus && s.orderStatus!=='ملغي') ? s.orderStatus : 'تم التأكيد';
-  document.getElementById('saleEditCard').style.display = 'block';
-  if(window.uiOpenCard) uiOpenCard(document.getElementById('saleEditCard').closest('.card.cc'));
+  { const sm = document.getElementById('saleEditSummary');
+    if(sm) sm.textContent = `${s.customer || '—'} · ${s.mode === 'multi' ? (s.items || []).length + ' أصناف' : [s.oil, s.bottle].filter(Boolean).join(' — ')} · ${s.date || ''}`; }
+  _saleEditCustInfo();
+  const card = document.getElementById('saleEditCard');
+  card.style.display = 'block';
   updateSaleEditDebtDisplay();
-  window.scrollTo({top:0, behavior:'smooth'});
+  // v39: بيفتح كنافذة فوق الصفحة اللي انت فيها (الرئيسية أو سجل المبيعات) من غير ما يطلّعك لفوق
+  const ov = _saleEditOverlay();
+  ov.hidden = false; document.documentElement.classList.add('se-open');
+  card.scrollTop = 0;
+  setTimeout(() => { try{ (document.getElementById('saleEditPrice') || card).focus({ preventScroll: true }); }catch(e){} }, 40);
+}
+function _saleEditOverlay(){
+  let ov = document.getElementById('saleEditModal');
+  if(!ov){
+    ov = document.createElement('div'); ov.id = 'saleEditModal'; ov.className = 'se-overlay'; ov.hidden = true;
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && !ov.hidden && !document.querySelector('.ui-overlay')){ e.preventDefault(); closeSaleEdit(); }
+    });
+  }
+  const card = document.getElementById('saleEditCard');
+  if(card && card.parentElement !== ov) ov.appendChild(card);
+  return ov;
+}
+function _saleEditCustInfo(){
+  const el = document.getElementById('saleEditCustInfo'); if(!el) return;
+  const id = (document.getElementById('saleEditCustomer') || {}).value || '';
+  const sid = (document.getElementById('saleEditId') || {}).value || '';
+  const c = id ? DATA.customers.find(x => x.id === id) : saleCustomerOf(DATA.sales.find(x => x.id === sid));
+  if(!c){ el.textContent = ''; return; }
+  const addr = [c.governorate, c.area, c.street].map(x => String(x || '').trim()).filter(Boolean).join(' — ');
+  el.textContent = [c.phone ? '📞 ' + c.phone : '', addr ? '📍 ' + addr : '📍 من غير عنوان'].filter(Boolean).join(' · ');
+}
+// 👤 تعديل بيانات العميل من جوه نافذة تعديل البيعة
+async function saleEditCustomerDialog(){
+  const sid = (document.getElementById('saleEditId') || {}).value || '';
+  const csel = document.getElementById('saleEditCustomer');
+  const s = DATA.sales.find(x => x.id === sid);
+  const c = (csel && csel.value) ? DATA.customers.find(x => x.id === csel.value) : saleCustomerOf(s);
+  if(!c){ uiToast('البيعة دي مش مربوطة بعميل — اختار العميل من القايمة الأول', 'warn'); return; }
+  const r = await uiDialog({ title: `👤 بيانات العميل: ${c.name || ''}`, okText: 'حفظ بيانات العميل',
+    fields: [
+      { key: 'name', type: 'text', label: 'الاسم', value: c.name || '', required: true },
+      { key: 'phone', type: 'text', label: 'رقم الهاتف', value: c.phone || '' },
+      { key: 'governorate', type: 'select', label: 'المحافظة', value: c.governorate || '', html: govOptionsHtml(c.governorate || ''), hint: 'مدة الشحن بتتحسب من المحافظة' },
+      { key: 'area', type: 'text', label: 'المنطقة', value: c.area || '', list: distinctCustomerValues('area') },
+      { key: 'street', type: 'text', label: 'الشارع / العنوان بالتفصيل', value: c.street || '', list: distinctCustomerValues('street') },
+      { key: 'notes', type: 'textarea', label: 'ملاحظات العميل', value: c.notes || '', rows: 2 }
+    ] });
+  if(!r) return;
+  const oldName = c.name;
+  c.name = String(r.name).trim(); c.phone = String(r.phone || '').trim();
+  c.governorate = r.governorate || ''; c.area = String(r.area || '').trim(); c.street = String(r.street || '').trim(); c.notes = String(r.notes || '').trim();
+  if(oldName !== c.name) propagateCustomerRename(c, oldName);   // 🔗 الاسم الجديد بيوصل لكل بيعاته وديونه
+  saveData(DATA);
+  // نحدّث القايمة جوه النافذة من غير ما نمسح تعديلات البيعة اللي لسه ما اتحفظتش
+  if(csel){ const o = [...csel.options].find(x => x.value === c.id); if(o) o.textContent = c.name; }
+  _saleEditCustInfo();
+  { const sm = document.getElementById('saleEditSummary'); if(sm && oldName !== c.name) sm.textContent = sm.textContent.replace(oldName, c.name); }
+  try{ if(typeof renderCustomers === 'function') renderCustomers(); }catch(e){ console.warn(e); }
+  try{ if(typeof populateSelects === 'function') populateSelects(); }catch(e){ console.warn(e); }
+  _dlRefresh();
+  uiToast('👤 بيانات العميل اتحفظت', 'ok');
 }
 function updateSaleEditDebtDisplay(){
   // v35.1: لو فيه عربون، خانات الدفع الجزئي بتستخبى (الباقي مش دين)
@@ -10253,6 +10330,8 @@ function updateSaleEditDebtDisplay(){
 function closeSaleEdit(){
   document.getElementById('saleEditCard').style.display = 'none';
   document.getElementById('saleEditId').value = '';
+  const ov = document.getElementById('saleEditModal'); if(ov) ov.hidden = true;
+  document.documentElement.classList.remove('se-open');
 }
 async function saveSaleEdit(){
   const id = document.getElementById('saleEditId').value;
