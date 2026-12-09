@@ -1644,13 +1644,7 @@
       <!-- bali -->
       <div id="baliSaleFields" class="sale-section" style="display:none;">
         <div class="sale-section-label">② تفاصيل المنتج — من بلي جاهز</div>
-        <!-- اختيار المكونات المشمولة -->
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;background:var(--surface-3);border-radius:8px;border:1px dashed var(--border);">
-          <span style="font-size:max(var(--fs-min), 12px);font-weight:bold;color:var(--accent);align-self:center;">المكونات:</span>
-          <label class="fancy-check-wrap checked" id="incBaliStickerWrap" onclick="toggleFancyCheck('incBaliSticker','incBaliStickerWrap',event)">
-            <input type="checkbox" id="incBaliSticker" checked><span class="fancy-check-box">✓</span><span>استيكر</span>
-          </label>
-        </div>
+        <!-- v37.3: اتشال اختيار «الاستيكر» — البلي الجاهز مش بيتخصم معاه استيكر وقت البيع -->
         <div class="grid">
           <div class="field">
             <label>نوع البلي (من المخزون)</label>
@@ -5146,9 +5140,7 @@ function getSaleComponentFlags(){
     bottle: isChecked('incAgedBottle'), sticker: isChecked('incAgedSticker'),
     box: !!(document.getElementById('incAgedBox') && document.getElementById('incAgedBox').checked)
   };
-  if(saleMode==='bali') return {
-    sticker: isChecked('incBaliSticker')
-  };
+  if(saleMode==='bali') return { sticker: false };   // v37.3: مفيش استيكر في بيع البلي الجاهز
   return {};
 }
 
@@ -6816,7 +6808,7 @@ function computeBaliSale(){
   const baliType = document.getElementById('baliBaliTypeSelect').value;
   const qty = parseInt(document.getElementById('baliSaleQty').value)||1;
   const salePrice = parseFloat(document.getElementById('salePrice').value)||0;
-  const useSticker = cf.sticker || false;
+  const useSticker = false;   // v37.3: البلي الجاهز مش بيتباع معاه استيكر (ولا بيتخصم من المخزون)
   const grouped = getBaliGrouped();
   const info = grouped[baliType];
   if(!info) return { mode:'bali', invalid:true }; // v27: مسموح الكمية تكون أكبر من المتاح (مخزون سالب)
@@ -7112,7 +7104,6 @@ function salePreviewHtml(c){
         <tr><td>نوع البلي (${c.baliType})</td><td>متوسط التكلفة: ${sfmt(c.avgCost)} جنيه/قطعة</td></tr>
         <tr><td>الكمية</td><td>${c.qty} قطعة</td></tr>
         <tr><td>تكلفة البلي الإجمالية</td><td>${sfmt(c.baliTotalCost)} جنيه</td></tr>
-        <tr><td>الاستيكر</td><td>${c.useSticker? sfmt(c.stickerCost)+' جنيه':'لم يُستخدم'}</td></tr>
         ${c.standAddon ? `<tr><td>إطار استند (${c.standAddon.standType} × ${c.standAddon.standCount})</td><td>${sfmt(c.standAddon.totalFrameCost)} جنيه</td></tr>` : ''}
         ${shippingRow(c)}
         <tr><th>إجمالي التكلفة</th><th>${sfmt(c.totalCost)} جنيه</th></tr>
@@ -7840,10 +7831,10 @@ function resetSaleFormAfterConfirm(){
   document.getElementById('saleStatus').value = 'تجهيز';
   document.getElementById('saleSource').value = 'إعلانات فيسبوك';
   // إعادة تفعيل كل المكونات
-  ['incOil','incAlc','incBottle','useSticker','incAgedBottle','incAgedSticker','incBaliSticker'].forEach(id=>{
+  ['incOil','incAlc','incBottle','useSticker','incAgedBottle','incAgedSticker'].forEach(id=>{
     const el=document.getElementById(id); if(el){ el.checked=true; }
   });
-  ['incOilWrap','incAlcWrap','incBottleWrap','useStickerWrap','useFixativeWrap','incAgedBottleWrap','incAgedStickerWrap','incBaliStickerWrap'].forEach(id=>{
+  ['incOilWrap','incAlcWrap','incBottleWrap','useStickerWrap','useFixativeWrap','incAgedBottleWrap','incAgedStickerWrap'].forEach(id=>{
     const el=document.getElementById(id); if(el){ if(id==='useFixativeWrap') el.classList.remove('checked'); else el.classList.add('checked'); }
   });
   toggleSaleComponentFields();

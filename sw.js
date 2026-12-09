@@ -3,7 +3,7 @@
 // • مكتبات Firebase والخط والرسوم البيانية: من المحفوظ على طول (ملفات ثابتة الإصدار) — ده اللي بيخلي الفتح سريع ومن غير نت.
 // • بيانات Firestore وتسجيل الدخول: ما بتتخزنش هنا خالص، بتعدّي للنت زي ما هي.
 // لو غيّرت أي ملف من ملفات «SHELL» زوّد رقم VERSION.
-const VERSION = 'tayyib-v7';
+const VERSION = 'tayyib-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const STATIC_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 

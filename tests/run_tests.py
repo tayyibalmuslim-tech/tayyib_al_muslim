@@ -874,6 +874,28 @@ async def t_sticker_supplier(b):
     check('🏷️ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_bali_no_sticker(b):
+    """📦 بيع البلي الجاهز من غير اختيار استيكر — ومفيش استيكر بيتخصم"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("() => {" + SALE_SET + """
+      DATA.baliBatches.push({ id:'bbNs', type:'4.5 مل', oilName:'زيت تجربة 1', count:10, remaining:10, costPerUnit:12, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cNs', name:'عميل البلي', phone:'01000000006' });
+      saveData(DATA); populateSelects();
+      showTab('sale'); setSaleMode('bali');
+      const sel = document.getElementById('baliBaliTypeSelect'), opt = [...sel.options].find(o => o.value) ;
+      __set('baliBaliTypeSelect', opt.value); __set('customerSelect', DATA.customers[0].id); __set('baliSaleQty', 2); __set('salePrice', 100);
+      const box = document.getElementById('baliSaleFields');
+      const st0 = DATA.materials.sticker.remaining, c = computeBaliSale();
+      window._pendingSale = null; previewSale(); const prev = (document.getElementById('saleResult')||{innerText:''}).innerText; confirmSale();
+      return { noCheck: !document.getElementById('incBaliSticker') && !box.innerText.includes('استيكر'),
+               cost: c.stickerCost, use: c.useSticker, stick: DATA.materials.sticker.remaining - st0, prevNoSticker: !prev.includes('الاستيكر'),
+               mode: DATA.sales[DATA.sales.length - 1].mode };
+    }""")
+    check('📦 فورم «من بلي جاهز» مفيهوش اختيار استيكر', r['noCheck'], r)
+    check('📦 بيعة بلي جاهز: تكلفة الاستيكر صفر ومخزون الاستيكر ما اتخصمش', r['cost'] == 0 and r['use'] is False and abs(r['stick']) < 1e-9 and r['mode'] == 'bali', r)
+    check('📦 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_delivery(b):
     """⏱ مدة التسليم: الميعاد = تاريخ الطلب + الأيام، الألوان، تنبيه التأخير، و🚚 التسليم لشركة الشحن"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1054,7 +1076,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_delivery, t_mix_recipe):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_delivery, t_mix_recipe):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
