@@ -1819,12 +1819,12 @@
         <div class="sale-section-label">⑥ العربون والشحن — على البيعة كلها</div>
         <p class="muted" style="margin-bottom:8px;">بيتحسبوا مرة واحدة على إجمالي البيعة (الصنف الحالي أو السلة كلها) — املاهم بعد ما تخلّص الأصناف.</p>
         <div class="grid">
-          <!-- v35.1: العربون — دفعة مقدمة بتدخل الخزنة فوراً، والباقي بيتحصّل عند التسليم -->
+          <!-- v35.1: العربون — دفعة مقدمة، والباقي بيتحصّل عند التسليم. v37.1: بيدخل الخزنة بس لما الطلب «تم التأكيد» -->
           <div class="field">
             <label class="fancy-check-wrap" id="depositWrap" onclick="toggleFancyCheck('depositToggle','depositWrap',event); toggleDepositField();">
               <input type="checkbox" id="depositToggle">
               <span class="fancy-check-box">✓</span>
-              <span style="font-weight:600;color:var(--accent);">💵 العميل دفع عربون (بيدخل الخزنة فوراً)</span>
+              <span style="font-weight:600;color:var(--accent);">💵 العميل دفع عربون (بيدخل الخزنة لما الطلب يبقى «تم التأكيد»)</span>
             </label>
           </div>
           <div class="field" id="depositAmountRow" style="display:none;">
@@ -4071,6 +4071,13 @@ function migrate(d){
   if(!d.lastDayClose) d.lastDayClose = null;
   if(!d.purchaseCategories) d.purchaseCategories = ['تسويق','نقل وشحن','إيجار','خامات','تغليف بلي','إعلانات','رواتب','مصاريف إدارية','أخرى'];
   d.sales.forEach(s=>{ if(s.profitDistributed===undefined) s.profitDistributed = false; if(s.isShareholder===undefined) s.isShareholder=false; if(s.orderStatus===undefined) s.orderStatus='تم التأكيد'; });
+  // v37.1: العربون بيدخل الخزنة بس لما الطلب «تم التأكيد» — أي عربون قديم على طلب لسه متأكدش
+  // (ومش منتهي) بيتشال حدثه من التقويم ويبقى «معلّق»، ولما الطلب يتأكد بيدخل بتاريخ التأكيد
+  if(Array.isArray(d.paymentEvents)){
+    const _pendIds = new Set(d.sales.filter(s=> !s.isShareholder && s.orderStatus!=='ملغي' && s.status!=='منتهي'
+      && (Number(s.deposit)||0) > 0.01 && s.orderStatus!=='تم التأكيد').map(s=> s.id));
+    if(_pendIds.size) d.paymentEvents = d.paymentEvents.filter(ev=> !(ev && ev.isDeposit && _pendIds.has(ev.saleId)));
+  }
   if(!d.expenses) d.expenses = [];
   d.expenses.forEach(e=>{ if(!e.id) e.id = uid(); if(e.affectsProfit===undefined) e.affectsProfit=true; if(e.affectsInventory===undefined) e.affectsInventory=false; });
   if(!d.cashAdjustments) d.cashAdjustments = [];
@@ -5409,7 +5416,7 @@ async function collectSaleQuick(id){
   if(!s) return;
   const today = todayLocal();
   const _dep = Number(s.deposit)||0;   // v35.1
-  if(!await uiConfirm(`تأكيد تحصيل ${fmt(saleDueOnDelivery(s))} جنيه من "${s.customer}"؟${_dep>0.01 ? `\n(الإجمالي ${fmt(s.salePrice)} — منهم عربون ${fmt(_dep)} دخل قبل كده)` : ''}\nالبيعة هتتحوّل «منتهي» وتدخل الكاش بتاريخ اليوم.`)) return;
+  if(!await uiConfirm(`تأكيد تحصيل ${fmt(saleDueOnDelivery(s))} جنيه من "${s.customer}"؟${_dep>0.01 ? `\n(الإجمالي ${fmt(s.salePrice)} — منهم عربون ${fmt(_dep)} ${pendingDepositAmount(s) > 0.01 ? 'معلّق — هيدخل الخزنة معاها' : 'دخل قبل كده'})` : ''}\nالبيعة هتتحوّل «منتهي» وتدخل الكاش بتاريخ اليوم.`)) return;
   s.status = 'منتهي';
   if(!s.history) s.history = [];
   s.history.push({ status:'منتهي', date: today });
@@ -5832,7 +5839,7 @@ function _dlIconBtns(s, hasDl){
 // 💰 إجمالي الأوردر (أحمر) والمتبقي على العميل (أخضر) — نفس حساب «📋 نسخ الطلب»
 function dlSaleMoney(s){
   const total = Number(s.salePrice) || 0;
-  let paid = s.isShareholder ? total : (DATA.paymentEvents || []).filter(e => e.saleId === s.id).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  let paid = s.isShareholder ? total : (DATA.paymentEvents || []).filter(e => e.saleId === s.id).reduce((a, e) => a + (Number(e.amount) || 0), 0) + pendingDepositAmount(s);   // v37.1: العربون المعلّق العميل دفعه برضه
   paid = Math.min(Math.max(paid, 0), total);
   return { total, paid, remaining: Math.max(total - paid, 0) };
 }
@@ -7284,7 +7291,7 @@ function confirmCartSale(){
   registerSaleRecord(newSale, { buyerIsShareholder, saleShId, customer, date, status, finalSalePrice, profit, pp, dp });
 
   saveData(DATA);
-  alert(`تم تسجيل بيعة مجمّعة فيها ${items.length} صنف، وخصم كل الكميات من المخزون.` + skippedMsg(_saleSkipped) + (pp.isPartial ? `\n⚠️ تم تسجيل دين بقيمة ${fmt(pp.remaining)} جنيه على ${customer}.` : '') + depositMsg(dp));
+  alert(`تم تسجيل بيعة مجمّعة فيها ${items.length} صنف، وخصم كل الكميات من المخزون.` + skippedMsg(_saleSkipped) + (pp.isPartial ? `\n⚠️ تم تسجيل دين بقيمة ${fmt(pp.remaining)} جنيه على ${customer}.` : '') + depositMsg(dp, newSale));
   renderDebts();
   SALE_CART = [];
   resetSaleFormAfterConfirm();
@@ -7375,11 +7382,55 @@ function getDepositInfo(totalSalePrice){
 function saleDueOnDelivery(s){
   return Math.max((Number(s.salePrice)||0) - (Number(s.deposit)||0), 0);
 }
+// ════════ v37.1: العربون المعلّق ════════
+// العربون بيدخل الخزنة بس لما حالة الطلب تبقى «تم التأكيد».
+// طول ما الطلب «لم يتم التأكيد» أو «طلب التأجيل» العربون «معلّق»: متسجل على البيعة (والعميل
+// دفعه فعلاً) بس مش محسوب في رصيد الخزنة ولا في التقويم. أول ما الطلب يتأكد بيدخل بتاريخ اليوم،
+// ولو الطلب رجع لحالة غير مؤكدة بيطلع تاني.
+function depositOrderConfirmed(s){
+  return !!s && !s.isShareholder && (s.orderStatus || 'تم التأكيد') === 'تم التأكيد';
+}
+// العربون اللي داخل الخزنة فعلاً من البيعة دي
+function depositInCash(s){
+  if(!s || s.isShareholder) return 0;
+  const dep = Number(s.deposit)||0;
+  if(dep <= 0.01) return 0;
+  if(s.orderStatus === 'ملغي') return s.depositPendingAtCancel ? (Number(s.depositKept)||0) : dep;
+  return depositOrderConfirmed(s) ? dep : 0;
+}
+// العربون المعلّق: العميل دفعه بس لسه مدخلش الخزنة (البيعة المنتهية بتدخل كلها، فمفيش معلّق)
+function pendingDepositAmount(s){
+  if(!s || s.isShareholder || s.orderStatus === 'ملغي' || s.status === 'منتهي') return 0;
+  const dep = Number(s.deposit)||0;
+  return (dep > 0.01 && !depositOrderConfirmed(s)) ? dep : 0;
+}
+// بتظبط حدث العربون حسب حالة الطلب الحالية — بترجع 'in' لو دخل، 'out' لو طلع، 'none'
+function syncDepositByOrderStatus(s, dateStr){
+  if(!s || s.isShareholder || s.orderStatus === 'ملغي') return 'none';
+  DATA.paymentEvents = DATA.paymentEvents || [];
+  const dep = Number(s.deposit)||0;
+  const had = DATA.paymentEvents.some(e=> e.saleId===s.id && e.isDeposit);
+  if(dep > 0.01 && depositOrderConfirmed(s)){
+    setSaleDepositEvent(s, dep, dateStr || todayLocal());   // لو موجود بيحافظ على تاريخه
+  } else if(had){
+    DATA.paymentEvents = DATA.paymentEvents.filter(e=> !(e.saleId===s.id && e.isDeposit));
+  }
+  const has = DATA.paymentEvents.some(e=> e.saleId===s.id && e.isDeposit);
+  // البيعة المنتهية: الحدث التلقائي بيكمّل الباقي، فلازم يتظبط بعد أي تغيير في العربون
+  if(had !== has && s.status === 'منتهي' && typeof syncSaleCashEvents === 'function') syncSaleCashEvents(s, null);
+  return (!had && has) ? 'in' : ((had && !has) ? 'out' : 'none');
+}
+
 // بتظبط حدث الدفع الخاص بالعربون (إضافة/تعديل/حذف) — حدث حقيقي مش autoSync
 function setSaleDepositEvent(s, amount, dateStr){
   DATA.paymentEvents = DATA.paymentEvents || [];
   const ev = DATA.paymentEvents.find(e=> e.saleId===s.id && e.isDeposit);
   const price = Number(s.salePrice)||0, profit = Number(s.profit)||0;
+  if(amount > 0.01 && !depositOrderConfirmed(s)){
+    // v37.1: الطلب لسه متأكدش — العربون معلّق ومش بيدخل الخزنة
+    if(ev) DATA.paymentEvents = DATA.paymentEvents.filter(e=> e!==ev);
+    return;
+  }
   if(amount > 0.01){
     const ratio = price>0 ? Math.min(amount/price,1) : 0;
     if(ev){ ev.amount = amount; ev.profitShare = profit*ratio; }
@@ -7392,11 +7443,14 @@ function setSaleDepositEvent(s, amount, dateStr){
 async function askDepositRefund(s){
   const dep = Number(s.deposit)||0;
   const ship = Number(s.shippingTotal)||0;
-  const r = await uiDialog({ title:'💵 العربون', message:`الطلب ده عليه عربون ${fmt(dep)} جنيه دخل الخزنة. هتعمل إيه فيه؟`, okText:'تمام',
+  const pending = depositInCash(s) <= 0.01 && s.status !== 'منتهي';   // v37.1: الطلب متأكدش — العربون لسه مدخلش الخزنة
+  const r = await uiDialog({ title:'💵 العربون', message: pending
+      ? `الطلب ده عليه عربون ${fmt(dep)} جنيه معلّق (مدخلش الخزنة لأن الطلب متأكدش). هتعمل إيه فيه؟`
+      : `الطلب ده عليه عربون ${fmt(dep)} جنيه دخل الخزنة. هتعمل إيه فيه؟`, okText:'تمام',
     fields:[{ key:'mode', type:'choice', value:'1', options:[
       { value:'1', label:`استرداد كامل للعميل (يرجعله ${fmt(dep)} جنيه)` },
       { value:'2', label:`استرداد بعد خصم الشحن${ship>0 ? ` (الشحن المسجّل ${fmt(ship)} → يرجعله ${fmt(Math.max(dep-ship,0))})` : ''}` },
-      { value:'3', label:'العربون مش بيترد (يفضل كله في الخزنة)' } ] }] });
+      { value:'3', label: pending ? 'العربون مش بيترد (يدخل كله الخزنة)' : 'العربون مش بيترد (يفضل كله في الخزنة)' } ] }] });
   if(!r) return null;
   const choice = String(r.mode).trim();
   if(choice==='3') return { mode:'none', refund:0, kept:dep };
@@ -7694,15 +7748,17 @@ function confirmSale(){
   newSale.componentFlags = {...cf};
 
   saveData(DATA);
-  alert("تم تسجيل البيع وخصم الكميات من المخزون." + skippedMsg(_saleSkipped) + (pp.isPartial ? `\n⚠️ تم تسجيل دين بقيمة ${fmt(pp.remaining)} جنيه على ${customer}.` : '') + depositMsg(dp));
+  alert("تم تسجيل البيع وخصم الكميات من المخزون." + skippedMsg(_saleSkipped) + (pp.isPartial ? `\n⚠️ تم تسجيل دين بقيمة ${fmt(pp.remaining)} جنيه على ${customer}.` : '') + depositMsg(dp, newSale));
   renderDebts();
   resetSaleFormAfterConfirm();
 }
 
 // v35.1: سطر العربون في رسالة التأكيد
-function depositMsg(dp){
+function depositMsg(dp, sale){
   if(!dp || !dp.hasDeposit) return '';
-  return `\n💵 عربون ${fmt(dp.deposit)} جنيه دخل الخزنة.` + (dp.remaining > 0.01 ? ` الباقي ${fmt(dp.remaining)} جنيه يتحصّل عند التسليم.` : ' (العميل دفع المبلغ كامل مقدم)');
+  // v37.1: الطلب لسه متأكدش (والبيعة مش منتهية) → العربون معلّق
+  const pending = sale && sale.status !== 'منتهي' && !depositOrderConfirmed(sale);
+  return (pending ? `\n💵 عربون ${fmt(dp.deposit)} جنيه ⏳ معلّق — هيدخل الخزنة لما حالة الطلب تبقى «تم التأكيد».` : `\n💵 عربون ${fmt(dp.deposit)} جنيه دخل الخزنة.`) + (dp.remaining > 0.01 ? ` الباقي ${fmt(dp.remaining)} جنيه يتحصّل عند التسليم.` : ' (العميل دفع المبلغ كامل مقدم)');
 }
 
 // v33.5: تفريغ فورم البيع بعد التأكيد
@@ -10334,7 +10390,7 @@ function openSaleEdit(id){
     const hasDebt = (DATA.debts||[]).some(d=>d.saleId===s.id);
     depIn.value = Number(s.deposit)||0;
     depIn.disabled = !!(s.isShareholder || hasDebt);
-    note.textContent = s.isShareholder ? 'بيعة مساهم — مفيش عربون' : (hasDebt ? 'البيعة عليها دين (دفع جزئي) — مينفعش عربون معاه' : 'الباقي بيتحصّل لما البيعة توصل «منتهي»');
+    note.textContent = s.isShareholder ? 'بيعة مساهم — مفيش عربون' : (hasDebt ? 'البيعة عليها دين (دفع جزئي) — مينفعش عربون معاه' : 'بيدخل الخزنة لما الطلب يبقى «تم التأكيد» — والباقي بيتحصّل لما البيعة توصل «منتهي»');
   }
   document.getElementById('saleEditStatus').value = s.status||'تجهيز';
   document.getElementById('saleEditOrder').value = (s.orderStatus && s.orderStatus!=='ملغي') ? s.orderStatus : 'تم التأكيد';
@@ -10450,6 +10506,7 @@ async function saveSaleEdit(){
     const d = await uiPrompt('تاريخ التواصل القادم (YYYY-MM-DD):', todayLocal());
     if(d) s.followUpDate = d;
   }
+  const _depWasInCash = depositInCash(s) > 0.01;   // v37.1: العربون كان داخل الخزنة قبل التعديل؟
   s.orderStatus = ord;
   // عكس أي توزيع ربح قديم ثم إعادة الحساب
   if(s.profitDistributed){ reverseDistribution('sale', s.id); s.profitDistributed=false; }
@@ -10514,8 +10571,10 @@ async function saveSaleEdit(){
       s.deposit = newDep;
       if(newDep > 0.01 && !s.depositDate) s.depositDate = _today;
       if(newDep <= 0.01) s.depositDate = null;
-      setSaleDepositEvent(s, newDep, oldDep > 0.01 ? (s.depositDate || s.date) : _today);
+      setSaleDepositEvent(s, newDep, (oldDep > 0.01 && _depWasInCash) ? (s.depositDate || s.date) : _today);
     }
+    // v37.1: العربون بيدخل الخزنة بس لو الطلب «تم التأكيد» (ويدخل بتاريخ النهارده لو اتأكد دلوقتي)
+    syncDepositByOrderStatus(s, todayLocal());
   }
 
   // ════════ إصلاح v33: مزامنة الداخل النقدي مع التقويم ════════
@@ -10601,13 +10660,14 @@ function computeStreetMoney(){
     // نفس منطق computeCash: الدفع الجزئي = المدفوع + اللي اتحصّل من الدين، غير كده العربون بس
     const inCash = s.isPartialPayment
       ? (s.id in debtsBySale ? price - debtsBySale[s.id] : (Number(s.paidNow)||0))
-      : (Number(s.deposit)||0);
+      : depositInCash(s);   // v37.1: العربون المعلّق مش داخل الكاش
+    const pendingDep = s.isPartialPayment ? 0 : pendingDepositAmount(s);   // v37.1: العميل دفعه بس لسه مدخلش الخزنة
     const stock = saleStockCost(s);
-    const due = Math.max(price - inCash, 0);
+    const due = Math.max(price - inCash - pendingDep, 0);
     const days = Math.max(Math.floor((new Date(today) - new Date(String(s.date||today).slice(0,10))) / 86400000), 0);
     capitalPart += stock - inCash;
     street += due;
-    orders.push({ sale: s, price, inCash, stock, due, capital: stock - inCash, days, old: days > STREET_AGE_WARN_DAYS });
+    orders.push({ sale: s, price, inCash, pendingDep, stock, due, capital: stock - inCash, days, old: days > STREET_AGE_WARN_DAYS });
   });
   // ديون بيعات خلصت (أو بيعتها اتمسحت) — ربحها اتوزع، فباقيها كله فلوس لينا
   const debts = [];
@@ -11638,7 +11698,7 @@ function buildOrderInfoText(s){
   const total = Number(s.salePrice)||0;
   let paid;
   if(s.isShareholder) paid = total;   // بيعة مساهم: اتخصمت من رأس ماله
-  else paid = (DATA.paymentEvents || []).filter(e => e.saleId === s.id).reduce((t, e) => t + (Number(e.amount)||0), 0);
+  else paid = (DATA.paymentEvents || []).filter(e => e.saleId === s.id).reduce((t, e) => t + (Number(e.amount)||0), 0) + pendingDepositAmount(s);   // v37.1: شامل العربون المعلّق
   paid = Math.min(Math.max(paid, 0), total);
   const remaining = Math.max(total - paid, 0);
   const shipPaid = Number(s.shippingPaid)||0;
@@ -11698,6 +11758,8 @@ function depositBadgeHtml(s){
   }
   const due = saleDueOnDelivery(s);
   const tail = s.status==='منتهي' ? '✅' : (due > 0.01 ? `| باقي ${sfmt(due)}` : '| مدفوع كامل مقدم');
+  // v37.1: الطلب لسه متأكدش — العربون معلّق ومدخلش الخزنة
+  if(pendingDepositAmount(s) > 0.01) return `<br><span style="color:var(--warn);font-size:max(var(--fs-min), 11px);font-weight:bold;" title="هيدخل الخزنة لما حالة الطلب تبقى «تم التأكيد»">⏳ عربون ${sfmt(dep)} معلّق (مدخلش الخزنة) ${tail}</span>`;
   return `<br><span style="color:var(--good);font-size:max(var(--fs-min), 11px);font-weight:bold;">💵 عربون ${sfmt(dep)} ${tail}</span>`;
 }
 
@@ -11746,10 +11808,16 @@ async function updateOrderStatus(id, value){
   s.orderStatus = value;
   if(!s.history) s.history = [];
   s.history.push({ status: 'طلب: '+value, date: todayLocal() });
+  // v37.1: العربون بيدخل الخزنة لما الطلب يتأكد، ويطلع لو رجع لحالة غير مؤكدة
+  const _depMove = syncDepositByOrderStatus(s, todayLocal());
+  if(_depMove !== 'none') s.history.push({ status: _depMove==='in' ? 'عربون دخل الخزنة' : 'عربون اتعلّق', date: todayLocal(), detail: `العربون ${fmt(s.deposit)}` });
   saveData(DATA);
   renderSalesLog();
   if(typeof renderDashboard==='function') renderDashboard();
   if(typeof refreshDashCalendarUI==='function') refreshDashCalendarUI();
+  if(typeof renderCash==='function') renderCash();
+  if(_depMove === 'in') alert(`✅ الطلب اتأكد — عربون ${fmt(s.deposit)} جنيه دخل الخزنة بتاريخ النهارده.`);
+  else if(_depMove === 'out') alert(`⏳ الطلب بقى «${value}» — عربون ${fmt(s.deposit)} جنيه اتشال من الخزنة وبقى معلّق لحد ما الطلب يتأكد.`);
 }
 // إرجاع البضاعة حسب حالة العملية، وإرجاع اسم الوجهة
 function returnSaleGoods(s){
@@ -11835,7 +11903,9 @@ async function cancelOrReturnSale(id){
   if(reason===null){ renderSalesLog(); return; }
   // v35.1: العربون — نسأل عن الاسترداد قبل أي تغيير، ولو لغى السؤال الإلغاء كله بيتوقف
   let depRefund = null;
+  let depWasPending = false;   // v37.1: العربون كان معلّق (الطلب متأكدش) — يعني مدخلش الخزنة أصلاً
   if(!s.isShareholder && (Number(s.deposit)||0) > 0.01){
+    depWasPending = depositInCash(s) <= 0.01 && s.status !== 'منتهي';
     depRefund = await askDepositRefund(s);
     if(!depRefund){ renderSalesLog(); return; }
   }
@@ -11857,6 +11927,16 @@ async function cancelOrReturnSale(id){
     const today = todayLocal();
     const modeLbl = depRefund.mode==='full' ? 'استرداد كامل' : (depRefund.mode==='minusShipping' ? 'استرداد بعد خصم الشحن' : 'العربون مش بيترد');
     s.depositRefund = depRefund.refund; s.depositKept = depRefund.kept; s.depositRefundMode = depRefund.mode;
+    if(depWasPending){
+      // v37.1: العربون كان معلّق ومدخلش الخزنة — المسترد بيرجع للعميل من غير «خروج» من الخزنة،
+      // واللي فضل (لو فيه) بس هو اللي بيدخل الخزنة دلوقتي بتاريخ اليوم
+      s.depositPendingAtCancel = true;
+      DATA.paymentEvents = (DATA.paymentEvents||[]).filter(e=> !(e.saleId===s.id && e.isDeposit));
+      if(depRefund.kept > 0.01) DATA.paymentEvents.push({ id:uid(), saleId:s.id, date: today, amount: depRefund.kept, profitShare: 0, isDeposit:true, keptAfterCancel:true });
+      s.history.push({ status:'عربون: '+modeLbl, date: today, detail:`العربون ${fmt(s.deposit)} (كان معلّق) | اترد ${fmt(depRefund.refund)} | دخل الخزنة ${fmt(depRefund.kept)}` });
+      depMsg = `\n💵 العربون (كان معلّق): ${modeLbl} — اترد ${fmt(depRefund.refund)} جنيه للعميل` + (depRefund.kept>0.01 ? `، ودخل الخزنة ${fmt(depRefund.kept)} جنيه.` : ' — ومفيش حاجة اتخصمت من الخزنة.') +
+        (depRefund.mode==='minusShipping' ? '\nℹ️ لو دفعت الشحن للمندوب من الخزنة، سجّله «خروج» في تاب السيولة.' : '');
+    } else {
     if(depRefund.refund > 0.01){
       DATA.cashAdjustments = DATA.cashAdjustments || [];
       DATA.cashAdjustments.push({ id: uid(), date: today, direction:'out', amount: depRefund.refund,
@@ -11871,6 +11951,7 @@ async function cancelOrReturnSale(id){
     s.history.push({ status:'عربون: '+modeLbl, date: today, detail:`العربون ${fmt(s.deposit)} | اترد ${fmt(depRefund.refund)} | فضل في الخزنة ${fmt(depRefund.kept)}` });
     depMsg = `\n💵 العربون: ${modeLbl} — اترد ${fmt(depRefund.refund)} جنيه` + (depRefund.kept>0.01 ? `، وفضل في الخزنة ${fmt(depRefund.kept)} جنيه.` : '.') +
       (depRefund.mode==='minusShipping' ? '\nℹ️ لو دفعت الشحن للمندوب من الخزنة، سجّله «خروج» في تاب السيولة.' : '');
+    }
   }
   // إصلاح v33.3: لازم نشيل حدث الداخل النقدي بتاع البيعة، وإلا يفضل في الداتا ويظهر في أي تقرير
   if(typeof syncSaleCashEvents==='function') syncSaleCashEvents(s, null);
@@ -11915,7 +11996,7 @@ async function _deleteSale_do(id){
     msg += linkedAdj.length ? '\nالإيداع المرتبط بيه هيتشال من الكاش كمان.\n' : '\n⚠️ الإيداع ده قديم ومش مربوط بالبيعة — هتحتاج تشيله يدوي من تاب السيولة.\n';
   }
   if((Number(s.deposit)||0) > 0.01 && !alreadyCancelled){   // v35.1
-    msg += `\n⚠️ البيعة دي عليها عربون ${sfmt(s.deposit)} جنيه — الحذف هيشيله من الخزنة كأنه ما دخلش.\nلو العميل عايز فلوسه أو هتخصم منها الشحن، استخدم «ملغي» من حالة الطلب بدل الحذف.\n`;
+    msg += `\n⚠️ البيعة دي عليها عربون ${sfmt(s.deposit)} جنيه${pendingDepositAmount(s) > 0.01 ? ' (معلّق — مدخلش الخزنة)' : ' — الحذف هيشيله من الخزنة كأنه ما دخلش'}.\nلو العميل عايز فلوسه أو هتخصم منها الشحن، استخدم «ملغي» من حالة الطلب بدل الحذف.\n`;
   }
   msg += '\n❗ العملية دي مش بترجع. تكمل؟';
   if(!await uiConfirm(msg)){ renderSalesLog(); return; }
@@ -13383,20 +13464,22 @@ function addWoodConsume(){
 
 // ---------- السيولة (الكاش) ----------
 function computeCash(){
-  let cashIn=0, cashOut=0, manualIn=0, manualOut=0, mfgPending=0;
+  let cashIn=0, cashOut=0, manualIn=0, manualOut=0, mfgPending=0, pendingDeposits=0, pendingDepositsCount=0;
   DATA.sales.forEach(s=>{
     if(s.isShareholder) return;
+    { const _pd = pendingDepositAmount(s); if(_pd > 0.01){ pendingDeposits += _pd; pendingDepositsCount++; } }   // v37.1
     if(s.isPartialPayment){
       // الدفع الجزئي بيدخل الكاش فور تسجيله فعلياً، مهما كانت حالة تجهيز الطلب —
       // لأن الفلوس دي دخلت الجيب بالفعل، والباقي (الدين) بيدخل لاحقاً وقت التحصيل
       cashIn += Number(s.paidNow)||0;
     } else if(s.orderStatus==='ملغي'){
       // v35.1: الملغاة — العربون دخل فعلاً، والمسترد منه متسجل «خروج» في السيولة
-      cashIn += Number(s.deposit)||0;
+      // v37.1: ولو كان معلّق وقت الإلغاء — اللي فضل منه بس هو اللي دخل
+      cashIn += depositInCash(s);
     } else if(s.status==='منتهي'){
       cashIn += Number(s.salePrice)||0;            // شامل العربون
     } else {
-      cashIn += Number(s.deposit)||0;              // v35.1: لسه متخلصتش — العربون بس اللي دخل
+      cashIn += depositInCash(s);                  // v35.1: لسه متخلصتش — العربون بس اللي دخل (v37.1: لو الطلب «تم التأكيد»)
     }
   });
   DATA.expenses.forEach(e=>{
@@ -13405,7 +13488,7 @@ function computeCash(){
   });
   (DATA.cashAdjustments||[]).forEach(a=>{ if(a.direction==='in') manualIn += Number(a.amount)||0; else manualOut += Number(a.amount)||0; });
   const balance = cashIn + manualIn - cashOut - manualOut;
-  return { cashIn, cashOut, manualIn, manualOut, balance, mfgPending };
+  return { cashIn, cashOut, manualIn, manualOut, balance, mfgPending, pendingDeposits, pendingDepositsCount };
 }
 
 function renderCash(){
@@ -13422,8 +13505,9 @@ function renderCash(){
       <div><span>سحوبات يدوية</span><b class="neg" dir="ltr">−${sfmt(c.manualOut)}</b></div>
     </div>
     ${c.mfgPending > 0 ? `<div class="money-alert warn">⏳ تكاليف تصنيع معلّقة: <b>${sfmt(c.mfgPending)}</b> جنيه (لم تُخصم بعد)</div>` : ''}
+    ${c.pendingDeposits > 0.01 ? `<div class="money-alert warn">⏳ عرابين معلّقة: <b>${sfmt(c.pendingDeposits)}</b> جنيه على ${c.pendingDepositsCount} طلب لسه «لم يتم التأكيد» أو «طلب التأجيل» (مش محسوبة في الرصيد لحد ما الطلب يتأكد)</div>` : ''}
     ${totalDebts > 0 ? `<div class="money-alert bad">💳 ديون قائمة على العملاء: <b>${sfmt(totalDebts)}</b> جنيه (لم تدخل الكاش بعد)</div>` : ''}
-    <p class="muted" style="margin:10px 0 0;">ملاحظة: بيع المساهم لا يدخل كاش (بيتخصم من رأس ماله). البيعة العادية (بدون دفع جزئي) لسه مش «منتهي» مش متحسبة كاش لحد ما تخلص. أما البيعة بدفع جزئي فبتدخل الكاش بالمبلغ المدفوع فوراً بغض النظر عن حالة تجهيز الطلب، والباقي بيدخل الكاش لما تحصّله من تاب الديون. والعربون بيدخل الكاش فوراً، والباقي بيدخل لما البيعة توصل «منتهي» — ولو الطلب اتلغى، المبلغ المسترد بيظهر هنا كحركة «خروج».</p>
+    <p class="muted" style="margin:10px 0 0;">ملاحظة: بيع المساهم لا يدخل كاش (بيتخصم من رأس ماله). البيعة العادية (بدون دفع جزئي) لسه مش «منتهي» مش متحسبة كاش لحد ما تخلص. أما البيعة بدفع جزئي فبتدخل الكاش بالمبلغ المدفوع فوراً بغض النظر عن حالة تجهيز الطلب، والباقي بيدخل الكاش لما تحصّله من تاب الديون. والعربون بيدخل الكاش لما حالة الطلب تبقى «تم التأكيد» (قبلها بيفضل «معلّق»)، والباقي بيدخل لما البيعة توصل «منتهي» — ولو الطلب اتلغى، المبلغ المسترد بيظهر هنا كحركة «خروج».</p>
   `;
   renderStreetMoney();
   // عرض/إخفاء كارت تسوية التصنيع
@@ -13467,7 +13551,7 @@ function renderStreetMoney(){
     const s = o.sale;
     rows += `<tr${o.old ? ' style="background:#fdecea;"' : ''}><td>${esc(s.customer)}</td>
       <td>${esc(s.date)} <span class="muted">(${o.days} يوم)</span>${o.old ? ' ⚠️' : ''}</td>
-      <td>${esc(s.status)}</td><td>${sfmt(o.price)}</td><td>${sfmt(o.inCash)}</td>
+      <td>${esc(s.status)}</td><td>${sfmt(o.price)}</td><td>${sfmt(o.inCash)}${o.pendingDep > 0.01 ? `<br><span class="muted" style="font-size:max(var(--fs-min), 11px);">⏳ عربون معلّق ${sfmt(o.pendingDep)}</span>` : ''}</td>
       <td><b>${sfmt(o.due)}</b></td><td>${sfmt(o.capital)}</td></tr>`;
   });
   st.debts.forEach(d=>{
@@ -13477,7 +13561,7 @@ function renderStreetMoney(){
   rows += `<tr><td colspan="5"><b>الإجمالي</b></td><td><b style="color:var(--bad);">${sfmt(st.street)}</b></td><td><b>${sfmt(st.capital)}</b></td></tr>`;
   box.innerHTML = `
     <div class="money-rows">
-      <div><span>💵 هيتحصّل من العملاء <small>(سعر البيع − اللي دخل الكاش)</small></span><b class="pos" dir="ltr">${sfmt(st.street)}</b></div>
+      <div><span>💵 هيتحصّل من العملاء <small>(سعر البيع − اللي دخل الكاش − العربون المعلّق)</small></span><b class="pos" dir="ltr">${sfmt(st.street)}</b></div>
       <div><span>🚚 داخل رأس المال <small>(تكلفة البضاعة − اللي دخل الكاش، والديون بباقيها)</small></span><b dir="ltr">${sfmt(st.capital)}</b></div>
     </div>
     ${st.oldCount ? `<div class="money-alert bad">⚠️ ${st.oldCount} طلب عدّى عليه أكتر من ${STREET_AGE_WARN_DAYS} يوم ولسه ما خلصش — حصّله أو لغيه عشان رأس المال ما يتنفخش.</div>` : ''}
