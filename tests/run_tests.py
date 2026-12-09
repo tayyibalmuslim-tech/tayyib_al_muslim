@@ -826,6 +826,54 @@ async def t_deposit_pending(b):
     check('⏳ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_sticker_supplier(b):
+    """🏷️ حساب مورد الاستيكرات: عربون مقدم بيخرج من الكاش، والاستلام بيتخصم من الرصيد ويدخل المخزون"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      showTab('purchases'); renderPurchases();
+      const cap0 = computeTotalCapital(), cash0 = computeCash().balance, bal0 = Number(DATA.stickerBalance)||0;
+      document.getElementById('stickerDepositDate').value = todayLocal();
+      document.getElementById('stickerDepositAmount').value = 500; addStickerDeposit();
+      const exp = DATA.expenses[DATA.expenses.length - 1];
+      return { bal: DATA.stickerBalance - bal0, cash: computeCash().balance - cash0, cap: computeTotalCapital() - cap0,
+               exp: { cat: exp.category, profit: exp.affectsProfit, flag: exp._stickerDeposit },
+               opts: stickerReceiveOptions().map(o => o.label),
+               shown: document.getElementById('stickerBalanceValue').textContent.includes('500') && document.getElementById('stickerBalanceTable').textContent.includes('عربون') };
+    }""")
+    check('🏷️ عربون 500 لمورد الاستيكرات: الكاش نقص 500، والرصيد عند المورد زاد 500، ورأس المال زي ما هو، ومش بيقلل الربح', abs(r['bal'] - 500) < 1e-6 and abs(r['cash'] + 500) < 1e-6 and abs(r['cap']) < 1e-6 and r['exp']['profit'] is False and r['exp']['flag'] and r['shown'], r)
+    check('🏷️ قايمة الاستلام فيها استيكر الزجاجات واستيكرات الاستند', 'استيكر الزجاجات' in r['opts'] and any('استيكر استند' in o for o in r['opts']), r['opts'])
+    r = await page.evaluate("""() => {
+      const st = DATA.materials.sticker, n0 = Number(st.remaining)||0, cap0 = computeTotalCapital(), cash0 = computeCash().balance, bal0 = DATA.stickerBalance;
+      document.getElementById('stickerConsumeItem').value = 'material|استيكر';
+      document.getElementById('stickerConsumeQty').value = 1000; document.getElementById('stickerConsumePrice').value = 0.3;
+      addStickerConsume();
+      const last = DATA.stickerBalanceLog[DATA.stickerBalanceLog.length - 1];
+      return { added: st.remaining - n0, bal: DATA.stickerBalance - bal0, cash: computeCash().balance - cash0, cap: computeTotalCapital() - cap0, type: last.type, amt: last.amount };
+    }""")
+    check('📦 استلام 1000 استيكر × 0.3: دخلوا المخزون، واتخصم 300 من رصيد المورد، والكاش ورأس المال ما اتحركوش', abs(r['added'] - 1000) < 1e-6 and abs(r['bal'] + 300) < 1e-6 and abs(r['cash']) < 1e-6 and abs(r['cap']) < 1e-6 and r['type'] == 'consume' and abs(r['amt'] - 300) < 1e-6, r)
+    r = await page.evaluate("""() => {
+      const key = stickerReceiveOptions().find(o => o.type === 'supply').key, item = key.split('|')[1], sp = DATA.supplies[item];
+      sp.price = 2; const n0 = Number(sp.count)||0, bal0 = DATA.stickerBalance;
+      document.getElementById('stickerConsumeItem').value = key;
+      document.getElementById('stickerConsumeQty').value = 50; document.getElementById('stickerConsumePrice').value = '';
+      addStickerConsume();
+      return { added: sp.count - n0, bal: DATA.stickerBalance - bal0 };
+    }""")
+    check('📦 استلام من غير سعر بيستخدم سعر المخزون الحالي (50 × 2 = 100)', abs(r['added'] - 50) < 1e-6 and abs(r['bal'] + 100) < 1e-6, r)
+    r = await page.evaluate("""async () => {
+      const cash0 = computeCash().balance, exp0 = DATA.expenses.length;
+      window.__uiAuto = { answer: '150' }; await editStickerBalance();
+      const last = DATA.stickerBalanceLog[DATA.stickerBalanceLog.length - 1];
+      return { bal: DATA.stickerBalance, type: last.type, cashSame: Math.abs(computeCash().balance - cash0) < 1e-9 && DATA.expenses.length === exp0 };
+    }""")
+    check('✏️ تعديل رصيد مورد الاستيكرات يدوي من غير ما يلمس السيولة', abs(r['bal'] - 150) < 1e-6 and r['type'] == 'adjust' and r['cashSame'], r)
+    r = await page.evaluate("""() => { const d = JSON.parse(JSON.stringify(DATA)); delete d.stickerBalance; delete d.stickerBalanceLog; const m = migrate(d) || d;
+      return { bal: m.stickerBalance, log: Array.isArray(m.stickerBalanceLog) }; }""")
+    check('🔧 الداتا القديمة: رصيد مورد الاستيكرات بيبدأ بصفر', r['bal'] == 0 and r['log'], r)
+    await page.evaluate("showTab('dashboard')"); await page.wait_for_timeout(300)
+    check('🏷️ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_delivery(b):
     """⏱ مدة التسليم: الميعاد = تاريخ الطلب + الأيام، الألوان، تنبيه التأخير، و🚚 التسليم لشركة الشحن"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1006,7 +1054,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_delivery, t_mix_recipe):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_delivery, t_mix_recipe):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
