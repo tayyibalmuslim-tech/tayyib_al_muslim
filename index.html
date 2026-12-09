@@ -864,19 +864,28 @@
     .se-overlay{align-items:flex-end; padding:0;}
     .se-overlay #saleEditCard{border-radius:16px 16px 0 0; max-height:92vh; max-height:92dvh; padding-bottom:calc(16px + env(safe-area-inset-bottom));}
   }
-  .dl-prep{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:8px 10px; margin:0 0 8px; font-size:13px;}
-  .dl-prep-h{font-weight:700; color:var(--ink); margin-bottom:6px; font-size:13.5px;}
-  .dl-prep-g{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;}
-  .dl-prep-c{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:5px 7px; min-width:0;}
-  .dl-prep-c > b{display:block; font-size:13px; color:var(--ink);}
-  .dl-prep-l{display:flex; flex-wrap:wrap; gap:2px 8px; font-size:11.5px; color:var(--ink-3); margin-top:2px;}
+  .dl-prep{border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:6px 8px; margin:0 0 8px; font-size:12.5px;}
+  .dl-prep-h{font-weight:700; color:var(--ink); margin:8px 0 2px; font-size:13px;}
+  /* خانات صغيرة بتترص جنب بعض على قد محتواها */
+  .dl-prep-g{display:flex; flex-wrap:wrap; gap:4px;}
+  .dl-prep-c{flex:1 1 auto; min-width:92px; background:var(--surface); border:1px solid var(--line); border-radius:7px; padding:3px 7px; line-height:1.4;}
+  .dl-prep-c.dl-wide{flex-basis:100%;}
+  @media (min-width:1024px){ .dl-prep-c.dl-wide{flex-basis:auto;} }
+  .dl-st{display:flex; align-items:baseline; gap:6px; min-width:80px;} .dl-st b{font-size:15px !important; display:inline !important;}
+  .dl-st span{font-size:12px; font-weight:700;} .dl-st small{font-weight:400; opacity:.8; font-size:11px;}
+  .dl-st.dl-red{background:var(--danger-soft); color:var(--danger); border-color:transparent;} .dl-st.dl-red b{color:var(--danger) !important;}
+  .dl-st.dl-yellow{background:var(--warn-soft); color:var(--warn); border-color:transparent;} .dl-st.dl-yellow b{color:var(--warn) !important;}
+  .dl-st.dl-green{background:var(--ok-soft); color:var(--ok); border-color:transparent;} .dl-st.dl-green b{color:var(--ok) !important;}
+  .dl-st.dl-over{background:var(--danger); color:#fff; border-color:transparent;} .dl-st.dl-over b{color:#fff !important;}
+  .dl-st.dl-ship{background:var(--info-soft); color:var(--info); border-color:transparent;} .dl-st.dl-ship b{color:var(--info) !important;}
+  .dl-prep-c > b{display:block; font-size:12.5px; color:var(--ink);}
+  .dl-prep-l{display:flex; flex-wrap:wrap; gap:0 10px; font-size:11.5px; color:var(--ink-3);} .dl-prep-l b{color:var(--ink);}
   .dl-prep-x{margin-top:6px; font-size:12px; color:var(--ink-2);}
-  .dl-prep-sec{font-size:12.5px; font-weight:700; color:var(--ink-2); margin:8px 0 4px;} .dl-prep-sec small{font-weight:400; color:var(--ink-3);}
-  .dl-prep-h + .dl-prep-sec{margin-top:0;}
-  .dl-prep-rows{display:flex; flex-direction:column; gap:1px; font-size:12px; color:var(--ink-2); margin-top:2px;} .dl-prep-rows b{color:var(--ink);}
+  .dl-prep-sec{font-size:12px; font-weight:700; color:var(--ink-2); margin:6px 0 3px;} .dl-prep-sec small{font-weight:400; color:var(--ink-3);}
+  .dl-prep > .dl-prep-sec:first-child{margin-top:0;}
   .dl-neg, .dl-neg b{color:var(--danger) !important;}
   .dl-prep-l span{white-space:nowrap;}
-  @media (max-width:700px){ .dl-prep-g{grid-template-columns:1fr 1fr;} .dl-prep-g .dl-prep-c:first-child{grid-column:1 / -1;} }
+
   .dl-money{display:flex; gap:10px; font-size:11.5px; font-weight:700; line-height:1.4;}
   .dl-money .dl-tot{color:var(--danger);} .dl-money .dl-rem{color:var(--ok);}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -5845,14 +5854,19 @@ function renderDeliveryDeadlines(){
   }
   if(!rows.length && !noDl.length) h += '<p class="muted">مفيش طلبات مستنية تسليم ✅</p>';
   else if(!rows.length) h += '<p class="muted">مفيش طلب مفتوح عليه مدة تسليم. حدّد المدة من تحت أو وانت بتسجّل البيعة.</p>';
+  // 📊 إجمالي الحالات (أحمر / أصفر / الباقي) — خانات جوه نفس مربع الكميات (v40)
+  let stat = '';
   if(rows.length){
     const cnt = t => rows.filter(x => x.i.tone === t).length;
     const shipped = open.filter(s => s.courier && s.courier.date).length;
-    const chips = [['over', '⛔ متأخر'], ['red', '🔴'], ['yellow', '🟡'], ['green', '🟢']].filter(([k]) => cnt(k)).map(([k, l]) => `<span class="dl-${k}">${l} ${cnt(k)}</span>`);
-    if(shipped) chips.push(`<span>🚚 مع الشحن ${shipped}</span>`);
-    h += `<div class="dl-sum">${chips.join('')}</div>`;
+    const cell = (k, icon, label, n, sub) => `<div class="dl-prep-c dl-st dl-${k}"><b>${icon} ${n}</b><span>${label}${sub ? ` <small>${sub}</small>` : ''}</span></div>`;
+    if(cnt('over')) stat += cell('over', '⛔', 'متأخر', cnt('over'), 'عدّى الميعاد');
+    stat += cell('red', '🔴', 'أحمر', cnt('red'), 'يوم / النهارده');
+    stat += cell('yellow', '🟡', 'أصفر', cnt('yellow'), '2-3 أيام');
+    stat += cell('green', '🟢', 'الباقي', cnt('green'), '4 أيام +');
+    if(shipped) stat += cell('ship', '🚚', 'مع الشحن', shipped, '');
   }
-  h += dlPrepNeedsHtml(open.filter(s => s.status === 'تجهيز'));   // 🧪 v38
+  h += dlPrepNeedsHtml(open.filter(s => s.status === 'تجهيز'), stat);   // 🧪 v38
   h += '<div class="dl-list">' + rows.map(({ s, i }) => {
     const small = i.left < 0 ? 'تأخير' : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم' : 'أيام');
     const z = shipZoneOfSale(s), shipped = !!(s.courier && s.courier.date);
@@ -5926,8 +5940,8 @@ function dlBaliMix(bali){
   const grams = ml * BALI_G_PER_ML, oil = grams / (1 + BALI_FIX_RATIO);
   return { ml, grams, oil, fix: oil * BALI_FIX_RATIO, unknown: Object.keys(bali).filter(k => !dlMlOf(k)) };
 }
-function dlPrepNeedsHtml(sales){
-  if(!sales.length) return '';
+function dlPrepNeedsHtml(sales, statHtml){
+  if(!sales.length) return statHtml ? `<div class="dl-prep"><div class="dl-prep-sec">📊 حالات التسليم</div><div class="dl-prep-g dl-stats">${statHtml}</div></div>` : '';
   const N = dlPrepNeeds(sales);
   const g = v => fmt(Math.round(v * 10) / 10);
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -5940,32 +5954,34 @@ function dlPrepNeedsHtml(sales){
   };
   const tag = (kind, k, txt) => neg(kind, k) ? `<span class="dl-neg" title="المخزون بالسالب — لازم تشتري">${txt} ⚠️</span>` : `<span>${txt}</span>`;
   const fixNeg = DATA.materials && DATA.materials.fixative && Number(DATA.materials.fixative.remaining) < 0;
-  let h = `<div class="dl-prep"><div class="dl-prep-h">🧪 محتاج إيه عشان تخلّص ${N.orders === 1 ? 'الطلب اللي' : `الـ${N.orders} طلبات اللي`} في «التجهيز»</div>`;
-  // 🫙 البلي
+  let h = '<div class="dl-prep">';
+  if(statHtml) h += `<div class="dl-prep-sec">📊 حالات التسليم</div><div class="dl-prep-g dl-stats">${statHtml}</div>`;
+  h += `<div class="dl-prep-h">🧪 محتاج إيه عشان تخلّص ${N.orders === 1 ? 'الطلب اللي' : `الـ${N.orders} طلبات اللي`} في «التجهيز»</div>`;
+  // 🍶 البلي
   const baliN = sum(N.bali);
   if(baliN){
     const B = dlBaliMix(N.bali);
-    h += `<div class="dl-prep-sec">🫙 البلي <small>(زيت + مثبت — محسوب من حجم العبوات)</small></div>
+    h += `<div class="dl-prep-sec">🍶 البلي <small>(زيت + مثبت — من حجم العبوات)</small></div>
     <div class="dl-prep-g">
-      <div class="dl-prep-c"><b>🧴 عبوات ${baliN}</b><div class="dl-prep-rows">${bySize(N.bali).map(([k, q]) => `<span>عبوات ${_uiEsc(k)}: <b>${q}</b></span>`).join('')}</div></div>
-      <div class="dl-prep-c"><b>🛢 زيت ${g(B.oil)} جم</b><div class="dl-prep-l"><span>${g(B.ml)} مل ≈ ${g(B.grams)} جم خليط</span></div></div>
-      <div class="dl-prep-c${fixNeg ? ' dl-neg' : ''}"><b>💧 مثبت ${g(B.fix)} جم${fixNeg ? ' ⚠️' : ''}</b><div class="dl-prep-l"><span>50% من وزن الزيت</span></div></div>
+      <div class="dl-prep-c dl-wide"><b>🧴 عبوات ${baliN}</b><div class="dl-prep-l">${bySize(N.bali).map(([k, q]) => `<span>عبوات ${_uiEsc(k)}: <b>${q}</b></span>`).join('')}</div></div>
+      <div class="dl-prep-c"><b>🛢 زيت ${g(B.oil)} جم</b><div class="dl-prep-l"><span>${g(B.ml)} مل ≈ ${g(B.grams)} جم</span></div></div>
+      <div class="dl-prep-c${fixNeg ? ' dl-neg' : ''}"><b>💧 مثبت ${g(B.fix)} جم${fixNeg ? ' ⚠️' : ''}</b><div class="dl-prep-l"><span>50% من الزيت</span></div></div>
     </div>${B.unknown.length ? `<div class="dl-prep-x dl-neg">⚠️ مش عارف حجم: ${B.unknown.map(_uiEsc).join('، ')} — مش داخلين في حسبة الزيت</div>` : ''}`;
   }
-  // 🧴 عطور الكحول (الأرقام التفصيلية المتسجلة في كل بيعة)
-  const oilT = sum(N.oils), botT = sum(N.bottles);
-  if(oilT || botT || N.fix || N.alc){
-    h += `<div class="dl-prep-sec">🧴 عطور الكحول <small>(الأرقام المتسجلة في كل بيعة)</small></div>
-    <div class="dl-prep-g">
-      <div class="dl-prep-c"><b>🧴 زجاجات ${botT}</b><div class="dl-prep-rows">${bySize(N.bottles).map(([k, q]) => tag('bottle', k, `زجاجات ${_uiEsc(k)}: <b>${q}</b>`)).join('')}</div></div>
-      <div class="dl-prep-c"><b>🛢 زيت ${g(oilT)} جم</b><div class="dl-prep-l">${Object.entries(N.oils).sort((a, b) => b[1] - a[1]).map(([k, v]) => tag('oil', k, `${_uiEsc(k)} ${g(v)} جم`)).join('')}</div></div>
-      <div class="dl-prep-c${fixNeg ? ' dl-neg' : ''}"><b>💧 مثبت ${g(N.fix)} جم${fixNeg ? ' ⚠️' : ''}</b>${N.alc > 0 ? `<div class="dl-prep-l"><span>⚗️ كحول ${g(N.alc)} مل</span></div>` : ''}</div>
-    </div>`;
+  // 🧴 عطور الكحول (الأرقام التفصيلية المتسجلة في كل بيعة) — الخانة اللي صفر مش بتظهر
+  const oilT = sum(N.oils), botT = sum(N.bottles), agedT = sum(N.aged);
+  if(oilT || botT || N.fix || N.alc || agedT){
+    const cells = [];
+    if(botT) cells.push(`<div class="dl-prep-c dl-wide"><b>🧴 زجاجات ${botT}</b><div class="dl-prep-l">${bySize(N.bottles).map(([k, q]) => tag('bottle', k, `${_uiEsc(k)}: <b>${q}</b>`)).join('')}</div></div>`);
+    if(oilT) cells.push(`<div class="dl-prep-c"><b>🛢 زيت ${g(oilT)} جم</b><div class="dl-prep-l">${Object.entries(N.oils).sort((a, b) => b[1] - a[1]).map(([k, v]) => tag('oil', k, `${_uiEsc(k)} ${g(v)} جم`)).join('')}</div></div>`);
+    if(N.fix) cells.push(`<div class="dl-prep-c${fixNeg ? ' dl-neg' : ''}"><b>💧 مثبت ${g(N.fix)} جم${fixNeg ? ' ⚠️' : ''}</b></div>`);
+    if(N.alc > 0) cells.push(`<div class="dl-prep-c"><b>⚗️ كحول ${g(N.alc)} مل</b></div>`);
+    if(agedT) cells.push(`<div class="dl-prep-c"><b>⏳ من التعتيق ${g(agedT)} جم</b><div class="dl-prep-l">${Object.entries(N.aged).map(([k, v]) => `<span>${_uiEsc(k)} ${g(v)} جم</span>`).join('')}</div></div>`);
+    h += `<div class="dl-prep-sec">🧴 عطور الكحول <small>(الأرقام المتسجلة في كل بيعة)</small></div><div class="dl-prep-g">${cells.join('')}</div>`;
   }
   const extra = [];
-  if(sum(N.aged) > 0) extra.push(`⏳ من التعتيق: ${Object.entries(N.aged).map(([k, v]) => `${_uiEsc(k)} ${g(v)} جم`).join('، ')}`);
   if(N.ready) extra.push(`✅ عطر جاهز ×${N.ready}`);
-  if(N.stand) extra.push(`🪵 استند ×${N.stand}`);
+  if(N.stand) extra.push(`🖼 استند ×${N.stand}`);
   if(extra.length) h += `<div class="dl-prep-x">${extra.join(' · ')}</div>`;
   return h + '</div>';
 }
