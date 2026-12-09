@@ -853,6 +853,18 @@
   .dl-zone{flex:0 0 auto; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--info-soft); color:var(--info); white-space:nowrap;}
   .dl-zone.none{background:var(--surface-3); color:var(--ink-3);}
   .dl-late{color:var(--danger);}
+  /* 🧪 وصفة الزجاجة (v42) */
+  .mix-recipe{border:2px solid var(--accent2, #c9a227); border-radius:12px; background:var(--surface); padding:10px 12px; margin:10px 0; font-weight:normal; font-size:14px; line-height:1.6; color:var(--ink);}
+  .mr-h{font-size:15px; margin-bottom:6px;}
+  .mr-steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;}
+  .mr-s{display:grid; grid-template-columns:26px 1fr auto auto; gap:8px; align-items:center; padding:6px 8px; border-radius:8px; background:var(--surface-2);}
+  .mr-n{width:24px; height:24px; border-radius:50%; background:var(--brand, #8a5a2b); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;}
+  .mr-t{min-width:0;} .mr-t small{display:block; color:var(--ink-3); font-size:12px; line-height:1.45;}
+  .mr-q{text-align:left; white-space:nowrap;} .mr-q b{font-size:17px;} .mr-q small{display:block; color:var(--ink-3); font-size:11.5px; white-space:nowrap;}
+  .mr-cum{font-size:12px; color:var(--ink-2); background:var(--surface-3); border-radius:6px; padding:2px 6px; white-space:nowrap;}
+  .mr-alc{background:var(--info-soft);} .mr-alc .mr-q b{color:var(--info);}
+  .mr-f{margin-top:8px; font-size:14px;} .mr-tip{margin-top:4px; font-size:12.5px; color:var(--ink-3);}
+  @media (max-width:520px){ .mr-s{grid-template-columns:26px 1fr auto;} .mr-cum{grid-column:2 / -1; justify-self:start;} }
   /* ✏️ تعديل البيعة كنافذة فوق الصفحة (v39) — بدل ما يطلّعك لأول الصفحة */
   .se-overlay{position:fixed; inset:0; z-index:100000; background:rgba(20,14,10,.5); display:flex; align-items:center; justify-content:center; padding:16px;}
   .se-overlay[hidden]{display:none !important;}
@@ -6374,6 +6386,44 @@ function removeMixComponent(idx){
   _mixComponents.splice(idx,1);
   renderMixComponents();
 }
+// 🧪 v42: «وصفة» الزجاجة خطوة بخطوة — تصب إيه وكام، والميزان يقف عند كام بعد كل خطوة
+// parts: [{ kind:'oil'|'aged', name, note, takeG, oilEqG, alcVolMl }] — الكحول المضاف = الحجم − (الزيت الخام + حجم المسحوب من التعتيق) − المثبت
+function mixRecipeHtml(o){
+  const ml = Number(o.ml) || 0, pct = Number(o.pct) || 0, fixG = Number(o.fixG) || 0, qty = Math.max(1, Number(o.qty) || 1);
+  const parts = (o.parts || []).filter(p => (Number(p.takeG) || 0) > 0);
+  const vol = parts.reduce((a, p) => a + (p.kind === 'aged' ? (Number(p.oilEqG) || 0) + (Number(p.alcVolMl) || 0) : (Number(p.takeG) || 0)), 0);
+  const alcMl = o.alcMl != null ? Math.max(Number(o.alcMl) || 0, 0) : Math.max(ml - vol - fixG, 0);
+  const alcG = alcMlToG(alcMl);
+  const readyAlc = parts.reduce((a, p) => a + (p.kind === 'aged' ? (Number(p.alcVolMl) || 0) : 0), 0);
+  const r = v => fmt(Math.round(v * 100) / 100);
+  let cum = 0, n = 0;
+  const step = (cls, title, note, q, unit, extra) => {
+    n++;
+    return `<li class="mr-s ${cls}"><span class="mr-n">${n}</span><span class="mr-t">${title}${note ? `<small>${note}</small>` : ''}</span>`
+      + `<span class="mr-q"><b>${q}</b> ${unit}${extra ? `<small>${extra}</small>` : ''}${qty > 1 ? `<small>للـ${qty}: ${r(Number(q.replace(/,/g, '')) * qty)} ${unit}</small>` : ''}</span>`
+      + `<span class="mr-cum" title="رقم الميزان بعد الخطوة دي (لو صفّرته على الزجاجة الفاضية)">⚖️ الميزان ${r(cum)}</span></li>`;
+  };
+  let li = '';
+  parts.filter(p => p.kind !== 'aged').forEach(p => { cum += Number(p.takeG) || 0; li += step('mr-oil', `🛢 ${_uiEsc(p.name)}`, 'زيت خام', r(p.takeG), 'جم'); });
+  parts.filter(p => p.kind === 'aged').forEach(p => { cum += Number(p.takeG) || 0;
+    li += step('mr-aged', `⏳ ${_uiEsc(p.name)}`, `${_uiEsc(p.note || 'من التعتيق')} — فيها ${r(p.oilEqG)} جم زيت + ${r(p.alcVolMl)} مل كحول جاهز`, r(p.takeG), 'جم'); });
+  if(fixG > 0){ cum += fixG; li += step('mr-fix', '💧 مثبت', '', r(fixG), 'جم'); }
+  cum += alcG;
+  li += alcMl > 0.004
+    ? step('mr-alc', '🧴 كحول تضيفه', `عشان الزجاجة تكمل ${r(ml)} مل${readyAlc > 0.004 ? ` — أقل من العادي لأن ${r(readyAlc)} مل كحول جايين جاهزين مع التعتيق` : ''}`, r(alcMl), 'مل', `≈ ${r(alcG)} جم على الميزان`)
+    : `<li class="mr-s mr-alc"><span class="mr-n">✓</span><span class="mr-t">🧴 مفيش كحول تضيفه<small>الزجاجة اتملت من الخطوات اللي فوق</small></span></li>`;
+  return `<div class="mix-recipe">
+    <div class="mr-h">🧪 الوصفة: زجاجة <b>${r(ml)} مل</b> بتركيز <b>${r(pct)}%</b>${qty > 1 ? ` × ${qty}` : ''}</div>
+    <ol class="mr-steps">${li}</ol>
+    <div class="mr-f">✅ الزجاجة مليانة <b>${r(ml)} مل</b> · الوزن النهائي ≈ <b>${r(cum)} جم</b></div>
+    <div class="mr-tip">💡 حط الزجاجة الفاضية على الميزان واعمل تصفير، وصب بالترتيب لحد ما الميزان يوصل للرقم اللي في «⚖️ الميزان» بعد كل خطوة.</div>
+  </div>`;
+}
+function _mixRecipeParts(md){
+  return (md && md.parts || []).map(p => p.source === 'aged'
+    ? { kind: 'aged', name: (p.unit && p.unit.oil) || p.label, note: p.unit ? `من التعتيق ${p.unit.type || ''} — تركيز ${fmt(Number(p.unit.percent) || 0)}%` : 'من التعتيق', takeG: p.takeG, oilEqG: p.oilEqG, alcVolMl: p.alcVolMl }
+    : { kind: 'oil', name: p.name || p.label, takeG: p.takeG });
+}
 function updateMixTotalPercentMsg(){
   const el = document.getElementById('mixTotalPercentMsg');
   if(!el) return;
@@ -6394,12 +6444,7 @@ function updateMixTotalPercentMsg(){
         if(md.invalid){
           h += `<br><span style="color:var(--bad);white-space:pre-line;font-weight:normal;">${md.reason}</span>`;
         } else {
-          const rows = md.parts.map(p=> `↳ <b>${p.label}</b>: يُسحب <b>${fmt(p.takeG)}</b> جم`
-            + (p.source==='aged' ? ` <span class="muted">(منهم ${fmt(p.oilEqG)} جم زيت + ${fmt(p.alcVolMl)} مل كحول جاهز)</span>` : ``)).join('<br>');
-          h += `<br><span style="font-weight:normal;">لزجاجة <b>${fmt(ml)}</b> مل بتركيز <b>${fmt(pct)}%</b> (= ${fmt(ml*pct/100)} جم زيت صافي):<br>${rows}`
-            + `<br>إجمالي المسحوب من المكس: <b>${fmt(md.totalTakenG)}</b> جم — حجمه <b>${fmt(md.totalTakenVol)}</b> مل`
-            + (md.alcVolFromMix>0 ? `<br>🧴 كحول جاي مع العبوة المعتقة: <b>${fmt(md.alcVolFromMix)}</b> مل — هيتخصم من الكحول المضاف` : ``)
-            + `</span>`;
+          h += mixRecipeHtml({ ml, pct, fixG, parts: _mixRecipeParts(md) });   // v42: وصفة واضحة بدل الأرقام المتلخبطة
         }
       }
     }
@@ -6956,7 +7001,9 @@ function salePreviewHtml(c){
   };
 
   if(saleMode==='scratch'){
-    box.innerHTML = `
+    const _recipe = (c.ml > 0 && (c.isMix ? c.mixData : c.oilGrams > 0)) ? mixRecipeHtml({ ml: c.ml, pct: c.percent, fixG: c.fixGrams, qty: c.qty, alcMl: c.alcoholMl,
+      parts: c.isMix ? _mixRecipeParts(c.mixData) : [{ kind: 'oil', name: c.oilName, takeG: c.oilGrams }] }) : '';
+    box.innerHTML = _recipe + `
       <table>
         <tr><th>البند</th><th>للوحدة</th>${c.qty>1?'<th>الإجمالي (×'+c.qty+')</th>':''}</tr>
         ${c.oilName ? `<tr><td>${c.isMix ? 'المكس' : 'الزيت'} (${c.oilName})</td><td>${fmt(c.isMix ? (c.mixTakenG||c.oilGrams) : c.oilGrams)} جم = ${sfmt(c.oilCost)} جنيه ${c.estimated?'<span class="est">(تقديري)</span>':''}</td>${c.qty>1?`<td>${sfmt(c.oilCost*c.qty)}</td>`:''}</tr>` : ''}

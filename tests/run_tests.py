@@ -896,12 +896,50 @@ async def t_delivery(b):
     check('⏱ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_mix_recipe(b):
+    """🧪 وصفة المكس: كام زيت، كام من التعتيق، وكام كحول تضيفه — والميزان يقف عند كام"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""() => {
+      const oilName = Object.keys(DATA.oils)[0];
+      DATA.oils[oilName].remainingGrams = 500;
+      const u = DATA.agingUnits.find(x => x.status === 'available') || DATA.agingUnits[0];
+      Object.assign(u, { status: 'aging', oil: 'عود مضاوي', percent: 35, totalMl: 300, remainingMl: 300, totalCost: 300, dateFilled: todayLocal() });
+      saveData(DATA); populateSelects();
+      showTab('sale'); setSaleMode('scratch');
+      const bottle = Object.keys(DATA.bottles).find(n => sizeToMl(n) === 100) || Object.keys(DATA.bottles)[0];
+      document.getElementById('bottleSelect').value = bottle; document.getElementById('bottleSelect').dispatchEvent(new Event('change', { bubbles: true }));
+      const ml = getActualMl(bottle, 'scratchActualMl');
+      document.getElementById('oilPercent').value = 40;
+      const fx = document.getElementById('useFixative'); if(fx && fx.checked){ fx.checked = false; fx.dispatchEvent(new Event('change', { bubbles: true })); }
+      const um = document.getElementById('useMix'); um.checked = true; toggleMixMode();
+      _mixComponents = [ { source: 'oil', name: oilName, percent: 50 }, { source: 'aged', name: u.id, percent: 50 } ];
+      renderMixComponents(); updateMixTotalPercentMsg();
+      const box = document.querySelector('#mixTotalPercentMsg .mix-recipe');
+      // نفس المثال بالأرقام: 100 مل، 40%، نص زيت خام ونص تعتيق 35%
+      const ex = document.createElement('div');
+      ex.innerHTML = mixRecipeHtml({ ml: 100, pct: 40, fixG: 0, parts: [ { kind: 'oil', name: 'بكرات روج', takeG: 20 },
+        { kind: 'aged', name: 'عود مضاوي', note: 'من التعتيق 300 مل — تركيز 35%', takeG: (20 / 0.35) * (0.35 + 0.8 * 0.65), oilEqG: 20, alcVolMl: (20 / 0.35) * 0.65 } ] });
+      const c = computeScratchSale();
+      return { ml, live: box ? box.innerText : '', ex: ex.innerText, alc: c.alcoholMl, steps: box ? box.querySelectorAll('.mr-s').length : 0 };
+    }""")
+    ex = r['ex']
+    check('🧪 الوصفة بالمثال: زيت خام 20 جم، تعتيق 49.71 جم، كحول تضيفه 22.86 مل (≈ 18.29 جم)، والوزن النهائي 88 جم',
+          '20 جم' in ex and '49.71' in ex and '22.86' in ex and '18.29' in ex and '88 جم' in ex and 'كحول تضيفه' in ex, ex)
+    check('🧪 الوصفة بتشرح ليه الكحول أقل (37.14 مل جايين جاهزين مع التعتيق) وبتوري الميزان بعد كل خطوة', '37.14' in ex and '⚖️ الميزان 20' in ex and '⚖️ الميزان 69.71' in ex and '⚖️ الميزان 88' in ex, ex)
+    check('🧪 الوصفة بتظهر في فورم البيع تحت المكس (3 خطوات: زيت، تعتيق، كحول)، والكحول نفس رقم الحسبة', r['steps'] == 3 and 'كحول تضيفه' in r['live'] and fmt_num(r['alc']) in r['live'], r)
+    check('🧪 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+def fmt_num(x):
+    v = round(x * 100) / 100
+    return (f'{v:,.2f}').rstrip('0').rstrip('.')
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_delivery):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_delivery, t_mix_recipe):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
