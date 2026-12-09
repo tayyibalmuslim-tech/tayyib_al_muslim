@@ -838,6 +838,29 @@ async def t_delivery(b):
     check('🚚 المدة والشحن ما بيلمسوش الكاش ولا حسابات المساهمين', money0 == money1)
     txt = await page.evaluate("(sid) => buildOrderInfoText(DATA.sales.find(x => x.id === sid))", sid)
     check('📋 «نسخ الطلب» فيه ميعاد التسليم', 'ميعاد التسليم' in txt, txt[-200:])
+    # ✏️ زرار التعديل في كارت التسليم بيفتح نافذة فوق الرئيسية (من غير ما يطلّعك لفوق)
+    mo = await page.evaluate("""async (sid) => { showTab('dashboard'); renderDashboard(); window.scrollTo(0, 400); await new Promise(r => setTimeout(r, 50));
+      const y0 = window.scrollY; const btn = [...document.querySelectorAll('#dashDeliveryBox .dl-row')].find(r => r.innerHTML.includes(sid)).querySelector('[aria-label="تعديل البيعة"]');
+      btn.click(); await new Promise(r => setTimeout(r, 120));
+      const ov = document.getElementById('saleEditModal'), card = document.getElementById('saleEditCard'), b = card.getBoundingClientRect();
+      const res = { open: !!ov && !ov.hidden, inView: b.top >= -1 && b.bottom <= innerHeight + 1, y: window.scrollY === y0, tab: document.getElementById('tab-dashboard').classList.contains('active'), id: document.getElementById('saleEditId').value === sid,
+                    info: document.getElementById('saleEditCustInfo').textContent };
+      // 👤 تعديل بيانات العميل من جوه النافذة
+      const _auto = window.__uiAuto; window.__uiAuto = { answer: 'عميل اتعدّل' }; await saleEditCustomerDialog(); window.__uiAuto = _auto;
+      const s = DATA.sales.find(x => x.id === sid), c = saleCustomerOf(s);
+      res.renamed = s.customer === 'عميل اتعدّل' && c && c.name === 'عميل اتعدّل' && c.governorate === 'الجيزة';
+      res.optRenamed = [...document.getElementById('saleEditCustomer').options].some(o => o.textContent === 'عميل اتعدّل');
+      res.stillOpen = !ov.hidden;
+      closeSaleEdit(); res.closed = ov.hidden && !document.documentElement.classList.contains('se-open');
+      // نفس الكلام من سجل المبيعات
+      showTab('log'); renderSalesLog(); window.scrollTo(0, 600); await new Promise(r => setTimeout(r, 50)); const y1 = window.scrollY;
+      openSaleEdit(sid); await new Promise(r => setTimeout(r, 80));
+      res.logOpen = !ov.hidden && window.scrollY === y1 && document.getElementById('saleEditCard').getBoundingClientRect().top >= -1;
+      closeSaleEdit(); showTab('dashboard');
+      return res; }""", sid)
+    check('✏️ زرار التعديل في كارت التسليم بيفتح نافذة فوق الصفحة من غير ما يطلع لفوق', mo['open'] and mo['inView'] and mo['y'] and mo['tab'] and mo['id'] and '📍' in mo['info'], mo)
+    check('👤 «تعديل بيانات العميل» من جوه النافذة: الاسم الجديد وصل للبيعة والقايمة، والمحافظة ما اتمسحتش، والنافذة لسه مفتوحة', mo['renamed'] and mo['optRenamed'] and mo['stillOpen'] and mo['closed'], mo)
+    check('✏️ «تعديل» في سجل المبيعات بقى نافذة في مكانك (من غير ما يطلع لأول الصفحة)', mo['logOpen'], mo)
     # تعديل البيعة: المدة بتتغيّر وبتتشال
     ed = await page.evaluate("""async (sid) => { openSaleEdit(sid); const a = document.getElementById('saleEditDeliveryDays').value;
       document.getElementById('saleEditDeliveryDays').value = '10'; await saveSaleEdit(); const b = DATA.sales.find(x => x.id === sid).deliveryDays;
