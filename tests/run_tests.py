@@ -487,14 +487,14 @@ async def t_sale(b):
     await page.click('#saleNotesToggle'); await page.wait_for_timeout(150)
     check('🛒 زرار الملاحظة بيفتح الخانة', await page.evaluate("getComputedStyle(document.getElementById('saleNotes').closest('.field')).display !== 'none'"))
     # السلة: «تأكيد» بيعرض إجمالي السلة (والشحن مرة واحدة)
-    await page.evaluate("__set('salePrice', 300); addCurrentLineToCart(); __set('saleQty', 2); __set('salePrice', 500); addCurrentLineToCart(); __set('shippingCostTotal', 70); __set('shippingPaidByCustomer', 50)")
+    await page.evaluate("__set('salePrice', 300); addCurrentLineToCart(); __set('saleQty', 2); __set('salePrice', 500); addCurrentLineToCart(); __set('shippingCostTotal', 70)")
     await page.wait_for_timeout(450)
     r = await page.evaluate("({ txt: document.getElementById('saleLiveSummary').innerText, dis: document.getElementById('confirmBtn').disabled })")
-    check('🧺 السلة: الشريط بيعرض إجمالي السلة 850 وربحها 600 (800 + 50 − 180 − 70)', '850' in r['txt'] and '600' in r['txt'] and not r['dis'], r)
+    check('🧺 السلة: الشريط بيعرض إجمالي السلة 800 وربحها 550 (800 − 180 − الشحن 70)', '800' in r['txt'] and '550' in r['txt'] and not r['dis'], r)
     n0 = await page.evaluate("DATA.sales.length")
     await page.click('#confirmBtn'); await page.wait_for_timeout(600)
     r = await page.evaluate("(() => { const s = DATA.sales[DATA.sales.length - 1]; return { n: DATA.sales.length, mode: s.mode, price: s.salePrice, profit: s.profit, cart: SALE_CART.length }; })()")
-    check('🧺 السلة اتسجلت بيعة واحدة صح', r['n'] == n0 + 1 and r['mode'] == 'multi' and abs(r['price'] - 850) < 1e-9 and abs(r['profit'] - 600) < 1e-9 and r['cart'] == 0, r)
+    check('🧺 السلة اتسجلت بيعة واحدة صح', r['n'] == n0 + 1 and r['mode'] == 'multi' and abs(r['price'] - 800) < 1e-9 and abs(r['profit'] - 550) < 1e-9 and r['cart'] == 0, r)
     # لو فيه غلطة (مفيش عميل): الرسالة بتظهر والبيعة ما بتتسجلش
     await page.evaluate("__set('salePrice', 200); document.getElementById('customerSelect').value = ''; window.__uiAlerts = [];")
     await page.wait_for_timeout(450)
@@ -966,7 +966,7 @@ async def t_delivery(b):
     check('⏱ الكارت قبل التقويم الشهري، و5 أيام = أخضر', s1['before'] and s1['left'] == 5 and 'dl-green' in s1['row'] and not s1['alarm'], s1)
     mon = await page.evaluate("""(sid) => { const r = [...document.querySelectorAll('#dashDeliveryBox .dl-row')].find(x => x.innerHTML.includes(sid)); const t = r.querySelector('.dl-tot'), m = r.querySelector('.dl-rem');
         return { t: t.textContent, m: m.textContent, tc: getComputedStyle(t).color, mc: getComputedStyle(m).color, fs: parseFloat(getComputedStyle(t).fontSize) }; }""", sid)
-    check('💰 الإجمالي بالأحمر (300 + شحن الجيزة 75) والمتبقي جنبه بالأخضر بخط صغير', '375' in mon['t'] and 'المتبقي' in mon['m'] and mon['tc'] != mon['mc'] and mon['fs'] <= 12.5, mon)
+    check('💰 الإجمالي بالأحمر (300 — الشحن تكلفة مش على العميل) والمتبقي جنبه بالأخضر بخط صغير', '300' in mon['t'] and 'المتبقي' in mon['m'] and mon['tc'] != mon['mc'] and mon['fs'] <= 12.5, mon)
     check('📍 عنوان العميل ظاهر في كارت الطلب', 'الجيزة — الدقي — شارع التحرير 12' in s1['text'], s1['text'][:300])
     z = await page.evaluate("""() => ({ cai: shipZoneOfGov('القاهره').days, alx: shipZoneOfGov('اسكندرية').days, giza: shipZoneOfGov('الجيزة').days,
         qal: shipZoneOfGov('القليوبية').days, asw: shipZoneOfGov('أسوان').days, mat: shipZoneOfGov('مطروح').days, none: shipZoneOfGov('مش محافظة'),
@@ -1431,7 +1431,7 @@ async def t_ship_by_gov(b):
       DATA.readyPerfumes.push({ id:'rpSg', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:t });
       saveData(DATA); populateSelects(); showTab('sale'); setSaleMode('ready');
       const v = () => [document.getElementById('shippingCostTotal').value, document.getElementById('shippingPaidByCustomer').value].join('|');
-      __set('customerSelect', 'sgG'); out.giza = v(); out.hint = document.getElementById('shipAutoHint').textContent;
+      __set('customerSelect', 'sgG'); out.giza = v(); out.noPaidField = !document.querySelector('#shippingPaidByCustomer:not([type=hidden])') && !document.getElementById('shippingNetDisplay'); out.hint = document.getElementById('shipAutoHint').textContent;
       __set('customerSelect', 'sgC'); out.cairo = v();
       __set('customerSelect', 'sgG'); __set('customerSelect', 'sgN'); out.none = v(); out.noneHint = document.getElementById('shipAutoHint').textContent;
       // تقدر تغيّره بإيدك بعد ما يتكتب، والبيعة بتتسجل بيه
@@ -1449,10 +1449,10 @@ async def t_ship_by_gov(b):
       __set('customerSelect', 'sgC'); out.cairo2 = v();
       return out; }""")
     check('🚚 كل محافظة ليها سعرها: القاهرة 0، الجيزة 75، إسكندرية والبحيرة والدلتا 90، شمال الصعيد وأسيوط 100، جنوب الصعيد 120، الساحل وسيناء 130', not r['bad'] and not r['allGovs'] and r['aliases'], r)
-    check('🚚 اختيار العميل بيكتب السعر في التكلفة واللي دفعه العميل (نفس الرقم)، والقاهرة مجاناً', r['giza'] == '75|75' and r['cairo'] == '0|0' and 'الجيزة' in r['hint'], r)
+    check('🚚 خانة «ما دفعه العميل للشحن» اتشالت، واختيار العميل بيكتب السعر في «تكلفة الشحن عليك» بس، والقاهرة 0', r['noPaidField'] and r['giza'] == '75|0' and r['cairo'] == '0|0' and 'الجيزة' in r['hint'], r)
     check('🚚 عميل من غير محافظة: الشحن ما بيتغيّرش وفيه تنبيه', r['none'] == '0|0' and 'محافظة' in r['noneHint'], r)
-    check('🚚 تقدر تغيّر الرقم بإيدك والبيعة بتتسجل بيه', r['sale'][0] == 80 and r['sale'][1] == 75, r)
-    check('🚚 تعديل أسعار الشحن من جوه التطبيق بيتحفظ ويتطبّق', r['edited'] and r['cairo2'] == '15|15', r)
+    check('🚚 تقدر تغيّر الرقم بإيدك والبيعة بتتسجل بيه كتكلفة (السعر 300 والربح نقص بالشحن)', r['sale'][0] == 80 and r['sale'][1] == 0 and r['sale'][2] == 300 and abs(r['sale'][3] - (300 - 60 - 80)) < 1e-9, r)
+    check('🚚 تعديل أسعار الشحن من جوه التطبيق بيتحفظ ويتطبّق', r['edited'] and r['cairo2'] == '15|0', r)
     check('🚚 من غير أخطاء', not errs, errs)
     await ctx.close()
 
