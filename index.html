@@ -890,6 +890,23 @@
   #saleEditCard .se-foot{position:sticky; bottom:0; z-index:3; display:flex; gap:8px; margin-top:6px; padding:12px 0 2px; background:var(--card); border-top:1px solid var(--line); box-shadow:0 -10px 14px -12px rgba(0,0,0,.25);}
   #saleEditCard .se-foot .btn{flex:1; justify-content:center; margin:0;}
   .sale-ad-tag{font-size:12px; color:var(--ink-3); white-space:nowrap;}
+  /* 🧮 v44: «استندات بالعدد» في بيع البلي الجاهز */
+  .bali-entry-switch{display:flex; gap:6px; margin:2px 0 12px;}
+  .bali-entry-switch .btn{flex:1; justify-content:center; margin:0;}
+  .bsg-row{display:grid; grid-template-columns:minmax(0,1fr) 72px 92px 64px; gap:6px 10px; align-items:end; padding:10px 8px; border-bottom:1px dashed var(--line); border-radius:8px;}
+  .bsg-row.on{background:var(--accent-light);}
+  .bsg-name > b{display:block; line-height:1.4;}
+  .bsg-meta{display:block; font-size:12.5px; color:var(--ink-3); margin-top:2px;}
+  .bsg-meta .bad{color:var(--bad); font-weight:700;}
+  .bsg-f{display:block; margin:0;}
+  .bsg-f span{display:block; font-size:12px; color:var(--ink-3); margin-bottom:3px;}
+  .bsg-f input{width:100%;}
+  .bsg-sub{font-weight:700; text-align:center; padding-bottom:7px; white-space:nowrap;}
+  .bsg-total{display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; padding:8px 10px; border-radius:8px; background:var(--surface-3); font-size:14px;}
+  @media (max-width:640px){
+    .bsg-row{grid-template-columns:1fr 1fr 1fr;}
+    .bsg-name{grid-column:1 / -1;}
+  }
   /* 📣 v43: قوائم الإعلانات (حملة ← مجموعة ← إعلان) */
   .adm-c{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:var(--surface-2);}
   .adm-s{margin-top:8px; margin-inline-start:14px; padding-inline-start:10px; border-inline-start:2px solid var(--line);}
@@ -1683,6 +1700,16 @@
       <!-- bali -->
       <div id="baliSaleFields" class="sale-section" style="display:none;">
         <div class="sale-section-label">② تفاصيل المنتج — من بلي جاهز</div>
+        <!-- 🧮 v44: طريقتين لتسجيل المنتج -->
+        <div class="bali-entry-switch" role="group" aria-label="طريقة تسجيل المنتج">
+          <button type="button" id="baliEntryNormalBtn" class="btn" onclick="setBaliEntry('normal')" aria-pressed="true">🔹 الطريقة العادية</button>
+          <button type="button" id="baliEntryGridBtn" class="btn secondary" onclick="setBaliEntry('grid')" aria-pressed="false">🧮 استندات بالعدد</button>
+        </div>
+        <div id="baliStandGridWrap" style="display:none;">
+          <p class="muted" style="margin:0 0 6px;">اكتب عدد كل استند عايزه — البلي بيتخصم من مخزون المقاس بتاعه، والإطار والتغليف من المستلزمات. سعر الاستند بيفتكر آخر سعر بعت بيه.</p>
+          <div id="baliStandGrid"></div>
+        </div>
+        <div id="baliNormalWrap">
         <!-- v37.3: اتشال اختيار «الاستيكر» — البلي الجاهز مش بيتخصم معاه استيكر وقت البيع -->
         <div class="grid">
           <div class="field">
@@ -1720,6 +1747,7 @@
             <p id="baliStandAddonStatus" class="muted" style="margin-top:6px;"></p>
           </div>
         </div>
+        </div><!-- /baliNormalWrap -->
       </div>
 
       <!-- ready -->
@@ -4207,7 +4235,8 @@ function migrate(d){
   if(!d.streetOrder) d.streetOrder = [];
   if(!d.storeTypes) d.storeTypes = ['محل','زبون','عميل فردي','محل عطور','سوبر ماركت','متجر أونلاين','صالون / سبا','أخرى'];
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
-  if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
+  if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
+  if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};   // 🧮 v44: آخر سعر لكل نوع استند   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
   // إضافة فترة التواصل (بالأيام) للعملاء
   (d.customers||[]).forEach(c=>{ if(c.contactDays===undefined) c.contactDays = 0; });
 
@@ -6273,6 +6302,7 @@ function setSaleMode(mode){
   if(mode==='bali') populateBaliTypeSelect();
   if(mode==='ready' && typeof populateReadyStandSelects==='function'){ populateReadyStandSelects(); if(typeof onReadyStandSourceChange==='function') onReadyStandSourceChange(); }
   if(typeof toggleSaleComponentFields==='function') toggleSaleComponentFields();
+  try{ _bsgApplyMode(true); }catch(e){ console.warn(e); }   // 🧮 v44: «استندات بالعدد» بتبدأ من صفر
 }
 
 // ---------- buyer type (عميل / مساهم) ----------
@@ -6882,7 +6912,188 @@ function onBaliStandCountChange(){
   onBaliStandTypeChange();
 }
 
+// ════════ 🧮 v44: «استندات بالعدد» — تكتب عدد كل استند والباقي بيتحسب ════════
+// كل نوع استند = صنف بلي (عدد البلي = سعة الاستند × العدد) + إطار/تغليف من المستلزمات — وبيتسجلوا كلهم في بيعة واحدة
+const BALI_ENTRY_KEY = 'tayyib_bali_entry';
+let BALI_ENTRY = (() => { try{ return localStorage.getItem(BALI_ENTRY_KEY) === 'grid' ? 'grid' : 'normal'; }catch(e){ return 'normal'; } })();
+function _bsgOn(){ return saleMode === 'bali' && BALI_ENTRY === 'grid'; }
+function _bsgSupplyAvail(def){
+  const g = n => { if(!n) return Infinity; const sp = DATA.supplies[n]; return sp ? Math.max(0, Number(sp.count) || 0) : 0; };
+  return Math.min(g(def.frameSupply), g(def.packingSupply), g(def.extraSupply));
+}
+// zero = كل الأعداد ترجع صفر (أول البيعة، أو لما تختار الطريقة دي)
+function renderBaliStandGrid(zero){
+  const box = document.getElementById('baliStandGrid'); if(!box) return;
+  const old = {};
+  if(!zero) box.querySelectorAll('.bsg-row').forEach(r => { old[r.dataset.type] = { q: r.querySelector('.bsg-q').value, p: r.querySelector('.bsg-p').value }; });
+  const types = Object.keys(DATA.standTypes || {});
+  if(!types.length){ box.innerHTML = '<p class="muted">مفيش أنواع استندات متسجلة — ضيفها من صناعة البلي.</p>'; bsgChanged(); return; }
+  const grouped = getBaliGrouped(), prices = DATA.standSalePrices || {};
+  box.innerHTML = types.map(t => {
+    const d = DATA.standTypes[t] || {}, cap = Number(d.capacity) || 0;
+    const baliAv = grouped[d.baliSize] ? Math.max(0, grouped[d.baliSize].totalCount) : 0;
+    const av = cap > 0 ? Math.max(0, Math.min(Math.floor(baliAv / cap), _bsgSupplyAvail(d))) : 0;
+    const o = old[t] || {};
+    const q = (o.q != null && o.q !== '') ? o.q : '0';
+    const p = (o.p != null) ? o.p : (prices[t] != null ? prices[t] : '');
+    return `<div class="bsg-row" data-type="${_uiEsc(t)}">
+      <div class="bsg-name"><b>${_uiEsc(t)}</b><span class="bsg-meta">${cap} بلية × ${_uiEsc(d.baliSize || '—')} · متاح <b class="${av > 0 ? '' : 'bad'}">${av}</b> استند</span></div>
+      <label class="bsg-f"><span>العدد</span><input type="number" class="bsg-q" min="0" step="1" inputmode="numeric" value="${_uiEsc(q)}" oninput="bsgChanged()" onfocus="this.select()" aria-label="عدد ${_uiEsc(t)}"></label>
+      <label class="bsg-f"><span>سعر الاستند</span><input type="number" class="bsg-p" min="0" inputmode="decimal" value="${_uiEsc(p)}" placeholder="جنيه" oninput="bsgChanged()" aria-label="سعر ${_uiEsc(t)}"></label>
+      <div class="bsg-sub">—</div>
+    </div>`;
+  }).join('') + '<div class="bsg-total" id="bsgTotal"></div>';
+  bsgChanged();
+}
+function _bsgRows(){
+  return Array.from(document.querySelectorAll('#baliStandGrid .bsg-row')).map(r => {
+    const type = r.dataset.type;
+    return { type, def: (DATA.standTypes || {})[type], el: r,
+      n: Math.max(0, parseInt(r.querySelector('.bsg-q').value) || 0),
+      unit: Math.max(0, parseFloat(r.querySelector('.bsg-p').value) || 0) };
+  });
+}
+function bsgChanged(){
+  const rows = _bsgRows();
+  let stands = 0, total = 0;
+  rows.forEach(r => {
+    const sub = r.n * r.unit; stands += r.n; total += sub;
+    r.el.classList.toggle('on', r.n > 0);
+    const s = r.el.querySelector('.bsg-sub'); if(s) s.textContent = r.n > 0 ? `${sfmt(sub)} ج` : '—';
+  });
+  const tb = document.getElementById('bsgTotal');
+  if(tb) tb.innerHTML = stands ? `<span>🧮 المجموع: <b>${stands}</b> استند</span><span>💰 <b>${sfmt(total)}</b> جنيه</span>` : '<span class="muted">اكتب عدد الاستندات اللي عايزها</span>';
+  if(_bsgOn()){
+    const sp = document.getElementById('salePrice');
+    if(sp) sp.value = total > 0 ? String(Math.round(total * 100) / 100) : '';
+    if(typeof updatePaidNowDefault === 'function') updatePaidNowDefault();
+  }
+  if(typeof saleLiveSchedule === 'function') saleLiveSchedule();
+}
+function _bsgHasQty(){ return _bsgRows().some(r => r.n > 0); }
+// بيظبط شكل القسم حسب الطريقة (والسعر الإجمالي بيبقى محسوب ومقفول في «بالعدد»)
+function _bsgApplyMode(zero){
+  const grid = BALI_ENTRY === 'grid';
+  const nb = document.getElementById('baliEntryNormalBtn'), gb = document.getElementById('baliEntryGridBtn');
+  if(nb){ nb.className = grid ? 'btn secondary' : 'btn'; nb.setAttribute('aria-pressed', grid ? 'false' : 'true'); }
+  if(gb){ gb.className = grid ? 'btn' : 'btn secondary'; gb.setAttribute('aria-pressed', grid ? 'true' : 'false'); }
+  const gw = document.getElementById('baliStandGridWrap'), nw = document.getElementById('baliNormalWrap');
+  if(gw) gw.style.display = grid ? '' : 'none';
+  if(nw) nw.style.display = grid ? 'none' : '';
+  const sp = document.getElementById('salePrice'), lbl = document.getElementById('salePriceLabel');
+  const on = _bsgOn();
+  if(sp){ sp.readOnly = on; sp.title = on ? 'بيتحسب لوحده من جدول «استندات بالعدد»' : ''; }
+  if(lbl && on) lbl.textContent = 'سعر البيع الإجمالي (جنيه) — من جدول الاستندات';
+  if(on) renderBaliStandGrid(!!zero);
+}
+function setBaliEntry(mode){
+  const was = BALI_ENTRY;
+  BALI_ENTRY = mode === 'grid' ? 'grid' : 'normal';
+  try{ localStorage.setItem(BALI_ENTRY_KEY, BALI_ENTRY); }catch(e){}
+  if(was === 'grid' && BALI_ENTRY !== 'grid'){
+    const sp = document.getElementById('salePrice'); if(sp) sp.value = '';
+    const lbl = document.getElementById('salePriceLabel'); if(lbl) lbl.textContent = (typeof SALE_CART !== 'undefined' && SALE_CART.length) ? 'سعر بيع الصنف الحالي (جنيه)' : 'سعر البيع الإجمالي (جنيه)';
+  }
+  _bsgApplyMode(true);   // كل مرة تختار الطريقة دي الأعداد بتبدأ من صفر
+  if(typeof saleLiveSchedule === 'function') saleLiveSchedule();
+}
+function _baliLineFor(type, def, n, price, grouped){
+  const cap = Number(def.capacity) || 0, baliType = def.baliSize;
+  if(!(cap > 0)) return { mode:'bali', invalid:true, invalidReason:`سعة «${type}» مش متسجلة` };
+  const qty = cap * n, info = grouped[baliType];
+  if(!info) return { mode:'bali', invalid:true, invalidReason:`مفيش بلي مقاس «${baliType}» في المخزون (لـ«${type}»)` };
+  const frame = DATA.supplies[def.frameSupply], packing = DATA.supplies[def.packingSupply], extra = def.extraSupply ? DATA.supplies[def.extraSupply] : null;
+  const frameCost = (frame ? Number(frame.price) || 0 : 0) + (packing ? Number(packing.price) || 0 : 0) + (extra ? Number(extra.price) || 0 : 0);
+  const standAddon = { standType: type, standCount: n, def, frameCost, totalFrameCost: frameCost * n };
+  const baliTotalCost = info.avgCost * qty, standTotalCost = standAddon.totalFrameCost, totalCost = baliTotalCost + standTotalCost;
+  return { mode:'bali', baliType, qty, oilName: baliType, type: baliType, useSticker:false,
+    avgCost: info.avgCost, baliTotalCost, stickerCost:0, standAddon, standTotalCost,
+    shippingTotal:0, shippingPaid:0, shippingNet:0,
+    totalCost, salePrice: price, salePricePerUnit: qty > 0 ? price / qty : price, totalSalePrice: price, profit: price - totalCost, info,
+    gridStandType: type, gridStands: n, gridLabel: `${type} × ${n} استند` };
+}
+function computeBaliGridSale(){
+  const grouped = getBaliGrouped();
+  const rows = _bsgRows().filter(r => r.n > 0 && r.def);
+  if(!rows.length) return { mode:'bali', grid:true, invalid:true, invalidReason:'اكتب عدد الاستندات اللي عايزها (ولو واحد بس)' };
+  const lines = rows.map(r => _baliLineFor(r.type, r.def, r.n, Math.round(r.n * r.unit * 100) / 100, grouped));
+  const bad = lines.find(l => l.invalid);
+  if(bad) return { mode:'bali', grid:true, invalid:true, invalidReason: bad.invalidReason };
+  const sh = getShippingValues();
+  const cost = lines.reduce((t, l) => t + l.totalCost, 0), price = lines.reduce((t, l) => t + l.salePrice, 0);
+  return { mode:'bali', grid:true, lines,
+    stands: rows.reduce((t, r) => t + r.n, 0), qty: lines.reduce((t, l) => t + l.qty, 0),
+    totalCost: cost + sh.total, salePrice: price, totalSalePrice: price + sh.paidByCustomer,
+    profit: price + sh.paidByCustomer - cost - sh.total,
+    shippingTotal: sh.total, shippingPaid: sh.paidByCustomer, shippingNet: sh.net };
+}
+// المخزون بيتراجع على الإجمالي (نوعين استند ممكن ياخدوا من نفس مقاس البلي)
+function _validateBaliGrid(c){
+  if(c.invalid){ alert(c.invalidReason || 'اكتب عدد الاستندات'); return; }
+  const need = {}, sup = {};
+  c.lines.forEach(l => {
+    need[l.baliType] = (need[l.baliType] || 0) + l.qty;
+    const d = l.standAddon.def;
+    [d.frameSupply, d.packingSupply, d.extraSupply].filter(Boolean).forEach(n => { sup[n] = (sup[n] || 0) + l.standAddon.standCount; });
+  });
+  const g = getBaliGrouped();
+  for(const [t, q] of Object.entries(need)){
+    const av = g[t] ? g[t].totalCount : 0;
+    if(av < q && !allowNegative(`البلي مقاس «${t}»: المتاح ${av} والمطلوب ${q}.`)) return;
+  }
+  for(const [n, q] of Object.entries(sup)){
+    const sp = DATA.supplies[n]; if(!sp) continue;   // زي الطريقة العادية: المستلزم المش متسجل مش بيوقف البيعة
+    const av = Number(sp.count) || 0;
+    if(av < q && !allowNegative(`«${n}»: المتاح ${av} والمطلوب ${q}.`)) return;
+  }
+  return true;
+}
+function _bsgPreviewHtml(c){
+  const col = v => `color:${v >= 0 ? 'var(--good)' : 'var(--bad)'}`;
+  let h = '<table><tr><th>الاستند</th><th>العدد</th><th>التكلفة</th><th>سعر البيع</th><th>الربح</th></tr>';
+  c.lines.forEach(l => {
+    h += `<tr><td>${_uiEsc(l.gridStandType)}<br><span class="muted">${l.qty} بلية ${_uiEsc(l.baliType)} + إطار وتغليف</span></td><td>${l.gridStands}</td><td>${sfmt(l.totalCost)}</td><td>${sfmt(l.salePrice)}</td><td style="${col(l.profit)}">${sfmt(l.profit)}</td></tr>`;
+  });
+  if(c.shippingTotal > 0) h += `<tr><td colspan="2">🚚 الشحن (دفع العميل ${sfmt(c.shippingPaid)})</td><td>${sfmt(c.shippingTotal)}</td><td>${sfmt(c.shippingPaid)}</td><td></td></tr>`;
+  h += `<tr><th>الإجمالي</th><th>${c.stands}</th><th>${sfmt(c.totalCost)}</th><th>${sfmt(c.totalSalePrice)}</th><th style="${col(c.profit)}">${sfmt(c.profit)}</th></tr></table>`;
+  return h + '<p class="muted">كل نوع استند بيتسجل صنف لوحده جوه نفس البيعة.</p>';
+}
+function _bsgCartLines(c){
+  const cf = getSaleComponentFlags();
+  return c.lines.map(l => ({ id: uid(), c: l, cf, qty: l.qty, label: l.gridLabel, cost: l.totalCost, price: l.salePrice, profit: l.salePrice - l.totalCost }));
+}
+function _bsgRememberPrices(c){
+  DATA.standSalePrices = DATA.standSalePrices || {};
+  c.lines.forEach(l => { if(l.gridStands > 0) DATA.standSalePrices[l.gridStandType] = Math.round(l.salePrice / l.gridStands * 100) / 100; });
+}
+// «✔ تأكيد البيع» في «استندات بالعدد» — بيضيف الاستندات للسلة ويسجّلها بيعة واحدة
+function confirmBaliGridSale(){
+  const p = window._pendingSale, fresh = !!(p && p.grid && Date.now() - (window._pendingSaleAt || 0) < 3000);
+  const c = fresh ? p : computeBaliGridSale();
+  if(!fresh && !validateSaleLine(c)) return;
+  const lines = _bsgCartLines(c), ids = lines.map(l => l.id);
+  SALE_CART.push(...lines);
+  const before = DATA.sales.length;
+  confirmCartSale();
+  if(DATA.sales.length > before){ _bsgRememberPrices(c); saveData(DATA); renderBaliStandGrid(true); }
+  else { SALE_CART = SALE_CART.filter(l => !ids.includes(l.id)); renderSaleCart(); }
+}
+// «➕ أضف للسلة» في «استندات بالعدد» — كل نوع استند بيتضاف صنف
+function addBaliGridToCart(){
+  const c = computeBaliGridSale();
+  if(!validateSaleLine(c)) return;
+  SALE_CART.push(..._bsgCartLines(c));
+  _bsgRememberPrices(c); saveData(DATA);
+  renderBaliStandGrid(true);
+  renderSaleCart();
+  const _sp = document.getElementById('salePrice'); if(_sp) _sp.value = '';
+  const _pb = document.getElementById('previewBox'); if(_pb) _pb.style.display = 'none';
+  const _cb = document.getElementById('confirmBtn'); if(_cb) _cb.disabled = false;
+  window._pendingSale = null;
+}
+
 function computeBaliSale(){
+  if(_bsgOn()) return computeBaliGridSale();   // 🧮 v44
   const cf = getSaleComponentFlags();
   const baliType = document.getElementById('baliBaliTypeSelect').value;
   const qty = parseInt(document.getElementById('baliSaleQty').value)||1;
@@ -7069,6 +7280,7 @@ function computeCurrentSale(){
 
 // v33.5: التحقق من صحة الصنف ومخزونه — بترجع true لو تمام
 function validateSaleLine(c){
+  if(c && c.grid) return _validateBaliGrid(c);   // 🧮 v44
   const saleMode = c.mode;   // نفس الشروط بالظبط بس على الصنف المُمرَّر
   if(saleMode==='scratch'){
     const _scf = c._cf || {};
@@ -7176,6 +7388,8 @@ function salePreviewHtml(c){
         ${c.qty>1 ? `<tr><td>ربح الوحدة</td><td colspan="2" style="color:${(c.profit/c.qty)>=0?'var(--good)':'var(--bad)'}">${sfmt(c.profit/c.qty)} جنيه</td></tr>` : ''}
       </table>
     `;
+  } else if(saleMode==='bali' && c.grid){
+    box.innerHTML = _bsgPreviewHtml(c);   // 🧮 v44
   } else if(saleMode==='bali'){
     box.innerHTML = `
       <table>
@@ -7236,6 +7450,7 @@ function previewSale(){
   renderSalePreview(c);
   document.getElementById('confirmBtn').disabled = false;
   window._pendingSale = c;
+  window._pendingSaleAt = Date.now();   // 🧮 v44: عشان «تأكيد» ما يسألش عن المخزون مرتين
 }
 
 // ════════════════ v33.5: سلة البيع — أكتر من صنف في نفس البيعة ════════════════
@@ -7258,6 +7473,7 @@ function cartTotals(){
 }
 
 function addCurrentLineToCart(){
+  if(_bsgOn()) return addBaliGridToCart();   // 🧮 v44
   let c;
   _suppressShipping = true;                 // الشحن بيتحسب مرة واحدة على السلة كلها
   try { c = computeCurrentSale(); } finally { _suppressShipping = false; }
@@ -7394,7 +7610,7 @@ function confirmCartSale(){
 
   const newSale = {
     id: uid(), date, customer, mode:'multi',
-    oil: `🧺 بيعة مجمّعة (${items.length} أصناف)`,
+    oil: `🧺 بيعة مجمّعة (${items.length===1 ? 'صنف واحد' : items.length===2 ? 'صنفين' : items.length+' أصناف'})`,
     bottle: items.map(i=>`${i.label} ×${i.qty}`).join(' + '),
     percent: 0, qty: t.qty,
     cost: totalCost, salePrice: finalSalePrice, profit, status, source,
@@ -7822,6 +8038,7 @@ function registerSaleRecord(newSale, o){
 }
 
 function confirmSale(){
+  if(_bsgOn() && _bsgHasQty()) return confirmBaliGridSale();   // 🧮 v44: استندات بالعدد
   if(typeof SALE_CART!=='undefined' && SALE_CART.length) return confirmCartSale();   // v33.5
   const c = window._pendingSale;
   if(!c) return;
@@ -7903,6 +8120,7 @@ function resetSaleFormAfterConfirm(){
   { const _mfg=document.getElementById('mfgCost'); if(_mfg) _mfg.value=0; }
   { const _qty=document.getElementById('saleQty'); if(_qty) _qty.value=1; }
   { const _baliQty=document.getElementById('baliSaleQty'); if(_baliQty) _baliQty.value=1; }
+  try{ if(typeof renderBaliStandGrid==='function') renderBaliStandGrid(true); }catch(e){}   // 🧮 v44: الأعداد ترجع صفر
   { const _baliStand=document.getElementById('baliIncludeStand'); if(_baliStand){ _baliStand.checked=false; document.getElementById('baliIncludeStandWrap').classList.remove('checked'); toggleBaliStandAddon(); } }
   { const _rdStand=document.getElementById('readyIncludeStand'); if(_rdStand){ _rdStand.checked=false; const _w=document.getElementById('readyIncludeStandWrap'); if(_w) _w.classList.remove('checked'); toggleReadyStandAddon(); } }
   { const _rdCnt=document.getElementById('readyStandCount'); if(_rdCnt) _rdCnt.value=1; }
@@ -15100,6 +15318,7 @@ try {
   try{ restoreLastTab(); }catch(e){ console.warn(e); }
   try{ collapseLongHelp(); }catch(e){ console.warn(e); }
   try{ labelAllTables(); }catch(e){ console.warn(e); }
+  try{ _bsgApplyMode(true); }catch(e){ console.warn(e); }   // 🧮 v44: زراير الطريقة حسب آخر اختيار
   try{ _saleRestoreChoices(); _saleCollapseOptional(); saleLiveSchedule(); }catch(e){ console.warn(e); }
   // أقسام تسجيل البيع بتتقفل وتتفتح بالضغط على عنوانها
   document.querySelectorAll('#tab-sale .sale-section-label').forEach(l => {
