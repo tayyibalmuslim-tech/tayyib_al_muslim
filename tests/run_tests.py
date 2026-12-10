@@ -1168,6 +1168,60 @@ async def t_bali_stand_grid(b):
     check('🧮 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_confirm_delivery(b):
+    """⏱ الطلب اللي لسه ما اتأكدش مالوش مدة تسليم — ولما يتأكد بتفتح نافذة المدة والعدّ من يوم التأكيد"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      window.__uiAuto = { answer: '1' };
+      DATA.readyPerfumes.push({ id:'rpCd', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cCd', name:'عميل التأكيد', phone:'01000000010' });
+      saveData(DATA); populateSelects();
+      showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpCd'); __set('customerSelect', DATA.customers[0].id); __set('saleQty', 1); __set('salePrice', 300); __set('saleStatus', 'تجهيز');
+      const out = {};
+      __set('orderStatus', 'لم يتم التأكيد'); __set('saleDeliveryDays', 5); saleLiveUpdate();
+      out.hidden = getComputedStyle(document.getElementById('saleDeliveryRow')).display === 'none';
+      __set('orderStatus', 'تم التأكيد'); saleLiveUpdate();
+      out.shownConf = getComputedStyle(document.getElementById('saleDeliveryRow')).display !== 'none';
+      __set('orderStatus', 'لم يتم التأكيد'); saleLiveUpdate();
+      saleConfirmNow(); await new Promise(r => setTimeout(r, 300));
+      const s = DATA.sales[DATA.sales.length - 1];
+      out.unconf = s.orderStatus === 'لم يتم التأكيد'; out.noDays = s.deliveryDays === undefined; out.noInfo = saleDeliveryInfo(s) === null && !saleNeedsDelivery(s);
+      // نرجّع تاريخ الطلب 3 أيام لورا — العدّ لازم يبدأ من يوم التأكيد مش من تاريخ الطلب
+      s.date = dlAddDays(todayLocal(), -3);
+      window.__uiAuto = { answer: '4' };
+      await updateOrderStatus(s.id, 'تم التأكيد');
+      out.days = s.deliveryDays; out.from = s.deliveryFrom === todayLocal();
+      const i = saleDeliveryInfo(s); out.due = i && i.due === dlAddDays(todayLocal(), 4); out.left = i && i.left;
+      // رجع «طلب التأجيل» → العدّاد يتشال
+      window.__uiAuto = { answer: todayLocal() };
+      await updateOrderStatus(s.id, 'طلب التأجيل');
+      out.cleared = s.deliveryDays === undefined && s.deliveryFrom === undefined;
+      // من نافذة التعديل: لو المدة فاضية بيسأل
+      window.__uiAuto = { answer: '1' };
+      openSaleEdit(s.id);
+      out.editHidden = getComputedStyle(document.getElementById('saleEditDeliveryRow')).display === 'none';
+      const o = document.getElementById('saleEditOrder'); o.value = 'تم التأكيد'; saleEditOrderChanged();
+      out.editShown = getComputedStyle(document.getElementById('saleEditDeliveryRow')).display !== 'none';
+      document.getElementById('saleEditDeliveryDays').value = '';
+      window.__uiAuto = { answer: '6' };
+      await saveSaleEdit();
+      out.editDays = s.deliveryDays; out.editFrom = s.deliveryFrom === todayLocal();
+      // إلغاء النافذة = من غير عدّاد
+      window.__uiAuto = { answer: todayLocal() }; await updateOrderStatus(s.id, 'لم يتم التأكيد');
+      window.__uiAuto = { answer: '1', cancel: true }; await updateOrderStatus(s.id, 'تم التأكيد');
+      out.cancelNo = s.orderStatus === 'تم التأكيد' && s.deliveryDays === undefined;
+      window.__uiAuto = { answer: '1' };
+      return out; }""")
+    check('⏱ خانة مدة التسليم مستخبية في فورم البيع لو الطلب «لم يتم التأكيد» وبتظهر لو «تم التأكيد»', r['hidden'] and r['shownConf'], r)
+    check('⏱ الطلب غير المؤكد بيتسجل من غير مدة تسليم ومن غير عدّاد', r['unconf'] and r['noDays'] and r['noInfo'], r)
+    check('⏱ تحويله «تم التأكيد» بيفتح نافذة المدة والعدّ من النهارده (مش من تاريخ الطلب)', r['days'] == 4 and r['from'] and r['due'] and r['left'] == 4, r)
+    check('⏱ الطلب اللي رجع غير مؤكد العدّاد بتاعه بيتشال', r['cleared'], r)
+    check('⏱ نافذة التعديل: الخانة للمؤكد بس، والتأكيد من غير مدة بيسأل عليها', r['editHidden'] and r['editShown'] and r['editDays'] == 6 and r['editFrom'], r)
+    check('⏱ إلغاء نافذة المدة = طلب مؤكد من غير عدّاد', r['cancelNo'], r)
+    check('⏱ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1243,7 +1297,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
