@@ -5082,14 +5082,18 @@ function _saleRestoreChoices(){
 function _saleSecByMark(mark){
   return Array.from(document.querySelectorAll('#tab-sale .sale-section')).find(sec => { const l = sec.querySelector('.sale-section-label'); return l && l.textContent.trim().startsWith(mark); });
 }
-// السلة والعربون/الشحن بيتقفلوا لحد ما تحتاجهم (ولو فيهم حاجة بيفضلوا مفتوحين)
+// 📂 v46: السلة والعربون/الشحن بيفتكروا آخر حالة (مفتوح/مقفول) انت سبتهم عليها
+const SALE_SEC_KEY = 'tayyib_sale_sections';
+function _saleSecState(){ try{ return JSON.parse(localStorage.getItem(SALE_SEC_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function _saleSecRemember(key, open){ try{ const st = _saleSecState(); st[key] = !!open; localStorage.setItem(SALE_SEC_KEY, JSON.stringify(st)); }catch(e){} }
+// لو ما اختارتش قبل كده: مقفولين لحد ما تحتاجهم — ولو فيهم حاجة بيفضلوا مفتوحين في كل الأحوال
 function _saleCollapseOptional(){
-  const cart = _saleSecByMark('⑤'), ship = _saleSecByMark('⑥');
-  if(cart) cart.classList.toggle('collapsed', !_saleCartN());
+  const cart = _saleSecByMark('⑤'), ship = _saleSecByMark('⑥'), st = _saleSecState();
+  if(cart) cart.classList.toggle('collapsed', !_saleCartN() && st.cart !== true);
   if(ship){
     let has = false;
     try{ has = (typeof isDepositOn === 'function' && isDepositOn()) || Number((document.getElementById('shippingCostTotal') || {}).value) > 0 || Number((document.getElementById('shippingPaidByCustomer') || {}).value) > 0; }catch(e){}
-    ship.classList.toggle('collapsed', !has);
+    ship.classList.toggle('collapsed', !has && st.ship !== true);
   }
   [cart, ship].forEach(sec => { if(!sec) return; const l = sec.querySelector('.sale-section-label'); if(l) l.setAttribute('aria-expanded', sec.classList.contains('collapsed') ? 'false' : 'true'); });
   if(typeof window._saleNotesSync === 'function') window._saleNotesSync();
@@ -15370,7 +15374,8 @@ try {
   // أقسام تسجيل البيع بتتقفل وتتفتح بالضغط على عنوانها
   document.querySelectorAll('#tab-sale .sale-section-label').forEach(l => {
     l.setAttribute('role', 'button'); l.setAttribute('tabindex', '0'); l.setAttribute('aria-expanded', 'true');
-    const tog = () => { const sec = l.parentElement; const c = sec.classList.toggle('collapsed'); l.setAttribute('aria-expanded', c ? 'false' : 'true'); };
+    const tog = () => { const sec = l.parentElement; const c = sec.classList.toggle('collapsed'); l.setAttribute('aria-expanded', c ? 'false' : 'true');
+      if(sec.dataset.sec) _saleSecRemember(sec.dataset.sec, !c); };   // 📂 v46: يفتكر آخر حالة للسلة والعربون/الشحن
     l.addEventListener('click', tog);
     l.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tog(); } });
   });

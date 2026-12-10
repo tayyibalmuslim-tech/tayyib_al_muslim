@@ -1222,6 +1222,40 @@ async def t_confirm_delivery(b):
     check('⏱ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_sale_sections_remember(b):
+    """📂 السلة والعربون/الشحن بيفتكروا آخر حالة (مفتوح/مقفول) — بعد البيعة وبعد ما تقفل التطبيق وتفتحه"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    ST = """(() => { const secs = Array.from(document.querySelectorAll('#tab-sale .sale-section'));
+      const lab = m => secs.find(x => (x.querySelector('.sale-section-label') || {}).textContent.trim().startsWith(m));
+      return { cart: !lab('⑤').classList.contains('collapsed'), ship: !lab('⑥').classList.contains('collapsed') }; })()"""
+    SALE = "async () => {" + SALE_SET + """
+      window.__uiAuto = { answer: '1' };
+      if(!DATA.readyPerfumes.find(x => x.id === 'rpSs')) DATA.readyPerfumes.push({ id:'rpSs', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:todayLocal() });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cSs', name:'عميل الأقسام', phone:'01000000011' });
+      saveData(DATA); populateSelects(); showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpSs'); __set('customerSelect', DATA.customers[0].id); __set('saleQty', 1); __set('salePrice', 300);
+      const n = DATA.sales.length; saleConfirmNow(); await new Promise(r => setTimeout(r, 300)); return DATA.sales.length === n + 1; }"""
+    await page.evaluate("showTab('sale')"); await page.wait_for_timeout(200)
+    r0 = await page.evaluate(ST)
+    for m in ['⑤', '⑥']:
+        await page.evaluate(f"""(() => {{ const l = Array.from(document.querySelectorAll('#tab-sale .sale-section-label')).find(x => x.textContent.trim().startsWith('{m}')); l.scrollIntoView(); l.click(); }})()""")
+        await page.wait_for_timeout(120)
+    r1 = await page.evaluate(ST)
+    ok1 = await page.evaluate(SALE)
+    r2 = await page.evaluate(ST)
+    check('📂 أول مرة مقفولين، ولو فتحتهم بيفضلوا مفتوحين بعد تسجيل البيعة', (not r0['cart']) and (not r0['ship']) and r1['cart'] and r1['ship'] and ok1 and r2['cart'] and r2['ship'], (r0, r1, ok1, r2))
+    await page.reload(); await page.wait_for_timeout(1500)
+    await page.evaluate("showTab('sale')"); await page.wait_for_timeout(200)
+    r3 = await page.evaluate(ST)
+    check('📂 بعد ما تقفل التطبيق وتفتحه بيفضلوا على آخر حالة (مفتوحين)', r3['cart'] and r3['ship'], r3)
+    await page.evaluate("""(() => { const l = Array.from(document.querySelectorAll('#tab-sale .sale-section-label')).find(x => x.textContent.trim().startsWith('⑥')); l.click(); })()""")
+    await page.wait_for_timeout(120)
+    ok2 = await page.evaluate(SALE)
+    r4 = await page.evaluate(ST)
+    check('📂 لو قفلت العربون/الشحن بيفضل مقفول بعد البيعة، والسلة لسه مفتوحة', ok2 and r4['cart'] and not r4['ship'], (ok2, r4))
+    check('📂 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1297,7 +1331,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
