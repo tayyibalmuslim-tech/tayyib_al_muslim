@@ -963,6 +963,18 @@
   .dl-log .dl-ship{flex-basis:100%;}
   td .dl-log{margin-top:6px;}
   .dl-nodl{margin-top:12px; font-size:14px;} .dl-nodl summary{cursor:pointer; color:var(--ink-3);}
+  /* ⏳ v48: الطلبات اللي لسه ما اتأكدتش — مجموعة لوحدها في كارت مواعيد التسليم */
+  .dl-unconf{margin-top:12px; border:1px dashed var(--line); border-radius:12px; padding:8px 10px; background:var(--surface-2);}
+  .dl-unconf > summary{cursor:pointer; font-weight:700; color:var(--ink-2); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center;}
+  .dl-unconf > summary small{font-weight:400; color:var(--ink-3);}
+  .dl-unconf .dl-row{border-inline-start-color:var(--line-2, var(--line));}
+  .dl-unconf .dl-head{flex-wrap:wrap; row-gap:3px;}
+  .dl-unconf .dl-head .dl-cust{flex:1 1 auto; min-width:0;}
+  .dl-unconf .dl-row.dl-fu-due{border-inline-start-color:var(--warn-line); background:var(--warn-soft);}
+  .dl-uc-tag{display:inline-block; font-size:12px; padding:1px 7px; border-radius:999px; background:var(--surface-3); color:var(--ink-2); white-space:nowrap;}
+  .dl-uc-tag.due{background:var(--warn-soft); color:var(--warn); font-weight:700;}
+  .dl-ib.ok{background:var(--good); color:var(--surface); border-color:var(--good);}
+  a.dl-ib{text-decoration:none; color:inherit;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
     #salesTable .day-group > .dayHeader{position:sticky; top:calc(var(--header-h) + 61px); z-index:5; margin:14px 0 6px; box-shadow:0 2px 6px rgba(31,23,18,.06);}
@@ -6076,6 +6088,7 @@ function renderDeliveryDeadlines(){
       ${_dlIconBtns(s, true)}
     </div>`;
   }).join('') + '</div>';
+  h += dlUnconfirmedHtml(today);   // ⏳ v48
   if(noDl.length){
     h += `<details class="dl-nodl"><summary>${noDl.length === 1 ? 'طلب مفتوح' : `${noDl.length} طلبات مفتوحة`} من غير مدة تسليم</summary><div class="dl-list" style="margin-top:6px;">` +
       noDl.map(s => `<div class="dl-row">
@@ -6086,6 +6099,56 @@ function renderDeliveryDeadlines(){
       '</div></details>';
   }
   box.innerHTML = h;
+}
+// ⏳ v48: الطلبات اللي لسه ما اتأكدتش («لم يتم التأكيد» + «طلب التأجيل») — مجموعة مع بعض تحت مواعيد التسليم
+// مالهاش عدّاد ولا بتدخل في حساب الخامات — ولما تدوس ✅ بتتأكد وتسألك على مدة التسليم
+const DL_UNCONF_KEY = 'tayyib_dl_unconf_closed';
+function dlUnconfirmedSales(){
+  return (DATA.sales || []).filter(s => s && !s.isShareholder && s.orderStatus !== 'ملغي' && !saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status));
+}
+function dlUnconfToggle(el){ try{ localStorage.setItem(DL_UNCONF_KEY, el.open ? '0' : '1'); }catch(e){} }
+async function dlConfirmFromDash(id){ await updateOrderStatus(id, 'تم التأكيد'); try{ renderDeliveryDeadlines(); }catch(e){} }
+function dlUnconfirmedHtml(today){
+  const list = dlUnconfirmedSales();
+  if(!list.length) return '';
+  today = today || todayLocal();
+  const fuOf = s => s.orderStatus === 'طلب التأجيل' && s.followUpDate ? s.followUpDate : '';
+  // المتابعة اللي ميعادها جه الأول، وبعدين الأقدم
+  list.sort((a, b) => {
+    const fa = fuOf(a), fb = fuOf(b), da = fa && fa <= today, db = fb && fb <= today;
+    if(da !== db) return da ? -1 : 1;
+    return String(a.date || '').localeCompare(String(b.date || ''));
+  });
+  const nNew = list.filter(s => s.orderStatus !== 'طلب التأجيل').length, nPost = list.length - nNew;
+  const nDue = list.filter(s => { const f = fuOf(s); return f && f <= today; }).length;
+  const total = list.reduce((a, s) => a + (Number(s.salePrice) || 0), 0);
+  let closed = false; try{ closed = localStorage.getItem(DL_UNCONF_KEY) === '1'; }catch(e){}
+  const rows = list.map(s => {
+    const fu = fuOf(s), due = fu && fu <= today;
+    const age = dlDiff(s.date, today);
+    const tag = s.orderStatus === 'طلب التأجيل'
+      ? `<span class="dl-uc-tag${due ? ' due' : ''}">🔁 تأجيل${fu ? ` · 📞 ${fu < today ? 'المتابعة فاتت ' : fu === today ? 'كلّمه النهارده ' : 'متابعة '}${dlPretty(fu)}` : ''}</span>`
+      : `<span class="dl-uc-tag">⏳ لم يتم التأكيد</span>`;
+    const c = saleCustomerOf(s), phone = c ? String(c.phone || '').trim() : '';
+    return `<div class="dl-row${due ? ' dl-fu-due' : ''}">
+      <div class="dl-body">
+        <div class="dl-head"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${tag}</div>
+        ${_dlMoneyLine(s)}
+        ${_dlAddrLine(s)}
+        <div class="dl-sub" title="${_uiEsc(dlProductLabel(s))}">${_uiEsc(dlProductLabel(s))} · اتطلب ${dlPretty(s.date)}${age > 0 ? ` (من ${dlDaysTxt(age)})` : ''}${phone ? ` · <span dir="ltr">${_uiEsc(phone)}</span>` : ''}</div>
+      </div>
+      <div class="dl-ibs">
+        <button type="button" class="dl-ib ok" onclick="dlConfirmFromDash('${s.id}')" title="تأكيد الطلب" aria-label="تأكيد الطلب">✅</button>
+        <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
+        ${phone ? `<a class="dl-ib" href="tel:${_uiEsc(phone)}" title="اتصال" aria-label="اتصال">📞</a>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  return `<details class="dl-unconf" id="dlUnconfBox" ${closed ? '' : 'open'} ontoggle="dlUnconfToggle(this)">
+    <summary>⏳ ${list.length === 1 ? 'طلب لسه ما اتأكدش' : `${list.length} طلبات لسه ما اتأكدتش`}
+      <small>${[nNew ? `${nNew} مستني تأكيد` : '', nPost ? `${nPost} تأجيل` : '', nDue ? `📞 ${nDue} لازم تكلّمه` : '', `💰 ${fmt(total)} جنيه`].filter(Boolean).join(' · ')}</small></summary>
+    <div class="dl-list" style="margin-top:8px;">${rows}</div>
+  </details>`;
 }
 // 🧪 الخامات اللي محتاجها عشان تخلّص الطلبات اللي لسه «تجهيز» (v38)
 // بتتحسب من سجل كل صنف (rev) — الكمية للوحدة × العدد. ملحوظة: المخزون اتخصم منه الكميات دي وقت تسجيل البيعة.

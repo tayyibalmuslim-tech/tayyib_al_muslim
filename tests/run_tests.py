@@ -1306,6 +1306,44 @@ async def t_customer_address(b):
     check('🏠 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_dash_unconfirmed(b):
+    """⏳ الطلبات اللي لسه ما اتأكدتش ظاهرة في «مواعيد التسليم» في مجموعة لوحدها — و✅ بيأكدها"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""async () => {
+      window.__uiAuto = { answer: '3' };
+      DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cU', name:'عميل التأكيد', phone:'01000000013' });
+      const c = DATA.customers[0], t = todayLocal();
+      const mk = (id, ord, extra) => Object.assign({ id, date: dlAddDays(t, -2), customer: c.name, customerId: c.id, mode:'ready', oil:'زيت تجربة', bottle:'30 مل', qty:1,
+        cost:60, salePrice:300, profit:240, status:'تجهيز', source:'واتساب', orderStatus: ord, history:[], items:null }, extra || {});
+      DATA.sales.push(mk('uNew', 'لم يتم التأكيد'));
+      DATA.sales.push(mk('uPost', 'طلب التأجيل', { followUpDate: t }));
+      DATA.sales.push(mk('uCan', 'ملغي'));
+      DATA.sales.push(mk('uConf', 'تم التأكيد', { deliveryDays: 5 }));
+      saveData(DATA); showTab('dashboard'); renderDeliveryDeadlines();
+      const box = document.getElementById('dlUnconfBox'), out = {};
+      out.box = !!box && box.open;
+      out.n = box ? box.querySelectorAll('.dl-row').length : 0;
+      out.sum = box ? box.querySelector('summary').textContent : '';
+      out.firstDue = box ? box.querySelector('.dl-row').classList.contains('dl-fu-due') : false;
+      out.notInMain = !Array.from(document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-cust')).some(() => false) && document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row').length === 1;
+      // الطي بيتفتكر
+      box.open = false; dlUnconfToggle(box); renderDeliveryDeadlines();
+      out.keptClosed = !document.getElementById('dlUnconfBox').open;
+      // ✅ تأكيد من الرئيسية → بيسأل على المدة ويطلع من المجموعة
+      await dlConfirmFromDash('uNew');
+      const s = DATA.sales.find(x => x.id === 'uNew');
+      out.conf = s.orderStatus === 'تم التأكيد' && s.deliveryDays === 3;
+      out.left = document.getElementById('dlUnconfBox') ? document.getElementById('dlUnconfBox').querySelectorAll('.dl-row').length : 0;
+      out.mainNow = document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row').length;
+      return out; }""")
+    check('⏳ مجموعة «طلبات لسه ما اتأكدتش» ظاهرة ومفتوحة فيها غير المؤكد والتأجيل (من غير الملغي)', r['box'] and r['n'] == 2 and '2 طلبات' in r['sum'] and 'تأجيل' in r['sum'], r)
+    check('⏳ التأجيل اللي متابعته النهارده فوق ومتعلّم، والطلبات دي مش جوه قايمة العدّاد', r['firstDue'] and r['notInMain'], r)
+    check('⏳ لو قفلت المجموعة بتفضل مقفولة', r['keptClosed'], r)
+    check('⏳ ✅ من الرئيسية بيأكد الطلب ويسأل على المدة وينقله لقايمة العدّاد', r['conf'] and r['left'] == 1 and r['mainNow'] == 2, r)
+    check('⏳ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1381,7 +1419,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
