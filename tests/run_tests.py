@@ -896,6 +896,45 @@ async def t_bali_no_sticker(b):
     check('📦 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_planned_merge(b):
+    """🔁 قايمة الشراء المخطط لها: الصنف المكرر بيتجمع في نفس الخانة"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      showTab('purchases'); DATA.plannedPurchases = []; renderPlannedPurchases();
+      const oil = Object.keys(DATA.oils)[0];
+      const addLinked = (qty, amt) => {
+        setFancyCheck('plannedLinkStock', 'plannedLinkStockWrap', true); togglePlannedStockFields();
+        document.getElementById('plannedInvType').value = 'oil'; populatePlannedItems();
+        document.getElementById('plannedInvItem').value = oil;
+        document.getElementById('plannedDesc').value = ''; document.getElementById('plannedQty').value = qty; document.getElementById('plannedAmount').value = amt;
+        addPlannedPurchase();
+      };
+      const addFree = (desc, amt) => {
+        setFancyCheck('plannedLinkStock', 'plannedLinkStockWrap', false); togglePlannedStockFields();
+        document.getElementById('plannedDesc').value = desc; document.getElementById('plannedAmount').value = amt;
+        addPlannedPurchase();
+      };
+      addLinked(100, 300); addLinked(50, 150);
+      addFree('شنطة هدايا', 40); addFree('  شنطه   هدايا ', 60); addFree('شريط ستان', 10);
+      const L = DATA.plannedPurchases;
+      const lk = L.find(p => p.linked), fr = L.find(p => !p.linked && p.desc.includes('شنط'));
+      return { n: L.length, lkQty: lk.expectedQty, lkAmt: lk.expectedAmount, lkCnt: lk.mergedCount, frAmt: fr.expectedAmount, frCnt: fr.mergedCount,
+               shown: document.getElementById('plannedPurchasesTable').innerText.includes('×2') };
+    }""")
+    check('🔁 نفس صنف المخزون اتسجل مرتين: اتجمع في خانة واحدة (الكمية 150 والمبلغ 450)', r['lkQty'] == 150 and r['lkAmt'] == 450 and r['lkCnt'] == 2, r)
+    check('🔁 نفس الوصف الحر (حتى بفرق مسافات/تاء مربوطة) اتجمع، والمختلف فضل لوحده', r['n'] == 3 and r['frAmt'] == 100 and r['frCnt'] == 2 and r['shown'], r)
+    r = await page.evaluate("""() => {
+      const d = JSON.parse(JSON.stringify(DATA));
+      d.plannedPurchases = [ { id:'a', desc:'علب', expectedAmount:20, dateAdded:'2026-01-01', linked:false },
+                             { id:'b', desc:'كحول', expectedAmount:5, dateAdded:'2026-01-02', linked:false },
+                             { id:'c', desc:'علب', expectedAmount:30, dateAdded:'2026-01-03', linked:false } ];
+      const m = migrate(d) || d;
+      return m.plannedPurchases.map(p => [p.id, p.expectedAmount, p.lastAdded || '']);
+    }""")
+    check('🔧 التكرار القديم في القايمة بيتجمع لوحده وهو بيفتح', r == [['a', 50, '2026-01-03'], ['b', 5, '']], r)
+    check('🔁 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_delivery(b):
     """⏱ مدة التسليم: الميعاد = تاريخ الطلب + الأيام، الألوان، تنبيه التأخير، و🚚 التسليم لشركة الشحن"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1076,7 +1115,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_delivery, t_mix_recipe):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
