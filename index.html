@@ -963,6 +963,9 @@
   .dl-log .dl-ship{flex-basis:100%;}
   td .dl-log{margin-top:6px;}
   .dl-nodl{margin-top:12px; font-size:14px;} .dl-nodl summary{cursor:pointer; color:var(--ink-3);}
+  /* 🚚 v50: سعر الشحن التلقائي */
+  .ship-auto{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center;}
+  .ship-auto #shipAutoHint{flex:1 1 220px; font-size:13px;}
   /* 📞 v49: عملاء محتاج تكلّمهم */
   .fu-count{font-size:14px; color:var(--ink-2); margin-bottom:8px;}
   .fu-list{display:flex; flex-direction:column; gap:8px;}
@@ -1943,6 +1946,10 @@
           <div class="field">
             <label>صافي تكلفة الشحن عليك</label>
             <span id="shippingNetDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--bad);font-weight:bold;">0 جنيه</span>
+          </div>
+          <div class="ship-auto" style="grid-column:1/-1;">
+            <span id="shipAutoHint" class="muted"></span>
+            <button type="button" class="btn secondary small" onclick="editShipPrices()">✏️ أسعار الشحن حسب المحافظة</button>
           </div>
         </div>
       </div>
@@ -4254,7 +4261,8 @@ function migrate(d){
   if(!d.storeTypes) d.storeTypes = ['محل','زبون','عميل فردي','محل عطور','سوبر ماركت','متجر أونلاين','صالون / سبا','أخرى'];
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
   if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
-  if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};   // 🧮 v44: آخر سعر لكل نوع استند   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
+  if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};
+  if(!d.shipPrices || typeof d.shipPrices !== 'object') d.shipPrices = {};   // 🚚 v50: أسعار الشحن حسب المحافظة (الفاضي = الافتراضي)   // 🧮 v44: آخر سعر لكل نوع استند   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
   // 📞 v49: نظام «آخر تواصل / التواصل القادم» اتشال — اتبدّل بمتابعة بعد آخر بيعة (كل كام يوم، والتلقائي 45)
   (d.customers||[]).forEach(c=>{
     const cd = parseInt(c.contactDays, 10);
@@ -6467,7 +6475,7 @@ function updateSaleDeliveryHint(){
 }
 (function(){
   const d = document.getElementById('saleDate'); if(d) d.addEventListener('change', updateSaleDeliveryHint);
-  const c = document.getElementById('customerSelect'); if(c){ c.addEventListener('change', updateSaleDeliveryHint); c.addEventListener('change', saleFollowPrefill); }   // 📞 v49
+  const c = document.getElementById('customerSelect'); if(c){ c.addEventListener('change', updateSaleDeliveryHint); c.addEventListener('change', saleFollowPrefill); c.addEventListener('change', applyAutoShipping); }   // 📞 v49 · 🚚 v50
 })();
 
 // ---------- fancy checkbox toggle ----------
@@ -6550,6 +6558,7 @@ function toggleBuyerType(){
   const isSh = document.getElementById('buyerIsShareholder').checked;
   document.getElementById('customerSelectField').style.display = isSh ? 'none' : '';
   { const _ff = document.getElementById('saleFollowField'); if(_ff) _ff.style.display = isSh ? 'none' : ''; }   // 📞 v49
+  try{ if(!isSh) applyAutoShipping(); else { const _h = document.getElementById('shipAutoHint'); if(_h) _h.textContent = ''; } }catch(e){}   // 🚚 v50
   document.getElementById('shareholderSelectField').style.display = isSh ? '' : 'none';
 }
 
@@ -6670,6 +6679,63 @@ document.getElementById('saleDate').value = todayLocal();
 document.getElementById('agingDate').value = todayLocal();
 
 let _suppressShipping = false;   // v33.5: يتفعّل مؤقتاً وقت حساب صنف داخل سلة البيع
+// 🚚 v50: سعر الشحن حسب محافظة العميل — بيتكتب في «تكلفة الشحن» و«ما دفعه العميل» (نفس الرقم) وتقدر تغيّره
+const SHIP_PRICE_ZONES = [
+  { key:'cairo',  label:'القاهرة', def:0, govs:['القاهرة'] },
+  { key:'giza',   label:'الجيزة', def:75, govs:['الجيزة'] },
+  { key:'alex',   label:'الإسكندرية والبحيرة', def:90, govs:['الإسكندرية','البحيرة'] },
+  { key:'delta',  label:'الدلتا والقناة', def:90, govs:['القليوبية','الدقهلية','الشرقية','الغربية','المنوفية','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس'] },
+  { key:'nupper', label:'شمال الصعيد', def:100, govs:['الفيوم','بني سويف','المنيا','أسيوط'] },
+  { key:'supper', label:'جنوب الصعيد', def:120, govs:['سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد'] },
+  { key:'coast',  label:'الساحل الشمالي وسيناء', def:130, govs:['مطروح','شمال سيناء','جنوب سيناء'] }
+];
+const _SHIP_PRICE_MAP = (() => { const m = {}; SHIP_PRICE_ZONES.forEach(z => z.govs.forEach(g => { m[_govNorm(g)] = z; })); m[_govNorm('اسكندريه')] = SHIP_PRICE_ZONES[2]; m[_govNorm('اسماعيليه')] = SHIP_PRICE_ZONES[3]; m[_govNorm('بور سعيد')] = SHIP_PRICE_ZONES[3]; return m; })();
+function shipPrices(){
+  DATA.shipPrices = DATA.shipPrices || {};
+  const out = {}; SHIP_PRICE_ZONES.forEach(z => { const v = Number(DATA.shipPrices[z.key]); out[z.key] = isFinite(v) && DATA.shipPrices[z.key] !== '' && DATA.shipPrices[z.key] != null ? v : z.def; });
+  return out;
+}
+function shipPriceOfGov(gov){
+  const z = gov ? _SHIP_PRICE_MAP[_govNorm(gov)] : null;
+  return z ? { zone: z, price: shipPrices()[z.key] } : null;
+}
+function _saleSelCustomer(){
+  if((document.getElementById('buyerIsShareholder') || {}).checked) return null;
+  const cid = (document.getElementById('customerSelect') || {}).value || '';
+  return cid ? (DATA.customers || []).find(c => c.id === cid) || null : null;
+}
+// بيتنادى لما تختار العميل (وبعد كل بيعة لو العميل لسه مختار)
+let _shipAutoLast = null;   // آخر رقم اتكتب لوحده — عشان لو غيّرت لعميل من غير محافظة ما يفضلش سعر العميل اللي قبله
+function applyAutoShipping(){
+  const hint = document.getElementById('shipAutoHint');
+  const t = document.getElementById('shippingCostTotal'), pc = document.getElementById('shippingPaidByCustomer');
+  const clearStale = () => {
+    if(_shipAutoLast !== null && t && pc && Number(t.value) === _shipAutoLast && Number(pc.value) === _shipAutoLast){ t.value = 0; pc.value = 0; updateShippingNet(); }
+    _shipAutoLast = null;
+  };
+  const c = _saleSelCustomer();
+  if(!c){ clearStale(); if(hint) hint.textContent = ''; return; }
+  const p = shipPriceOfGov(c.governorate);
+  if(!p){ clearStale(); if(hint) hint.textContent = '🚚 حدّد محافظة العميل عشان سعر الشحن يتحسب لوحده'; return; }
+  if(t) t.value = p.price; if(pc) pc.value = p.price;
+  _shipAutoLast = p.price;
+  updateShippingNet();
+  if(hint) hint.textContent = `🚚 ${c.governorate}${_govNorm(p.zone.label) === _govNorm(c.governorate) ? '' : ` (${p.zone.label})`}: ${p.price ? fmt(p.price) + ' جنيه' : 'مجاناً'} — اتكتب لوحده وتقدر تغيّره`;
+  if(typeof saleLiveSchedule === 'function') saleLiveSchedule();
+}
+async function editShipPrices(){
+  const cur = shipPrices();
+  const r = await uiDialog({ title: '🚚 أسعار الشحن حسب المحافظة', okText: 'حفظ الأسعار',
+    message: 'السعر بيتكتب لوحده في «تكلفة الشحن» و«ما دفعه العميل» أول ما تختار العميل. 0 = مجاناً.',
+    fields: SHIP_PRICE_ZONES.map(z => ({ key: z.key, type: 'int', label: z.label, value: cur[z.key], min: 0, max: 5000, hint: z.govs.length > 1 ? z.govs.join('، ') : '' })) });
+  if(!r) return;
+  DATA.shipPrices = {};
+  SHIP_PRICE_ZONES.forEach(z => { const v = parseInt(_uiDigits(r[z.key]), 10); DATA.shipPrices[z.key] = v >= 0 ? v : z.def; });
+  saveData(DATA);
+  uiToast('🚚 اتحفظت أسعار الشحن', 'ok');
+  if(_saleSelCustomer()) applyAutoShipping();
+}
+
 function getShippingValues(){
   if(_suppressShipping) return { total:0, paidByCustomer:0, net:0 };
   const total = parseFloat(document.getElementById('shippingCostTotal').value)||0;
@@ -8327,7 +8393,7 @@ function depositMsg(dp, sale){
 
 // v33.5: تفريغ فورم البيع بعد التأكيد
 function resetSaleFormAfterConfirm(){
-  try{ setTimeout(saleFollowPrefill, 0); }catch(e){}   // 📞 v49
+  try{ setTimeout(() => { saleFollowPrefill(); applyAutoShipping(); try{ _saleCollapseOptional(); }catch(e){} }, 0); }catch(e){}   // 📞 v49 · 🚚 v50: شحن العميل المختار
   { const _n = document.getElementById('saleNotes'); if(_n) _n.value = ''; }   // 📝
   document.getElementById('previewBox').style.display='none';
   document.getElementById('confirmBtn').disabled = true;

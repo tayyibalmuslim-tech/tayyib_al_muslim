@@ -966,7 +966,7 @@ async def t_delivery(b):
     check('⏱ الكارت قبل التقويم الشهري، و5 أيام = أخضر', s1['before'] and s1['left'] == 5 and 'dl-green' in s1['row'] and not s1['alarm'], s1)
     mon = await page.evaluate("""(sid) => { const r = [...document.querySelectorAll('#dashDeliveryBox .dl-row')].find(x => x.innerHTML.includes(sid)); const t = r.querySelector('.dl-tot'), m = r.querySelector('.dl-rem');
         return { t: t.textContent, m: m.textContent, tc: getComputedStyle(t).color, mc: getComputedStyle(m).color, fs: parseFloat(getComputedStyle(t).fontSize) }; }""", sid)
-    check('💰 الإجمالي بالأحمر والمتبقي جنبه بالأخضر بخط صغير', '300' in mon['t'] and 'المتبقي' in mon['m'] and mon['tc'] != mon['mc'] and mon['fs'] <= 12.5, mon)
+    check('💰 الإجمالي بالأحمر (300 + شحن الجيزة 75) والمتبقي جنبه بالأخضر بخط صغير', '375' in mon['t'] and 'المتبقي' in mon['m'] and mon['tc'] != mon['mc'] and mon['fs'] <= 12.5, mon)
     check('📍 عنوان العميل ظاهر في كارت الطلب', 'الجيزة — الدقي — شارع التحرير 12' in s1['text'], s1['text'][:300])
     z = await page.evaluate("""() => ({ cai: shipZoneOfGov('القاهره').days, alx: shipZoneOfGov('اسكندرية').days, giza: shipZoneOfGov('الجيزة').days,
         qal: shipZoneOfGov('القليوبية').days, asw: shipZoneOfGov('أسوان').days, mat: shipZoneOfGov('مطروح').days, none: shipZoneOfGov('مش محافظة'),
@@ -1415,6 +1415,47 @@ async def t_customer_followup(b):
     check('📞 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_ship_by_gov(b):
+    """🚚 سعر الشحن بيتحسب لوحده من محافظة العميل (نفس الرقم في التكلفة واللي دفعه العميل) — والأسعار بتتعدّل"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      window.__uiAuto = { answer: '1' };
+      const t = todayLocal(), out = {};
+      const exp = { 'القاهرة':0, 'الجيزة':75, 'الإسكندرية':90, 'البحيرة':90, 'القليوبية':90, 'الدقهلية':90, 'السويس':90, 'الفيوم':100, 'أسيوط':100, 'سوهاج':120, 'أسوان':120, 'البحر الأحمر':120, 'الوادي الجديد':120, 'مطروح':130, 'شمال سيناء':130, 'جنوب سيناء':130 };
+      out.bad = Object.entries(exp).filter(([g, p]) => { const x = shipPriceOfGov(g); return !x || x.price !== p; }).map(([g]) => g);
+      out.allGovs = EG_GOVERNORATES.filter(g => !shipPriceOfGov(g));
+      out.aliases = shipPriceOfGov('اسكندرية').price === 90 && shipPriceOfGov('القاهره').price === 0;
+      DATA.customers.push({ id:'sgG', name:'عميل الجيزة', phone:'01000000031', governorate:'الجيزة', status:'كاش' });
+      DATA.customers.push({ id:'sgC', name:'عميل القاهرة', phone:'01000000032', governorate:'القاهرة', status:'كاش' });
+      DATA.customers.push({ id:'sgN', name:'عميل بلا محافظة', phone:'01000000033', governorate:'', status:'كاش' });
+      DATA.readyPerfumes.push({ id:'rpSg', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:t });
+      saveData(DATA); populateSelects(); showTab('sale'); setSaleMode('ready');
+      const v = () => [document.getElementById('shippingCostTotal').value, document.getElementById('shippingPaidByCustomer').value].join('|');
+      __set('customerSelect', 'sgG'); out.giza = v(); out.hint = document.getElementById('shipAutoHint').textContent;
+      __set('customerSelect', 'sgC'); out.cairo = v();
+      __set('customerSelect', 'sgG'); __set('customerSelect', 'sgN'); out.none = v(); out.noneHint = document.getElementById('shipAutoHint').textContent;
+      // تقدر تغيّره بإيدك بعد ما يتكتب، والبيعة بتتسجل بيه
+      __set('customerSelect', 'sgG'); __set('shippingCostTotal', 80);
+      __set('saleDate', t); __set('readyPerfumeSaleSelect', 'rpSg'); __set('saleQty', 1); __set('salePrice', 300);
+      saleConfirmNow(); await new Promise(r => setTimeout(r, 300));
+      const s = DATA.sales[DATA.sales.length - 1];
+      out.sale = [s.shippingTotal, s.shippingPaid, s.salePrice, s.profit];
+      await new Promise(r => setTimeout(r, 50));
+      out.afterSale = (document.getElementById('customerSelect').value === 'sgG') ? v() : 'n/a';
+      // تعديل الأسعار من جوه التطبيق
+      window.__uiAuto = { answer: '15' };   // أول خانة (القاهرة) = 15 والباقي زي ما هو
+      await editShipPrices();
+      out.edited = shipPrices().cairo === 15 && shipPrices().giza === 75;
+      __set('customerSelect', 'sgC'); out.cairo2 = v();
+      return out; }""")
+    check('🚚 كل محافظة ليها سعرها: القاهرة 0، الجيزة 75، إسكندرية والبحيرة والدلتا 90، شمال الصعيد وأسيوط 100، جنوب الصعيد 120، الساحل وسيناء 130', not r['bad'] and not r['allGovs'] and r['aliases'], r)
+    check('🚚 اختيار العميل بيكتب السعر في التكلفة واللي دفعه العميل (نفس الرقم)، والقاهرة مجاناً', r['giza'] == '75|75' and r['cairo'] == '0|0' and 'الجيزة' in r['hint'], r)
+    check('🚚 عميل من غير محافظة: الشحن ما بيتغيّرش وفيه تنبيه', r['none'] == '0|0' and 'محافظة' in r['noneHint'], r)
+    check('🚚 تقدر تغيّر الرقم بإيدك والبيعة بتتسجل بيه', r['sale'][0] == 80 and r['sale'][1] == 75, r)
+    check('🚚 تعديل أسعار الشحن من جوه التطبيق بيتحفظ ويتطبّق', r['edited'] and r['cairo2'] == '15|15', r)
+    check('🚚 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1490,7 +1531,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
