@@ -1936,17 +1936,11 @@
             <span id="depositRemainingDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--ok-soft);color:var(--good);font-weight:bold;">0 جنيه</span>
           </div>
           <div class="field">
-            <label>تكلفة الشحن الكاملة (جنيه)</label>
+            <label for="shippingCostTotal">🚚 تكلفة الشحن عليك (جنيه)</label>
             <input type="number" id="shippingCostTotal" placeholder="0" value="0" oninput="updateShippingNet()">
           </div>
-          <div class="field">
-            <label>ما دفعه العميل للشحن (جنيه)</label>
-            <input type="number" id="shippingPaidByCustomer" placeholder="0" value="0" oninput="updateShippingNet()">
-          </div>
-          <div class="field">
-            <label>صافي تكلفة الشحن عليك</label>
-            <span id="shippingNetDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--bad);font-weight:bold;">0 جنيه</span>
-          </div>
+          <!-- v51: «ما دفعه العميل للشحن» اتشالت — الشحن تكلفة عليك بس (الخانة المخفية دي عشان البيعات القديمة والحسابات تفضل شغالة) -->
+          <input type="hidden" id="shippingPaidByCustomer" value="0">
           <div class="ship-auto" style="grid-column:1/-1;">
             <span id="shipAutoHint" class="muted"></span>
             <button type="button" class="btn secondary small" onclick="editShipPrices()">✏️ أسعار الشحن حسب المحافظة</button>
@@ -5123,7 +5117,7 @@ function _saleCollapseOptional(){
   if(cart) cart.classList.toggle('collapsed', !_saleCartN() && st.cart !== true);
   if(ship){
     let has = false;
-    try{ has = (typeof isDepositOn === 'function' && isDepositOn()) || Number((document.getElementById('shippingCostTotal') || {}).value) > 0 || Number((document.getElementById('shippingPaidByCustomer') || {}).value) > 0; }catch(e){}
+    try{ has = (typeof isDepositOn === 'function' && isDepositOn()) || Number((document.getElementById('shippingCostTotal') || {}).value) > 0; }catch(e){}
     ship.classList.toggle('collapsed', !has && st.ship !== true);
   }
   [cart, ship].forEach(sec => { if(!sec) return; const l = sec.querySelector('.sale-section-label'); if(l) l.setAttribute('aria-expanded', sec.classList.contains('collapsed') ? 'false' : 'true'); });
@@ -6679,7 +6673,7 @@ document.getElementById('saleDate').value = todayLocal();
 document.getElementById('agingDate').value = todayLocal();
 
 let _suppressShipping = false;   // v33.5: يتفعّل مؤقتاً وقت حساب صنف داخل سلة البيع
-// 🚚 v50: سعر الشحن حسب محافظة العميل — بيتكتب في «تكلفة الشحن» و«ما دفعه العميل» (نفس الرقم) وتقدر تغيّره
+// 🚚 v50: سعر الشحن حسب محافظة العميل — v51: بيتكتب في «تكلفة الشحن عليك» بس (بيتخصم من الربح) وتقدر تغيّره
 const SHIP_PRICE_ZONES = [
   { key:'cairo',  label:'القاهرة', def:0, govs:['القاهرة'] },
   { key:'giza',   label:'الجيزة', def:75, govs:['الجيزة'] },
@@ -6710,23 +6704,23 @@ function applyAutoShipping(){
   const hint = document.getElementById('shipAutoHint');
   const t = document.getElementById('shippingCostTotal'), pc = document.getElementById('shippingPaidByCustomer');
   const clearStale = () => {
-    if(_shipAutoLast !== null && t && pc && Number(t.value) === _shipAutoLast && Number(pc.value) === _shipAutoLast){ t.value = 0; pc.value = 0; updateShippingNet(); }
+    if(_shipAutoLast !== null && t && Number(t.value) === _shipAutoLast){ t.value = 0; updateShippingNet(); }
     _shipAutoLast = null;
   };
   const c = _saleSelCustomer();
   if(!c){ clearStale(); if(hint) hint.textContent = ''; return; }
   const p = shipPriceOfGov(c.governorate);
   if(!p){ clearStale(); if(hint) hint.textContent = '🚚 حدّد محافظة العميل عشان سعر الشحن يتحسب لوحده'; return; }
-  if(t) t.value = p.price; if(pc) pc.value = p.price;
+  if(t) t.value = p.price; if(pc) pc.value = 0;   // v51: الشحن تكلفة عليك بس
   _shipAutoLast = p.price;
   updateShippingNet();
-  if(hint) hint.textContent = `🚚 ${c.governorate}${_govNorm(p.zone.label) === _govNorm(c.governorate) ? '' : ` (${p.zone.label})`}: ${p.price ? fmt(p.price) + ' جنيه' : 'مجاناً'} — اتكتب لوحده وتقدر تغيّره`;
+  if(hint) hint.textContent = `🚚 ${c.governorate}${_govNorm(p.zone.label) === _govNorm(c.governorate) ? '' : ` (${p.zone.label})`}: ${p.price ? fmt(p.price) + ' جنيه عليك' : 'مفيش شحن'} — اتكتب لوحده وتقدر تغيّره`;
   if(typeof saleLiveSchedule === 'function') saleLiveSchedule();
 }
 async function editShipPrices(){
   const cur = shipPrices();
   const r = await uiDialog({ title: '🚚 أسعار الشحن حسب المحافظة', okText: 'حفظ الأسعار',
-    message: 'السعر بيتكتب لوحده في «تكلفة الشحن» و«ما دفعه العميل» أول ما تختار العميل. 0 = مجاناً.',
+    message: 'السعر بيتكتب لوحده في «تكلفة الشحن عليك» أول ما تختار العميل (وبيتخصم من الربح). 0 = مفيش شحن.',
     fields: SHIP_PRICE_ZONES.map(z => ({ key: z.key, type: 'int', label: z.label, value: cur[z.key], min: 0, max: 5000, hint: z.govs.length > 1 ? z.govs.join('، ') : '' })) });
   if(!r) return;
   DATA.shipPrices = {};
@@ -7626,6 +7620,8 @@ function salePreviewHtml(c){
   const shippingRow = (c) => {   // 🚚 كل رقم داخل في الحساب مرة واحدة بس
     if(!(c.shippingTotal > 0)) return '';
     const _sn = (Number(c.shippingTotal)||0) - (Number(c.shippingPaid)||0);
+    if(!((Number(c.shippingPaid)||0) > 0.004)) return `
+    <tr><td>🚚 تكلفة الشحن عليك</td><td colspan="2" style="color:var(--bad)">− ${sfmt(c.shippingTotal)} جنيه <span class="muted">(داخلة في إجمالي التكلفة)</span></td></tr>`;   // v51
     return `
     <tr><td>🚚 تكلفة الشحن الكاملة</td><td colspan="2" style="color:var(--bad)">− ${sfmt(c.shippingTotal)} جنيه <span class="muted">(داخلة في إجمالي التكلفة)</span></td></tr>
     <tr><td>دفع العميل للشحن</td><td colspan="2" style="color:var(--good)">+ ${sfmt(c.shippingPaid)} جنيه <span class="muted">(داخل في سعر البيع)</span></td></tr>
