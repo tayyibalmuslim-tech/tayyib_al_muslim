@@ -1106,6 +1106,68 @@ async def t_mix_recipe(b):
     check('🧪 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_bali_stand_grid(b):
+    """🧮 «استندات بالعدد»: تكتب عدد كل استند (بيبدأ صفر دايماً) والبلي والإطارات بتتخصم وتتسجل بيعة واحدة"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      window.__uiAuto = { answer: '1' };
+      DATA.baliBatches = DATA.baliBatches.filter(x => !['2.5 مل', '4.5 مل'].includes(x.type));
+      DATA.baliBatches.push({ id:'g25', type:'2.5 مل', oilName:'زيت تجربة', remaining:100, costPerUnit:6, dateMade:'2026-01-01' });
+      DATA.baliBatches.push({ id:'g45', type:'4.5 مل', oilName:'زيت تجربة', remaining:60, costPerUnit:10, dateMade:'2026-01-01' });
+      const T25 = 'استند 25 بلية وسط (2.5 مل)', T10 = 'استند 10 بليات وسط (2.5 مل)', TK = 'استند 25 بلية كبيرة (4.5 مل)';
+      const sup = n => DATA.supplies[n] || (DATA.supplies[n] = { count:0, price:0 });
+      [T25, T10, TK].forEach(t => { const d = DATA.standTypes[t]; [d.frameSupply, d.packingSupply, d.extraSupply].filter(Boolean).forEach(n => { sup(n).count = 50; sup(n).price = 3; }); });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cG', name:'عميل الاستندات', phone:'01000000009' });
+      saveData(DATA); populateSelects();
+      showTab('sale'); setSaleMode('bali'); setBaliEntry('grid');
+      const row = t => document.querySelector(`#baliStandGrid .bsg-row[data-type="${CSS.escape(t)}"]`);
+      const setRow = (t, q, p) => { const r = row(t); const qi = r.querySelector('.bsg-q'), pi = r.querySelector('.bsg-p');
+        qi.value = q; qi.dispatchEvent(new Event('input', {bubbles:true})); if(p != null){ pi.value = p; pi.dispatchEvent(new Event('input', {bubbles:true})); } };
+      const out = {};
+      out.shown = getComputedStyle(document.getElementById('baliStandGridWrap')).display !== 'none' && getComputedStyle(document.getElementById('baliNormalWrap')).display === 'none';
+      out.rows = document.querySelectorAll('#baliStandGrid .bsg-row').length;
+      out.zeros = [...document.querySelectorAll('#baliStandGrid .bsg-q')].every(i => i.value === '0');
+      out.avail25 = row(T25).querySelector('.bsg-meta').textContent;
+      __set('customerSelect', DATA.customers[0].id);
+      setRow(T25, 2, 450); setRow(T10, 1, 200); setRow(TK, 1, 750);
+      out.price = document.getElementById('salePrice').value; out.ro = document.getElementById('salePrice').readOnly;
+      const f25 = DATA.standTypes[T25].frameSupply, f10 = DATA.standTypes[T10].frameSupply, fk = DATA.standTypes[TK].frameSupply, pk = DATA.standTypes[T25].packingSupply;
+      const before = { n: DATA.sales.length, f25: sup(f25).count, f10: sup(f10).count, fk: sup(fk).count, pk: sup(pk).count };
+      const g0 = getBaliGrouped();
+      out.b25_0 = g0['2.5 مل'].totalCount; out.b45_0 = g0['4.5 مل'].totalCount;
+      saleLiveUpdate();
+      out.btnOn = !document.getElementById('confirmBtn').disabled;
+      saleConfirmNow();
+      await new Promise(r => setTimeout(r, 400));
+      const s = DATA.sales[DATA.sales.length - 1], g1 = getBaliGrouped();
+      out.newSale = DATA.sales.length === before.n + 1;
+      out.mode = s.mode; out.items = (s.items || []).length; out.oil = s.oil; out.salePrice = s.salePrice;
+      out.labels = (s.items || []).map(i => i.label);
+      out.b25 = out.b25_0 - g1['2.5 مل'].totalCount; out.b45 = out.b45_0 - g1['4.5 مل'].totalCount;
+      out.f25 = before.f25 - sup(f25).count; out.f10 = before.f10 - sup(f10).count; out.fk = before.fk - sup(fk).count; out.pk = before.pk - sup(pk).count;
+      out.prices = DATA.standSalePrices;
+      out.zerosAfter = [...document.querySelectorAll('#baliStandGrid .bsg-q')].every(i => i.value === '0');
+      out.priceKept = row(T25).querySelector('.bsg-p').value;
+      // اختيار الطريقة تاني: الأعداد ترجع صفر حتى لو كنت كاتب حاجة
+      setRow(T25, 3); setBaliEntry('normal'); out.normalBack = getComputedStyle(document.getElementById('baliNormalWrap')).display !== 'none' && !document.getElementById('salePrice').readOnly;
+      setBaliEntry('grid'); out.zerosReopen = row(T25).querySelector('.bsg-q').value === '0';
+      // ➕ للسلة: كل نوع صنف لوحده
+      setRow(T10, 2); setRow(TK, 1); addCurrentLineToCart();
+      out.cart = SALE_CART.length; out.cartZero = row(T10).querySelector('.bsg-q').value === '0';
+      SALE_CART = []; renderSaleCart();
+      return out; }""")
+    check('🧮 زرار «استندات بالعدد» بيظهر جدول فيه كل أنواع الاستندات والأعداد كلها صفر', r['shown'] and r['rows'] >= 5 and r['zeros'], r)
+    check('🧮 المتاح محسوب من البلي والإطارات (100 بلية ÷ 25 = 4 استند)', 'متاح 4' in r['avail25'].replace('\n', ' '), r['avail25'])
+    check('🧮 السعر الإجمالي بيتحسب لوحده من العدد × سعر الاستند ومقفول', r['price'] == '1850' and r['ro'] and r['btnOn'], r)
+    check('🧮 التأكيد بيسجّل بيعة واحدة مجمّعة فيها صنف لكل نوع استند', r['newSale'] and r['mode'] == 'multi' and r['items'] == 3 and abs(r['salePrice'] - 1850) < 1e-6 and '3 أصناف' in r['oil'], r)
+    check('🧮 البلي اتخصم صح (2×25 + 10 = 60 بلية 2.5، و25 بلية 4.5)', r['b25'] == 60 and r['b45'] == 25, r)
+    check('🧮 الإطارات والتغليف اتخصموا بعدد الاستندات', r['f25'] == 2 and r['f10'] == 1 and r['fk'] == 1 and r['pk'] >= 2, r)
+    check('🧮 بعد التأكيد الأعداد رجعت صفر وسعر كل استند متفتكر', r['zerosAfter'] and r['priceKept'] == '450' and r['prices'].get('استند 25 بلية وسط (2.5 مل)') == 450, r)
+    check('🧮 الرجوع للطريقة العادية بيفك قفل السعر، واختيار «بالعدد» تاني بيبدأ من صفر', r['normalBack'] and r['zerosReopen'], r)
+    check('🧮 «➕ أضف للسلة» بيضيف كل نوع استند صنف لوحده والأعداد بترجع صفر', r['cart'] == 2 and r['cartZero'], r)
+    check('🧮 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1181,7 +1243,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
