@@ -1850,7 +1850,7 @@
               <option value="طلب التأجيل">🔁 طلب التأجيل</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field" id="saleDeliveryRow">
             <label for="saleDeliveryDays">⏱ مدة التسليم (أيام) <span class="muted" style="font-weight:normal;">(اختياري)</span></label>
             <input type="number" id="saleDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="مثال: 5" oninput="updateSaleDeliveryHint()">
             <span id="saleDeliveryHint" class="muted" style="font-size:13px;"></span>
@@ -2552,7 +2552,7 @@
                 <option value="تحصيل">تحصيل</option><option value="منتهي">منتهي</option>
               </select>
             </div>
-            <div class="field"><label for="saleEditDeliveryDays">⏱ مدة التسليم (أيام)</label><input type="number" id="saleEditDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="فاضي = من غير عدّاد"></div>
+            <div class="field" id="saleEditDeliveryRow"><label for="saleEditDeliveryDays" id="saleEditDeliveryLbl">⏱ مدة التسليم (أيام)</label><input type="number" id="saleEditDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="فاضي = من غير عدّاد"></div>
           </div>
           <div class="row" style="margin-top:10px;"><button type="button" class="btn secondary small" onclick="saleShipDialog(document.getElementById('saleEditId').value)">🚚 بيانات التسليم لشركة الشحن</button></div>
         </section>
@@ -5016,7 +5016,13 @@ let _saleLiveT = null;
 function saleLiveSchedule(){ clearTimeout(_saleLiveT); _saleLiveT = setTimeout(saleLiveUpdate, 220); }
 function _saleCartN(){ return (typeof SALE_CART !== 'undefined' && SALE_CART) ? SALE_CART.length : 0; }
 function _saleTotal(c){ return c ? (Number(c.mode === 'bali' ? c.totalSalePrice : (c.totalSalePrice || c.salePrice)) || 0) : 0; }
+// ⏱ v45: خانة مدة التسليم بتظهر للطلب المؤكد بس
+function syncSaleDeliveryField(){
+  const o = document.getElementById('orderStatus'), r = document.getElementById('saleDeliveryRow'); if(!o || !r) return;
+  r.style.display = o.value === 'تم التأكيد' ? '' : 'none';
+}
 function saleLiveUpdate(){
+  try{ syncSaleDeliveryField(); }catch(e){}
   const box = document.getElementById('saleLiveSummary'), btn = document.getElementById('confirmBtn');
   if(!box || !btn) return;
   const cartN = _saleCartN();
@@ -5939,15 +5945,19 @@ function dlAddWorkDays(dateStr, n){ let d = dateStr; let k = Number(n) || 0; whi
 // آخر يوم تقدر تسلّم فيه لشركة الشحن عشان يوصل في الميعاد
 function dlSubWorkDays(dateStr, n){ let d = dateStr; let k = Number(n) || 0; while(k > 0){ d = dlAddDays(d, -1); if(!_dlIsFri(d)) k--; } while(_dlIsFri(d)) d = dlAddDays(d, -1); return d; }
 function _dlInt(v){ const n = parseInt(_uiDigits(v), 10); return (n >= 0 && n <= 365) ? n : null; }
-function saleNeedsDelivery(s){ return !!s && s.orderStatus !== 'ملغي' && DELIVERY_OPEN_STATUSES.includes(s.status); }
+// ⏱ v45: الطلب اللي لسه ما اتأكدش مالوش مدة تسليم — العدّاد بيبدأ لما يتأكد
+function saleIsConfirmed(s){ return !!s && (s.orderStatus || 'تم التأكيد') === 'تم التأكيد'; }
+function saleNeedsDelivery(s){ return !!s && saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status); }
+// العدّ من يوم التأكيد (لو الطلب اتأكد بعد ما اتسجل) — وإلا من تاريخ الطلب
+function saleDeliveryBase(s){ return (s && s.deliveryFrom) || (s && s.date) || ''; }
 // اللون: 4 أيام أو أكتر أخضر · 2-3 أصفر · يوم واحد أو النهارده أحمر · عدّى الميعاد = متأخر (تنبيه)
 function dlTone(left){ return left < 0 ? 'over' : left <= 1 ? 'red' : left <= 3 ? 'yellow' : 'green'; }
 function saleDeliveryInfo(s, today){
-  if(!s || !s.date) return null;
+  if(!s || !s.date || !saleIsConfirmed(s)) return null;   // ⏱ v45: غير المؤكد مالوش عدّاد
   const days = _dlInt(s.deliveryDays);
   if(days === null) return null;
   today = today || todayLocal();
-  const due = dlAddDays(s.date, days), left = dlDiff(today, due), tone = dlTone(left);
+  const due = dlAddDays(saleDeliveryBase(s), days), left = dlDiff(today, due), tone = dlTone(left);
   const label = left < 0 ? `⛔ متأخر ${dlDaysTxt(left)}` : left === 0 ? '🔴 النهارده آخر يوم' : left === 1 ? '🔴 فاضل يوم واحد' : `${tone === 'yellow' ? '🟡' : '🟢'} فاضل ${dlDaysTxt(left)}`;
   return { days, due, left, tone, label };
 }
@@ -6171,15 +6181,33 @@ function _dlRefresh(){
 }
 async function saleSetDeliveryDays(id){
   const s = DATA.sales.find(x => x.id === id); if(!s) return;
-  const r = await uiDialog({ title: '⏱ مدة التسليم', message: `${s.customer || ''} — اتطلب ${dlPretty(s.date)}`, okText: 'حفظ',
-    fields: [{ key: 'd', type: 'int', label: 'مدة التسليم (أيام من تاريخ الطلب)', value: _dlInt(s.deliveryDays) ?? '', min: 0, max: 365, optional: true, hint: 'سيبها فاضية لو مش عايز عدّاد للطلب ده' }] });
+  if(!saleIsConfirmed(s)){ uiToast('الطلب لسه ما اتأكدش — المدة بتتحدد لما تأكده', 'info'); return; }
+  const _from = s.deliveryFrom ? 'التأكيد' : 'الطلب';
+  const r = await uiDialog({ title: '⏱ مدة التسليم', message: `${s.customer || ''} — ${s.deliveryFrom ? 'اتأكد' : 'اتطلب'} ${dlPretty(saleDeliveryBase(s))}`, okText: 'حفظ',
+    fields: [{ key: 'd', type: 'int', label: `مدة التسليم (أيام من يوم ${_from})`, value: _dlInt(s.deliveryDays) ?? '', min: 0, max: 365, optional: true, hint: 'سيبها فاضية لو مش عايز عدّاد للطلب ده' }] });
   if(!r) return;
   const v = _dlInt(r.d);
   if(v === null) delete s.deliveryDays; else s.deliveryDays = v;
   saveData(DATA);
   _dlRefresh();
-  uiToast(v === null ? 'اتشال العدّاد من الطلب ده' : `⏱ ميعاد التسليم: ${dlPretty(dlAddDays(s.date, v))}`, v === null ? 'info' : 'ok');
+  uiToast(v === null ? 'اتشال العدّاد من الطلب ده' : `⏱ ميعاد التسليم: ${dlPretty(dlAddDays(saleDeliveryBase(s), v))}`, v === null ? 'info' : 'ok');
 }
+// ⏱ v45: الطلب اتحوّل «تم التأكيد» → نافذة مدة التسليم (العدّ من النهارده)
+async function askDeliveryOnConfirm(s, prevDays){
+  if(!s) return;
+  const today = todayLocal();
+  const z = shipZoneOfSale(s), cust = saleCustomerOf(s);
+  const r = await uiDialog({ title: '✅ الطلب اتأكد — مدة التسليم', okText: 'حفظ',
+    message: `${s.customer || ''} — العدّ هيبدأ من النهارده ${dlPretty(today)}`,
+    fields: [{ key: 'd', type: 'int', label: 'مدة التسليم (أيام من النهارده)', value: prevDays != null ? prevDays : '', min: 0, max: 365, optional: true,
+      hint: (z ? `🚚 شحن ${cust.governorate}: ${z.time} · ` : '') + 'سيبها فاضية لو مش عايز عدّاد للطلب ده' }] });
+  const v = r ? _dlInt(r.d) : null;
+  if(v === null){ delete s.deliveryDays; delete s.deliveryFrom; return null; }
+  s.deliveryDays = v; s.deliveryFrom = today;
+  return v;
+}
+// الطلب رجع «لم يتم التأكيد» / «طلب التأجيل» → يتشال العدّاد
+function clearDeliveryOnUnconfirm(s){ if(s){ delete s.deliveryDays; delete s.deliveryFrom; } }
 // 🚚 زرار «سلّمته للشحن؟»
 function saleShipDialog(id){
   const s = DATA.sales.find(x => x.id === id); if(!s) return;
@@ -8002,7 +8030,7 @@ function registerSaleRecord(newSale, o){
   }
   if((Number(newSale.shippingPaid)||0) > 0.004 && (Number(newSale.shippingTotal)||0) > 0.004) newSale.shipCalc = 2;   // 🚚 الشحن محسوب مرة واحدة
   { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
-  { const _d = _dlInt((document.getElementById('saleDeliveryDays') || {}).value); if(_d !== null) newSale.deliveryDays = _d; }   // ⏱ مدة التسليم (v36)
+  { const _d = _dlInt((document.getElementById('saleDeliveryDays') || {}).value); if(_d !== null && saleIsConfirmed(newSale)) newSale.deliveryDays = _d; }   // ⏱ مدة التسليم (v36) — للطلب المؤكد بس (v45)
   { const _a = adPickerVals(AD_PICK_NEW); if(_a.c) setSaleAd(newSale, _a); }   // 📣 v43: الإعلان اللي جاب البيعة
   DATA.sales.push(newSale);
   if(o.pp.isPartial){
@@ -10888,7 +10916,8 @@ function openSaleEdit(id){
   }
   adPickerFill(AD_PICK_EDIT, { c: s.adCampaignId, s: s.adSetId, a: s.adId });   // 📣 v43
   { const _n = document.getElementById('saleEditNotes'); if(_n) _n.value = s.notes || ''; }   // 📝
-  { const _d = document.getElementById('saleEditDeliveryDays'); if(_d){ const _v = _dlInt(s.deliveryDays); _d.value = _v === null ? '' : _v; } }   // ⏱
+  { const _d = document.getElementById('saleEditDeliveryDays'); if(_d){ const _v = saleIsConfirmed(s) ? _dlInt(s.deliveryDays) : null; _d.value = _v === null ? '' : _v; } }   // ⏱
+  { const _l = document.getElementById('saleEditDeliveryLbl'); if(_l) _l.textContent = saleIsConfirmed(s) ? (s.deliveryFrom ? `⏱ مدة التسليم (أيام من يوم التأكيد ${dlPretty(s.deliveryFrom)})` : '⏱ مدة التسليم (أيام من تاريخ الطلب)') : '⏱ مدة التسليم (أيام من النهارده)'; }
   document.getElementById('saleEditDate').value = s.date||'';
   document.getElementById('saleEditPrice').value = s.salePrice;
   const paidNow = (s.paidNow !== undefined && s.paidNow !== null) ? s.paidNow : s.salePrice;
@@ -11014,6 +11043,8 @@ function saleEditOrderChanged(){
   row.style.display = on ? '' : 'none';
   const fu = document.getElementById('saleEditFollowUp');
   if(on && fu && !fu.value) fu.value = todayLocal();
+  // ⏱ v45: مدة التسليم للطلب المؤكد بس
+  const dr = document.getElementById('saleEditDeliveryRow'); if(dr) dr.style.display = ord === 'تم التأكيد' ? '' : 'none';
 }
 function closeSaleEdit(){
   document.getElementById('saleEditCard').style.display = 'none';
@@ -11038,7 +11069,16 @@ async function saveSaleEdit(){
   if(cid){ const c = DATA.customers.find(x=>x.id===cid); if(c){ s.customer = c.name; s.customerId = c.id; (DATA.debts || []).forEach(db => { if(db.saleId === s.id){ db.customerId = c.id; db.customerName = c.name; } }); } }   // 🔗
   s.source = document.getElementById('saleEditSource').value;
   { const _n = document.getElementById('saleEditNotes'); if(_n){ const _t = _n.value.trim(); if(_t) s.notes = _t; else delete s.notes; } }   // 📝 ملاحظة البيعة
-  { const _d = document.getElementById('saleEditDeliveryDays'); if(_d){ const _v = _dlInt(_d.value); if(_v === null) delete s.deliveryDays; else s.deliveryDays = _v; } }   // ⏱ مدة التسليم
+  const _ordNew = (document.getElementById('saleEditOrder') || {}).value, _wasConfE = saleIsConfirmed(s);
+  let _askDl = false;
+  if(_ordNew === 'تم التأكيد'){
+    const _d = document.getElementById('saleEditDeliveryDays');
+    const _v = _d ? _dlInt(_d.value) : null;
+    if(!_wasConfE){
+      // ⏱ v45: اتأكد دلوقتي — لو كتب المدة جوه النافذة العدّ من النهارده، ولو فاضية بنسأل
+      if(_v === null) _askDl = true; else { s.deliveryDays = _v; s.deliveryFrom = todayLocal(); }
+    } else if(_d){ if(_v === null){ delete s.deliveryDays; delete s.deliveryFrom; } else s.deliveryDays = _v; }   // ⏱ مدة التسليم
+  } else if(_ordNew !== 'ملغي') clearDeliveryOnUnconfirm(s);
   const newDate = document.getElementById('saleEditDate').value; if(newDate) s.date = newDate;
   const _adChange = setSaleAd(s, adPickerVals(AD_PICK_EDIT));   // 📣 v43: الحملة ← المجموعة ← الإعلان
   const ord = document.getElementById('saleEditOrder').value;
@@ -11059,6 +11099,7 @@ async function saveSaleEdit(){
   }
   const _depWasInCash = depositInCash(s) > 0.01;   // v37.1: العربون كان داخل الخزنة قبل التعديل؟
   s.orderStatus = ord;
+  if(_askDl) await askDeliveryOnConfirm(s, null);   // ⏱ v45
   // عكس أي توزيع ربح قديم ثم إعادة الحساب
   if(s.profitDistributed){ reverseDistribution('sale', s.id); s.profitDistributed=false; }
   const newPrice = parseFloat(document.getElementById('saleEditPrice').value)||0;
@@ -12358,9 +12399,14 @@ async function updateOrderStatus(id, value){
     if(d===null){ renderSalesLog(); return; }
     s.followUpDate = d || today;
   }
+  const _wasConf = saleIsConfirmed(s), _prevDays = _dlInt(s.deliveryDays);
   s.orderStatus = value;
   if(!s.history) s.history = [];
   s.history.push({ status: 'طلب: '+value, date: todayLocal() });
+  // ⏱ v45: مدة التسليم بتتحدد لحظة التأكيد — والطلب اللي رجع غير مؤكد مالوش عدّاد
+  let _dlSet = null;
+  if(value === 'تم التأكيد' && !_wasConf) _dlSet = await askDeliveryOnConfirm(s, _prevDays);
+  else if(value !== 'تم التأكيد') clearDeliveryOnUnconfirm(s);
   // v37.1: العربون بيدخل الخزنة لما الطلب يتأكد، ويطلع لو رجع لحالة غير مؤكدة
   const _depMove = syncDepositByOrderStatus(s, todayLocal());
   if(_depMove !== 'none') s.history.push({ status: _depMove==='in' ? 'عربون دخل الخزنة' : 'عربون اتعلّق', date: todayLocal(), detail: `العربون ${fmt(s.deposit)}` });
@@ -12369,6 +12415,7 @@ async function updateOrderStatus(id, value){
   if(typeof renderDashboard==='function') renderDashboard();
   if(typeof refreshDashCalendarUI==='function') refreshDashCalendarUI();
   if(typeof renderCash==='function') renderCash();
+  if(_dlSet != null) uiToast(`⏱ ميعاد التسليم: ${dlPretty(dlAddDays(s.deliveryFrom, _dlSet))}`, 'ok');
   if(_depMove === 'in') alert(`✅ الطلب اتأكد — عربون ${fmt(s.deposit)} جنيه دخل الخزنة بتاريخ النهارده.`);
   else if(_depMove === 'out') alert(`⏳ الطلب بقى «${value}» — عربون ${fmt(s.deposit)} جنيه اتشال من الخزنة وبقى معلّق لحد ما الطلب يتأكد.`);
 }
