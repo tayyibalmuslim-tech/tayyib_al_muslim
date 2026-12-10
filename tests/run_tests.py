@@ -678,9 +678,9 @@ async def t_purch_cust(b):
       s.customer = c.name; s.customerId = c.id; c.area = 'الدقي'; c.street = 'التحرير';
       const txt = buildOrderInfoText(s);
       s.customer = old; s.customerId = oldCid;
-      return { order: labels.indexOf('المحافظة') === labels.indexOf('المنطقة') - 1 && labels.includes('المحافظة'), gov: c.governorate, found, addr: txt.split('\\n').find(l => l.startsWith('📍')) };
+      return { order: labels.includes('المحافظة') && (labels[labels.indexOf('المحافظة') + 1] || '').startsWith('العنوان'), gov: c.governorate, found, addr: txt.split('\\n').find(l => l.startsWith('📍')) };
     }""")
-    check('🏙 خانة «المحافظة» قبل «المنطقة» وبتتحفظ وبيتبحث فيها', r['order'] and r['gov'] == 'الجيزة' and r['found'], r)
+    check('🏙 خانة «المحافظة» قبل «العنوان» وبتتحفظ وبيتبحث فيها', r['order'] and r['gov'] == 'الجيزة' and r['found'], r)
     check('🏙 العنوان في نسخ الطلبية بيبدأ بالمحافظة', r['addr'] == '📍 العنوان: الجيزة — الدقي — التحرير', r)
     await page.evaluate("showTab('log')"); await page.wait_for_timeout(300)
     r = await page.evaluate("""async () => {
@@ -1256,6 +1256,56 @@ async def t_sale_sections_remember(b):
     check('📂 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_customer_address(b):
+    """🏠 المنطقة والشارع بقوا خانة واحدة «العنوان» نص حر — والبيانات القديمة بتتدمج"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      const out = {};
+      // الداتا القديمة: منطقة وشارع منفصلين → «المنطقة — الشارع»
+      const d = JSON.parse(JSON.stringify(DATA));
+      d.customers.push({ id:'cOld', name:'عميل قديم', area:'مدينة نصر', street:'عباس العقاد 12', governorate:'القاهرة' });
+      d.customers.push({ id:'cOld2', name:'عميل منطقة بس', area:'الدقي', street:'' });
+      d.areaOrder = ['مدينة نصر']; d.streetOrder = ['x'];
+      const m = migrate(d) || d;
+      const o1 = m.customers.find(c => c.id === 'cOld'), o2 = m.customers.find(c => c.id === 'cOld2');
+      out.mig = o1.address === 'مدينة نصر — عباس العقاد 12' && !('area' in o1) && !('street' in o1) && o2.address === 'الدقي' && !m.areaOrder && !m.streetOrder;
+      // الفورم: خانة نص حر واحدة (مفيش قوايم منسدلة للمنطقة والشارع)
+      showTab('customers');
+      const inp = document.getElementById('customerFormAddress');
+      out.input = !!inp && inp.tagName === 'INPUT' && inp.type === 'text' && !document.getElementById('customerFormArea') && !document.getElementById('customerFormStreet');
+      document.getElementById('customerFormName').value = 'عميل العنوان';
+      document.getElementById('customerFormPhone').value = '01000000012';
+      setCustomerGov('الجيزة');
+      inp.value = '  فيصل — شارع العشرين، عمارة 5 الدور التالت  ';
+      saveCustomer();
+      const c = DATA.customers.find(x => x.name === 'عميل العنوان');
+      out.saved = c && c.address === 'فيصل — شارع العشرين، عمارة 5 الدور التالت' && !('area' in c) && !('street' in c);
+      out.full = custFullAddress(c) === 'الجيزة — فيصل — شارع العشرين، عمارة 5 الدور التالت';
+      out.table = document.getElementById('customersTable').textContent.includes('شارع العشرين') && document.getElementById('customersTable').querySelector('tr').textContent.includes('العنوان');
+      // البحث بالعنوان
+      document.getElementById('customerSearch').value = 'العشرين'; renderCustomers();
+      out.search = document.getElementById('customersTable').textContent.includes('عميل العنوان');
+      document.getElementById('customerSearch').value = ''; renderCustomers();
+      // التعديل من الفورم بيرجّع العنوان في الخانة
+      editCustomer(c.id); out.editFill = document.getElementById('customerFormAddress').value === c.address;
+      document.getElementById('customerFormAddress').value = 'الهرم'; saveCustomer();
+      out.edited = c.address === 'الهرم';
+      // التعديل في السطر
+      inlineEditCustomer(c.id);
+      const row = document.getElementById('inline-row-' + c.id), ai = row && row.querySelector('[data-field="address"]');
+      out.inlineInput = !!ai && ai.tagName === 'INPUT' && !row.querySelector('select[data-field="area"]');
+      ai.value = 'المهندسين — شارع شهاب'; saveInlineEdit(c.id);
+      out.inlineSaved = c.address === 'المهندسين — شارع شهاب';
+      // ترتيب «المحافظة ثم العنوان» شغال من غير أخطاء
+      setCustomerSort('area'); setCustomerSort('date');
+      return out; }""")
+    check('🏠 البيانات القديمة: المنطقة والشارع اتدمجوا في «العنوان» (المنطقة — الشارع)', r['mig'], r)
+    check('🏠 فورم العميل فيه خانة «العنوان» نص حر بدل قايمتي المنطقة والشارع', r['input'], r)
+    check('🏠 العنوان بيتحفظ وبيظهر في الجدول ومع المحافظة', r['saved'] and r['full'] and r['table'], r)
+    check('🏠 البحث بالعنوان، والتعديل من الفورم ومن السطر', r['search'] and r['editFill'] and r['edited'] and r['inlineInput'] and r['inlineSaved'], r)
+    check('🏠 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1331,7 +1381,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
