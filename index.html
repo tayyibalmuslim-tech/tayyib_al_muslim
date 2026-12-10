@@ -3970,6 +3970,7 @@ function migrate(d){
   delete d._shareholdersPasswordHash;   // 🔐 باسورد المساهمين اتلغى
   if(!d.debts) d.debts = [];
   if(!d.plannedPurchases) d.plannedPurchases = [];
+  d.plannedPurchases = mergePlannedDuplicates(d.plannedPurchases).list;   // v37.4: البنود المكررة بتتجمع في خانة واحدة
   if(d.woodBalance === undefined) d.woodBalance = 0;
   if(!d.woodBalanceLog) d.woodBalanceLog = []; // {id, date, type:'deposit'|'consume', amount, note}
   if(d.stickerBalance === undefined) d.stickerBalance = 0;          // v37.2: رصيد مقدم لدى مورد الاستيكرات
@@ -8321,6 +8322,7 @@ async function renameInventoryItem(cat, oldName){
     if(boxSupplyName()===oldName) DATA._boxSupplyName = newName;
   }
   (DATA.plannedPurchases||[]).forEach(pp=>{ if(pp.linked && pp.invItem===oldName) pp.invItem = newName; });
+  DATA.plannedPurchases = mergePlannedDuplicates(DATA.plannedPurchases||[]).list;   // v37.4: لو الاسم الجديد كان موجود في القايمة
 
   saveData(DATA);
   if(typeof populateSelects==='function') populateSelects();
@@ -13082,6 +13084,35 @@ function updatePlannedAutoPrice(){
   out.value = qty > 0 ? `${fmt(unit*qty)} جنيه` : '';
   if(hint) hint.textContent = `آخر سعر: ${fmt(unit)} جنيه/${lbl}`;
 }
+// ════════ v37.4: دمج البنود المكررة في قايمة الشراء المخطط لها ════════
+// نفس الصنف لو اتسجل مرتين بيتجمع في نفس الخانة (الكمية والمبلغ بيتجمعوا):
+//   - المربوط بالمخزون: نفس نوع الصنف + نفس الصنف
+//   - الحر (مش مربوط): نفس الوصف (من غير فرق المسافات والهمزات والتاء المربوطة)
+function plannedMergeKey(it){
+  if(!it) return '';
+  if(it.linked && it.invItem) return 'inv|' + (it.invType||'') + '|' + it.invItem;
+  return 'txt|' + _normAr(String(it.desc||'').replace(/\s+/g,' ').trim());
+}
+// بتجمع «add» جوه «into» — بترجع into
+function _mergePlannedInto(into, add){
+  into.expectedAmount = Math.round(((Number(into.expectedAmount)||0) + (Number(add.expectedAmount)||0)) * 100) / 100;
+  if(into.linked) into.expectedQty = Math.round(((Number(into.expectedQty)||0) + (Number(add.expectedQty)||0)) * 1000) / 1000;
+  into.mergedCount = (Number(into.mergedCount)||1) + (Number(add.mergedCount)||1);
+  if((add.dateAdded||'') > (into.lastAdded || into.dateAdded || '')) into.lastAdded = add.dateAdded;
+  return into;
+}
+// بتدمج أي تكرار في القايمة — البند بيفضل في مكان أول ظهور ليه
+function mergePlannedDuplicates(list){
+  const out = [], byKey = {};
+  let merged = 0;
+  (list||[]).forEach(it=>{
+    const k = plannedMergeKey(it);
+    if(k && k !== 'txt|' && byKey[k]){ _mergePlannedInto(byKey[k], it); merged++; }
+    else { out.push(it); if(k) byKey[k] = it; }
+  });
+  return { list: out, merged };
+}
+
 function addPlannedPurchase(){
   let desc = document.getElementById('plannedDesc').value.trim();
   const amount = parseFloat(document.getElementById('plannedAmount').value)||0;
@@ -13096,13 +13127,25 @@ function addPlannedPurchase(){
   };
   if(linked && !item.invItem){ alert('اختر الصنف من المخزون'); return; }
   if(linked && item.expectedQty<=0){ alert('اكتب الكمية المتوقعة'); return; }
-  DATA.plannedPurchases.push(item);
+  // v37.4: لو الصنف موجود في القايمة قبل كده — يتجمع في نفس الخانة بدل ما يتكرر
+  const _key = plannedMergeKey(item);
+  const _existing = DATA.plannedPurchases.find(p=> plannedMergeKey(p) === _key);
+  let _mergedMsg = '';
+  if(_existing){
+    _mergePlannedInto(_existing, item);
+    _mergedMsg = `🔁 «${_existing.desc}» كان موجود في القايمة — اتجمع في نفس الخانة` +
+      (_existing.linked ? `، والكمية بقت ${fmt(_existing.expectedQty)} ${invUnitLabel(_existing.invType, _existing.invItem)}` : '') +
+      ((Number(_existing.expectedAmount)||0) > 0 ? ` والمبلغ المتوقع بقى ${fmt(_existing.expectedAmount)} جنيه` : '') + '.';
+  } else {
+    DATA.plannedPurchases.push(item);
+  }
   saveData(DATA);
   document.getElementById('plannedDesc').value='';
   document.getElementById('plannedAmount').value='';
   document.getElementById('plannedQty').value='';
   updatePlannedAutoPrice();
   renderPlannedPurchases();
+  if(_mergedMsg) alert(_mergedMsg);
 }
 // 🗑 بيتمسح على طول، ومعاه «↩ تراجع» 6 ثواني
 function removePlannedPurchase(id){ return uiWithUndo('اتمسح البند من قايمة الشراء', () => _removePlannedPurchase_do(id)); }
@@ -13162,11 +13205,11 @@ function renderPlannedPurchases(){
   } else {
     list.forEach(item=>{
       h += `<tr>
-        <td>${item.desc}</td>
+        <td>${item.desc}${(Number(item.mergedCount)||1) > 1 ? ` <span class="muted" style="font-size:max(var(--fs-min), 11px);" title="اتسجل ${item.mergedCount} مرات واتجمع في خانة واحدة">🔁 ×${item.mergedCount}</span>` : ''}</td>
         <td>${item.linked ? `${item.invItem} <span class="muted">(${item.expectedQty} ${item.invType==='oil'?'جم':item.invType==='material'?'وحدة':'قطعة'})</span>` : '—'}</td>
         <td>${sfmt(item.expectedAmount)} جنيه</td>
         <td>${(()=>{ if(!item.linked) return '—'; const u = invUnitPrice(item.invType, item.invItem); return u > 0 ? `${sfmt(u*(Number(item.expectedQty)||0))} جنيه <span class="muted">(${sfmt(u)}/${invUnitLabel(item.invType, item.invItem)})</span>` : '<span class="muted">مفيش سعر</span>'; })()}</td>
-        <td>${item.dateAdded}</td>
+        <td>${item.dateAdded}${item.lastAdded && item.lastAdded !== item.dateAdded ? `<br><span class="muted" style="font-size:max(var(--fs-min), 11px);">آخر إضافة: ${item.lastAdded}</span>` : ''}</td>
         <td style="white-space:nowrap;">
           <button class="btn small" onclick="markPlannedPurchaseDone('${item.id}')">✅ تم الشراء</button>
           <button class="btn secondary small" onclick="removePlannedPurchase('${item.id}')">حذف</button>
