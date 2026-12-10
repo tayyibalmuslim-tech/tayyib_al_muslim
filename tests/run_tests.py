@@ -1106,6 +1106,72 @@ async def t_mix_recipe(b):
     check('🧪 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_sale_ads(b):
+    """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    sid = await page.evaluate("(() => { const s = DATA.sales.find(x => x.orderStatus !== 'ملغي' && !x.isShareholder); return s ? s.id : null; })()")
+    r = await page.evaluate("""async (sid) => {
+      window.__uiAuto = { answer: '1' }; showTab('log'); openSaleEdit(sid);
+      const card = document.getElementById('saleEditCard');
+      const out = { secs: card.querySelectorAll('.se-sec').length, foot: !!card.querySelector('.se-foot'), chips: card.querySelectorAll('.se-chip').length,
+        fuHidden: getComputedStyle(document.getElementById('saleEditFollowUpRow')).display === 'none',
+        setDisabled: document.getElementById('saleEditAdSet').disabled, adDisabled: document.getElementById('saleEditAd').disabled };
+      const pick = async (lvl, id, name) => { window.__uiAuto = { answer: name }; const el = document.getElementById(id); el.value = '__new__'; await adPickerChange(lvl, AD_PICK_EDIT); return el.value; };
+      out.c = await pick('c', 'saleEditAdCampaign', 'حملة تجربة');
+      out.setOn = !document.getElementById('saleEditAdSet').disabled;
+      out.s = await pick('s', 'saleEditAdSet', 'مجموعة تجربة');
+      out.a = await pick('a', 'saleEditAd', 'إعلان تجربة');
+      window.__uiAuto = { answer: '1' };
+      await saveSaleEdit();
+      const s = DATA.sales.find(x => x.id === sid);
+      out.saved = { c: s.adCampaignId === out.c, s: s.adSetId === out.s, a: s.adId === out.a, label: saleAdLabel(s) };
+      out.hist = (s.history || []).slice(-1)[0].detail || '';
+      openSaleEdit(sid);
+      out.reopen = [document.getElementById('saleEditAdCampaign').value, document.getElementById('saleEditAdSet').value, document.getElementById('saleEditAd').value].join('|') === [out.c, out.s, out.a].join('|');
+      closeSaleEdit();
+      return out; }""", sid)
+    check('✏️ نافذة التعديل متقسّمة أقسام (عميل، إعلان، فلوس، طلب، ملاحظات، منتج) وزرار الحفظ ثابت تحت وفيه ملخص فوق', r['secs'] >= 6 and r['foot'] and r['chips'] >= 4, r)
+    check('📣 المجموعة والإعلان مقفولين لحد ما تختار الحملة، وميعاد التواصل مستخبي لو الطلب مش «طلب التأجيل»', r['setDisabled'] and r['adDisabled'] and r['fuHidden'] and r['setOn'], r)
+    check('📣 «➕ جديد» بيضيف الحملة والمجموعة والإعلان ويختارهم، والحفظ بيربطهم بالبيعة', all(r['saved'][k] for k in 'csa') and r['saved']['label'] == 'حملة تجربة › مجموعة تجربة › إعلان تجربة', r)
+    check('📣 التعديل اتسجل في سجل البيعة، ولما تفتح النافذة تاني الاختيارات موجودة', 'الإعلان' in r['hist'] and r['reopen'], r)
+    r2 = await page.evaluate("""async (sid) => {
+      const s = DATA.sales.find(x => x.id === sid);
+      window.__uiAuto = { answer: 'إعلان معدّل' }; await adManagerRename('a', s.adCampaignId, s.adSetId, s.adId);
+      const short = saleAdLabel(s, true);
+      showTab('log'); document.getElementById('salesSearch').value = 'معدّل'; renderSalesLog();
+      const cnt = Number(document.getElementById('totalCount').textContent);
+      const shown = document.getElementById('tab-log').innerText.includes('إعلان معدّل');
+      document.getElementById('salesSearch').value = ''; renderSalesLog();
+      showTab('customers'); renderEditableLists();
+      const mgr = document.getElementById('adManagerList').textContent;
+      window.__uiAuto = { answer: '1' };
+      openSaleEdit(sid); document.getElementById('saleEditOrder').value = 'طلب التأجيل'; saleEditOrderChanged();
+      const fuShown = getComputedStyle(document.getElementById('saleEditFollowUpRow')).display !== 'none';
+      document.getElementById('saleEditFollowUp').value = '2030-01-15'; await saveSaleEdit();
+      const fu = DATA.sales.find(x => x.id === sid).followUpDate;
+      await adManagerDelete('c', s.adCampaignId, '', '');
+      return { short, cnt, shown, mgr, fuShown, fu, gone: !s.adCampaignId && !s.adSetId && !s.adId && DATA.adCampaigns.length === 0 }; }""", sid)
+    check('📣 تغيير اسم الإعلان بيوصل للبيعة، والبحث في سجل المبيعات بيلاقيها باسم الإعلان', r2['short'] == 'إعلان معدّل' and r2['cnt'] == 1 and r2['shown'], r2)
+    check('📣 قوائم الإعلانات في تبويب العملاء بتعرض الشجرة وعدد الطلبات', 'حملة تجربة' in r2['mgr'] and 'إعلان معدّل' in r2['mgr'] and '1 طلب' in r2['mgr'], r2['mgr'][:300])
+    check('📞 «طلب التأجيل» بيظهر خانة ميعاد التواصل، والميعاد بيتحفظ', r2['fuShown'] and r2['fu'] == '2030-01-15', r2)
+    check('🗑 مسح الحملة بيفك ربط البيعات من غير ما يمسحها', r2['gone'], r2)
+    # تسجيل بيعة جديدة بإعلان
+    r3 = await page.evaluate(SALE_SET + """
+      DATA.readyPerfumes.push({ id:'rpAd', oilName:'زيت تجربة إعلان', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:20, remaining:20, dateMade:todayLocal() });
+      const cid = adAddItem('c', 'حملة البيع'); const ssid = adAddItem('s', 'مجموعة البيع', cid); const aid = adAddItem('a', 'إعلان البيع', cid, ssid);
+      saveData(DATA); populateSelects(); showTab('sale'); setSaleMode('ready');
+      __set('readyPerfumeSaleSelect', 'rpAd'); __set('customerSelect', DATA.customers[0].id); __set('saleQty', 1); __set('salePrice', 200);
+      __set('saleAdCampaign', cid); __set('saleAdSet', ssid); __set('saleAd', aid);
+      const n0 = DATA.sales.length;
+      ({ n0, cid, ssid, aid })""")
+    await page.wait_for_timeout(450)
+    await page.click('#confirmBtn'); await page.wait_for_timeout(600)
+    r4 = await page.evaluate("(() => { const s = DATA.sales[DATA.sales.length - 1]; return { n: DATA.sales.length, c: s.adCampaignId, s: s.adSetId, a: s.adId, keep: document.getElementById('saleAd').value }; })()")
+    check('🛒 «تسجيل بيعة» فيه التلات قوائم، والبيعة الجديدة بتتسجل بالإعلان (وبيفتكر آخر إعلان زي المصدر)',
+          r4['n'] == r3['n0'] + 1 and r4['c'] == r3['cid'] and r4['s'] == r3['ssid'] and r4['a'] == r3['aid'] and r4['keep'] == r3['aid'], (r3, r4))
+    check('📣 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
@@ -1115,7 +1181,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

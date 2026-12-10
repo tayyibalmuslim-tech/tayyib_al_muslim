@@ -871,6 +871,33 @@
   .se-overlay #saleEditCard{width:min(780px, 100%); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow:auto; margin:0; box-shadow:0 18px 50px rgba(0,0,0,.3); overscroll-behavior:contain;}
   .se-head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
   .se-head h2{margin:0;}
+  /* ✏️ v43: نافذة تعديل البيعة متقسّمة أقسام واضحة، وزرار الحفظ ثابت تحت */
+  #saleEditCard .se-sum{display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 14px;}
+  #saleEditCard .se-chip{background:var(--surface-3); border:1px solid var(--line); border-radius:999px; padding:3px 11px; font-size:13px; color:var(--ink-2); line-height:1.6;}
+  #saleEditCard .se-chip b{color:var(--ink);}
+  #saleEditCard .se-sec{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:0 0 12px; background:var(--surface-2);}
+  #saleEditCard .se-sec-h{font-weight:700; font-size:14.5px; color:var(--accent); margin:0 0 10px; display:flex; align-items:center; gap:6px;}
+  #saleEditCard .se-sec .grid{gap:10px 14px;}
+  #saleEditCard .se-hint{font-size:12.5px; color:var(--ink-3); margin:8px 0 0; line-height:1.65;}
+  #saleEditCard details.se-sec > summary{cursor:pointer; list-style:none;}
+  #saleEditCard details.se-sec > summary::-webkit-details-marker{display:none;}
+  #saleEditCard details.se-sec > summary .se-sec-h{margin:0;}
+  #saleEditCard details.se-sec > summary .se-sec-h::after{content:'▾'; margin-inline-start:auto; color:var(--ink-3); font-size:13px;}
+  #saleEditCard details.se-sec[open] > summary .se-sec-h{margin-bottom:10px;}
+  #saleEditCard details.se-sec[open] > summary .se-sec-h::after{content:'▴';}
+  #saleEditCard .se-prod{font-size:13.5px; line-height:1.8;}
+  #saleEditCard .se-prod table{font-size:12.5px; margin:6px 0;}
+  #saleEditCard .se-foot{position:sticky; bottom:0; z-index:3; display:flex; gap:8px; margin-top:6px; padding:12px 0 2px; background:var(--card); border-top:1px solid var(--line); box-shadow:0 -10px 14px -12px rgba(0,0,0,.25);}
+  #saleEditCard .se-foot .btn{flex:1; justify-content:center; margin:0;}
+  .sale-ad-tag{font-size:12px; color:var(--ink-3); white-space:nowrap;}
+  /* 📣 v43: قوائم الإعلانات (حملة ← مجموعة ← إعلان) */
+  .adm-c{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:var(--surface-2);}
+  .adm-s{margin-top:8px; margin-inline-start:14px; padding-inline-start:10px; border-inline-start:2px solid var(--line);}
+  .adm-a{margin-top:6px; margin-inline-start:14px;}
+  .adm-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .adm-row .muted{font-size:12px;}
+  .adm-row .btn{padding:2px 8px; min-height:0; margin:0;}
+  .adm-add{margin-top:6px;}
   html.se-open, html.se-open body{overflow:hidden;}
   @media (max-width:760px){
     .se-overlay{align-items:flex-end; padding:0;}
@@ -1536,6 +1563,18 @@
           <div class="field">
             <label>مصدر البيعة</label>
             <select id="saleSource"></select>
+          </div>
+          <div class="field">
+            <label for="saleAdCampaign">📣 الحملة الإعلانية</label>
+            <select id="saleAdCampaign" onchange="adPickerChange('c', AD_PICK_NEW)"></select>
+          </div>
+          <div class="field">
+            <label for="saleAdSet">👥 المجموعة الإعلانية</label>
+            <select id="saleAdSet" onchange="adPickerChange('s', AD_PICK_NEW)"></select>
+          </div>
+          <div class="field">
+            <label for="saleAd">🖼 الإعلان</label>
+            <select id="saleAd" onchange="adPickerChange('a', AD_PICK_NEW)"></select>
           </div>
         </div>
       </div>
@@ -2244,6 +2283,15 @@
     </div>
 
     <div class="card">
+      <details id="adManagerBox">
+        <summary style="cursor:pointer; color:var(--accent); font-weight:bold;">📣 قوائم الإعلانات (الحملة ← المجموعة الإعلانية ← الإعلان)</summary>
+        <p class="muted" style="margin-top:8px;">الأسماء دي بتظهر في «تسجيل بيعة» و«تعديل البيعة»، عشان تعرف كل بيعة جت من أنهي إعلان. تغيير الاسم هنا بيوصل لكل البيعات المربوطة بيه، وجنب كل اسم عدد الطلبات اللي جت منه.</p>
+        <div id="adManagerList"></div>
+        <button class="btn small" style="margin-top:6px;" onclick="adManagerAdd('c')">➕ حملة جديدة</button>
+      </details>
+    </div>
+
+    <div class="card">
       <details>
         <summary style="cursor:pointer; color:var(--accent); font-weight:bold;">ترتيب ظهور المناطق والشوارع (اختر الترتيب اللي يظهر بيه)</summary>
         <p class="muted">استخدم ▲▼ لترتيب المناطق والشوارع زي ما تحب. الترتيب ده بيتطبّق لما تختار «المنطقة ثم الشارع» في «ترتيب حسب».</p>
@@ -2424,52 +2472,78 @@
       </div>
       <div class="card" id="saleEditCard" style="display:none; border:2px solid var(--accent2);" role="dialog" aria-modal="true" aria-labelledby="saleEditTitle">
         <div class="se-head"><h2 id="saleEditTitle">✏️ تعديل البيعة</h2><button type="button" class="ui-x" onclick="closeSaleEdit()" aria-label="إغلاق">✕</button></div>
-        <div id="saleEditSummary" class="muted" style="margin:-4px 0 10px; font-size:13.5px;"></div>
+        <div id="saleEditSummary" class="se-sum"></div>
         <input type="hidden" id="saleEditId">
-        <div class="grid">
-          <div class="field"><label for="saleEditCustomer">العميل</label><select id="saleEditCustomer" onchange="_saleEditCustInfo()"></select>
-            <button type="button" class="btn secondary small" style="margin-top:6px; align-self:flex-start;" onclick="saleEditCustomerDialog()">👤 تعديل بيانات العميل</button>
-            <span id="saleEditCustInfo" class="muted" style="font-size:12.5px;"></span></div>
-          <div class="field"><label>المصدر</label>
-            <select id="saleEditSource">
-              <option value="إعلانات فيسبوك">إعلانات فيسبوك</option>
-              <option value="صديق">صديق</option>
-              <option value="عرض في الشارع على المحلات">عرض في الشارع على المحلات</option>
-              <option value="تيك توك">تيك توك</option>
-              <option value="انستجرام">انستجرام</option>
-              <option value="واتساب">واتساب</option>
-              <option value="معرفة شخصية">معرفة شخصية</option>
-              <option value="زيارة محل">زيارة محل</option>
-              <option value="أخرى">أخرى</option>
-            </select>
+
+        <section class="se-sec">
+          <div class="se-sec-h">👤 العميل والمصدر</div>
+          <div class="grid">
+            <div class="field"><label for="saleEditCustomer">العميل</label><select id="saleEditCustomer" onchange="_saleEditCustInfo()"></select>
+              <button type="button" class="btn secondary small" style="margin-top:6px; align-self:flex-start;" onclick="saleEditCustomerDialog()">👤 تعديل بيانات العميل</button>
+              <span id="saleEditCustInfo" class="muted" style="font-size:12.5px;"></span></div>
+            <div class="field"><label for="saleEditSource">مصدر البيعة</label><select id="saleEditSource"></select></div>
+            <div class="field"><label for="saleEditDate">📅 تاريخ البيعة</label><input type="date" id="saleEditDate"></div>
           </div>
-          <div class="field"><label>التاريخ</label><input type="date" id="saleEditDate"></div>
-          <div class="field"><label>سعر البيع (جنيه)</label><input type="number" id="saleEditPrice" oninput="updateSaleEditDebtDisplay()"></div>
-          <div class="field" id="saleEditDepositRow"><label>💵 العربون المدفوع مقدم (جنيه)</label><input type="number" id="saleEditDeposit" min="0" oninput="updateSaleEditDebtDisplay()"><span id="saleEditDepositNote" class="muted" style="font-size:max(var(--fs-min), 11px);"></span></div>
-          <div class="field" id="saleEditPaidNowRow"><label>المبلغ المدفوع فعلياً (جنيه)</label><input type="number" id="saleEditPaidNow" oninput="updateSaleEditDebtDisplay()"></div>
-          <div class="field" id="saleEditDebtRow"><label>المتبقي كدين</label><span id="saleEditDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--danger-soft);color:var(--bad);font-weight:bold;">0 جنيه</span></div>
-          <div class="field"><label>حالة العملية</label>
-            <select id="saleEditStatus">
-              <option value="تجهيز">تجهيز</option><option value="تسليم">تسليم</option>
-              <option value="تحصيل">تحصيل</option><option value="منتهي">منتهي</option>
-            </select>
+        </section>
+
+        <section class="se-sec">
+          <div class="se-sec-h">📣 الإعلان اللي جاب البيعة</div>
+          <div class="grid">
+            <div class="field"><label for="saleEditAdCampaign">الحملة الإعلانية</label><select id="saleEditAdCampaign" onchange="adPickerChange('c', AD_PICK_EDIT)"></select></div>
+            <div class="field"><label for="saleEditAdSet">المجموعة الإعلانية</label><select id="saleEditAdSet" onchange="adPickerChange('s', AD_PICK_EDIT)"></select></div>
+            <div class="field"><label for="saleEditAd">الإعلان</label><select id="saleEditAd" onchange="adPickerChange('a', AD_PICK_EDIT)"></select></div>
           </div>
-          <div class="field"><label for="saleEditDeliveryDays">⏱ مدة التسليم (أيام)</label><input type="number" id="saleEditDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="فاضي = من غير عدّاد"></div>
-          <div class="field" style="grid-column:1 / -1;"><label for="saleEditNotes">📝 ملاحظات البيعة</label>
-            <textarea id="saleEditNotes" rows="2" placeholder="أي ملاحظة تخص البيعة دي..." style="resize:vertical;"></textarea>
+          <p class="se-hint">مش لاقي الاسم؟ اختار «➕ … جديد» من آخر القايمة. ولتغيير الأسماء أو مسحها: تبويب العملاء ← «📣 قوائم الإعلانات».</p>
+        </section>
+
+        <section class="se-sec">
+          <div class="se-sec-h">💰 الفلوس</div>
+          <div class="grid">
+            <div class="field"><label for="saleEditPrice">سعر البيع (جنيه)</label><input type="number" id="saleEditPrice" oninput="updateSaleEditDebtDisplay()"></div>
+            <div class="field" id="saleEditDepositRow"><label for="saleEditDeposit">💵 العربون المدفوع مقدم (جنيه)</label><input type="number" id="saleEditDeposit" min="0" oninput="updateSaleEditDebtDisplay()"><span id="saleEditDepositNote" class="muted" style="font-size:max(var(--fs-min), 11px);"></span></div>
+            <div class="field" id="saleEditPaidNowRow"><label for="saleEditPaidNow">المبلغ المدفوع فعلياً (جنيه)</label><input type="number" id="saleEditPaidNow" oninput="updateSaleEditDebtDisplay()"></div>
+            <div class="field" id="saleEditDebtRow"><label>المتبقي كدين</label><span id="saleEditDebtDisplay" style="display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--danger-soft);color:var(--bad);font-weight:bold;">0 جنيه</span></div>
           </div>
-          <div class="field"><label>حالة الطلب</label>
-            <select id="saleEditOrder">
-              <option value="لم يتم التأكيد">لم يتم التأكيد</option>
-              <option value="تم التأكيد">تم التأكيد</option>
-              <option value="طلب التأجيل">طلب التأجيل</option>
-              <option value="ملغي">❌ ملغي — يرجّع المكونات للمخزون</option>
-            </select>
+        </section>
+
+        <section class="se-sec">
+          <div class="se-sec-h">📦 الطلب والتسليم</div>
+          <div class="grid">
+            <div class="field"><label for="saleEditOrder">حالة الطلب</label>
+              <select id="saleEditOrder" onchange="saleEditOrderChanged()">
+                <option value="لم يتم التأكيد">لم يتم التأكيد</option>
+                <option value="تم التأكيد">تم التأكيد</option>
+                <option value="طلب التأجيل">طلب التأجيل</option>
+                <option value="ملغي">❌ ملغي — يرجّع المكونات للمخزون</option>
+              </select>
+            </div>
+            <div class="field" id="saleEditFollowUpRow" style="display:none;"><label for="saleEditFollowUp">📞 ميعاد التواصل الجاي</label><input type="date" id="saleEditFollowUp"></div>
+            <div class="field"><label for="saleEditStatus">حالة العملية</label>
+              <select id="saleEditStatus">
+                <option value="تجهيز">تجهيز</option><option value="تسليم">تسليم</option>
+                <option value="تحصيل">تحصيل</option><option value="منتهي">منتهي</option>
+              </select>
+            </div>
+            <div class="field"><label for="saleEditDeliveryDays">⏱ مدة التسليم (أيام)</label><input type="number" id="saleEditDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="فاضي = من غير عدّاد"></div>
           </div>
+          <div class="row" style="margin-top:10px;"><button type="button" class="btn secondary small" onclick="saleShipDialog(document.getElementById('saleEditId').value)">🚚 بيانات التسليم لشركة الشحن</button></div>
+        </section>
+
+        <section class="se-sec">
+          <div class="se-sec-h"><label for="saleEditNotes" style="margin:0; font:inherit; color:inherit;">📝 ملاحظات البيعة</label></div>
+          <textarea id="saleEditNotes" rows="2" placeholder="أي ملاحظة تخص البيعة دي..." style="width:100%; resize:vertical;"></textarea>
+        </section>
+
+        <details class="se-sec" id="saleEditProductBox">
+          <summary><div class="se-sec-h">🧴 المنتج والتكلفة (للعرض بس)</div></summary>
+          <div id="saleEditProduct" class="se-prod"></div>
+          <p class="se-hint">المنتج والتكلفة مش بيتغيّروا من هنا، عشان المخزون والأرباح يفضلوا مظبوطين. لو المنتج نفسه غلط: غيّر «حالة الطلب» لـ«ملغي» (بيرجّع المكونات للمخزون) وسجّل البيعة من جديد. ولو غيّرت السعر أو المدفوع، الربح وتوزيع المساهمين والدين المرتبط بالبيعة بيتعدّلوا تلقائياً.</p>
+        </details>
+
+        <div class="se-foot">
+          <button class="btn" onclick="saveSaleEdit()">💾 حفظ التعديل</button>
+          <button class="btn secondary" onclick="closeSaleEdit()">إلغاء</button>
         </div>
-        <p class="muted">التكلفة والمنتج مش بيتغيّروا هنا. لو غيّرت السعر أو المدفوع، الربح وتوزيع المساهمين والدين المرتبط بالبيعة يتعدّلوا تلقائياً.</p>
-        <button class="btn" onclick="saveSaleEdit()">حفظ التعديل</button>
-        <button class="btn secondary" onclick="closeSaleEdit()">إلغاء</button>
       </div>
       <table id="salesTable"></table>
     </div>
@@ -4133,6 +4207,7 @@ function migrate(d){
   if(!d.streetOrder) d.streetOrder = [];
   if(!d.storeTypes) d.storeTypes = ['محل','زبون','عميل فردي','محل عطور','سوبر ماركت','متجر أونلاين','صالون / سبا','أخرى'];
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
+  if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
   // إضافة فترة التواصل (بالأيام) للعملاء
   (d.customers||[]).forEach(c=>{ if(c.contactDays===undefined) c.contactDays = 0; });
 
@@ -4951,7 +5026,8 @@ function saleLiveUpdate(){
 }
 function _saleCurrentChoices(){
   const g = id => { const e = document.getElementById(id); return e ? e.value : null; };
-  return { mode: saleMode, source: g('saleSource'), bottle: g('bottleSelect'), percent: g('oilPercent'), agedBottle: g('agedBottleSelect'), deliveryDays: g('saleDeliveryDays') };
+  let ad = null; try{ ad = adPickerVals(AD_PICK_NEW); }catch(e){}   // 📣 v43: آخر إعلان (زي المصدر بالظبط)
+  return { mode: saleMode, source: g('saleSource'), bottle: g('bottleSelect'), percent: g('oilPercent'), agedBottle: g('agedBottleSelect'), deliveryDays: g('saleDeliveryDays'), ad };
 }
 // بيرجّع آخر اختيارات (نوع البيعة، المصدر، مقاس الزجاجة، التركيز)
 function _saleRestoreChoices(){
@@ -4966,6 +5042,7 @@ function _saleRestoreChoices(){
   };
   setIf('saleSource', v.source); setIf('bottleSelect', v.bottle); setIf('oilPercent', v.percent); setIf('agedBottleSelect', v.agedBottle);
   setIf('saleDeliveryDays', v.deliveryDays); if(typeof updateSaleDeliveryHint === 'function') updateSaleDeliveryHint();   // ⏱ آخر مدة تسليم
+  if(v.ad && v.ad.c){ try{ adPickerFill(AD_PICK_NEW, v.ad); }catch(e){} }   // 📣 v43: آخر إعلان
 }
 function _saleSecByMark(mark){
   return Array.from(document.querySelectorAll('#tab-sale .sale-section')).find(sec => { const l = sec.querySelector('.sale-section-label'); return l && l.textContent.trim().startsWith(mark); });
@@ -6227,6 +6304,7 @@ function toggleBuyerType(){
 // ---------- populate selects ----------
 function populateSelects(){
   if(typeof populateSelectLists === 'function') populateSelectLists();   // مصدر البيعة ونوع المحل — من أول فتح للتطبيق
+  try{ adPickerFill(AD_PICK_NEW, adPickerVals(AD_PICK_NEW)); }catch(e){ console.warn(e); }   // 📣 v43
   const oilSelect = document.getElementById('oilSelect');
   oilSelect.innerHTML = '';
   Object.keys(DATA.oils).sort().forEach(name=>{
@@ -7709,6 +7787,7 @@ function registerSaleRecord(newSale, o){
   if((Number(newSale.shippingPaid)||0) > 0.004 && (Number(newSale.shippingTotal)||0) > 0.004) newSale.shipCalc = 2;   // 🚚 الشحن محسوب مرة واحدة
   { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
   { const _d = _dlInt((document.getElementById('saleDeliveryDays') || {}).value); if(_d !== null) newSale.deliveryDays = _d; }   // ⏱ مدة التسليم (v36)
+  { const _a = adPickerVals(AD_PICK_NEW); if(_a.c) setSaleAd(newSale, _a); }   // 📣 v43: الإعلان اللي جاب البيعة
   DATA.sales.push(newSale);
   if(o.pp.isPartial){
     const cid = o.buyerIsShareholder ? null : document.getElementById('customerSelect').value;
@@ -7840,6 +7919,7 @@ function resetSaleFormAfterConfirm(){
   });
   toggleSaleComponentFields();
   populateSelects();
+  adPickerFill(AD_PICK_NEW, {});   // 📣 v43: كل بيعة جديدة بتبدأ من غير إعلان
   { const _um=document.getElementById('useMix'); if(_um && _um.checked){ _um.checked=false; document.getElementById('useMixWrap').classList.remove('checked'); _mixComponents=[{source:'oil',name:'',percent:60},{source:'oil',name:'',percent:40}]; toggleMixMode(); } }
   if(typeof renderSaleCart==='function') renderSaleCart();
 }
@@ -10413,6 +10493,165 @@ async function updateSaleStatus(id, value){
   if(typeof refreshDashCalendarUI==='function') refreshDashCalendarUI();
 }
 
+// ──────── 📣 v43: الحملات الإعلانية (حملة ← مجموعة إعلانية ← إعلان) ────────
+// كل بيعة ممكن تتربط بإعلان: s.adCampaignId / s.adSetId / s.adId — بالرقم الثابت، فتغيير الاسم بيوصل لكل البيعات
+const AD_NEW = '__new__';
+const AD_PICK_EDIT = { c:'saleEditAdCampaign', s:'saleEditAdSet', a:'saleEditAd' };
+const AD_PICK_NEW  = { c:'saleAdCampaign', s:'saleAdSet', a:'saleAd' };
+function adCampaigns(){ if(!Array.isArray(DATA.adCampaigns)) DATA.adCampaigns = []; return DATA.adCampaigns; }
+function _adCamp(cid){ return cid ? adCampaigns().find(c => c.id === cid) || null : null; }
+function _adSet(camp, sid){ return (camp && sid) ? (camp.adSets || []).find(x => x.id === sid) || null : null; }
+function _adAd(set, aid){ return (set && aid) ? (set.ads || []).find(x => x.id === aid) || null : null; }
+function saleAdInfo(s){
+  if(!s || !s.adCampaignId) return null;
+  const c = _adCamp(s.adCampaignId); if(!c) return null;
+  const st = _adSet(c, s.adSetId), ad = _adAd(st, s.adId);
+  return { campaign: c.name || '', adSet: st ? (st.name || '') : '', ad: ad ? (ad.name || '') : '' };
+}
+// short = اسم أدق مستوى بس (الإعلان، ولو مش موجود المجموعة، ولو مش موجودة الحملة)
+function saleAdLabel(s, short){
+  const i = saleAdInfo(s); if(!i) return '';
+  return short ? (i.ad || i.adSet || i.campaign) : [i.campaign, i.adSet, i.ad].filter(Boolean).join(' › ');
+}
+// بيربط البيعة بالإعلان (أو بيفك الربط) — وبيرجّع {before, after} لو حاجة اتغيّرت
+function setSaleAd(s, v){
+  const before = saleAdLabel(s);
+  if(v && v.c){
+    s.adCampaignId = v.c;
+    if(v.s) s.adSetId = v.s; else delete s.adSetId;
+    if(v.s && v.a) s.adId = v.a; else delete s.adId;
+  } else { delete s.adCampaignId; delete s.adSetId; delete s.adId; }
+  const after = saleAdLabel(s);
+  return before !== after ? { before, after } : null;
+}
+function _adOpts(list, newLabel, emptyLabel){
+  return `<option value="">${emptyLabel || '— بدون —'}</option>` + (list || []).map(x => `<option value="${_uiEsc(x.id)}">${_uiEsc(x.name)}</option>`).join('') + `<option value="${AD_NEW}">${newLabel}</option>`;
+}
+// بيملا التلات قوائم (كل قايمة بتعتمد على اللي قبلها)
+function adPickerFill(ids, vals){
+  vals = vals || {};
+  const cEl = document.getElementById(ids.c), sEl = document.getElementById(ids.s), aEl = document.getElementById(ids.a);
+  if(!cEl || !sEl || !aEl) return;
+  const camp = _adCamp(vals.c), set = _adSet(camp, vals.s), ad = _adAd(set, vals.a);
+  cEl.innerHTML = _adOpts(adCampaigns(), '➕ حملة جديدة…', '— مش من إعلان —');
+  cEl.value = camp ? camp.id : '';
+  sEl.innerHTML = camp ? _adOpts(camp.adSets, '➕ مجموعة جديدة…') : '<option value="">— اختار الحملة الأول —</option>';
+  sEl.value = set ? set.id : ''; sEl.disabled = !camp;
+  aEl.innerHTML = set ? _adOpts(set.ads, '➕ إعلان جديد…') : '<option value="">— اختار المجموعة الأول —</option>';
+  aEl.value = ad ? ad.id : ''; aEl.disabled = !set;
+  cEl.dataset.prev = cEl.value; sEl.dataset.prev = sEl.value; aEl.dataset.prev = aEl.value;
+}
+function adPickerVals(ids){
+  const g = k => { const el = document.getElementById(ids[k]); const v = (el && !el.disabled) ? el.value : ''; return v === AD_NEW ? '' : v; };
+  const c = g('c'), st = c ? g('s') : '', a = st ? g('a') : '';
+  return { c, s: st, a };
+}
+function adRefreshPickers(){
+  [AD_PICK_EDIT, AD_PICK_NEW].forEach(ids => { if(document.getElementById(ids.c)) adPickerFill(ids, adPickerVals(ids)); });
+}
+// بيضيف اسم جديد (أو بيرجّع الموجود لو نفس الاسم) — وبيرجّع رقمه
+function adAddItem(level, name, cid, sid){
+  name = String(name || '').trim(); if(!name) return null;
+  let list;
+  if(level === 'c') list = adCampaigns();
+  else if(level === 's'){ const c = _adCamp(cid); if(!c) return null; list = c.adSets = c.adSets || []; }
+  else { const st = _adSet(_adCamp(cid), sid); if(!st) return null; list = st.ads = st.ads || []; }
+  const ex = list.find(x => _normAr(x.name) === _normAr(name));
+  if(ex) return ex.id;
+  const item = { id: uid(), name };
+  if(level === 'c') item.adSets = []; else if(level === 's') item.ads = [];
+  list.push(item);
+  saveData(DATA);
+  try{ renderAdManager(); }catch(e){ console.warn(e); }
+  return item.id;
+}
+const _AD_TXT = { c:['📣 حملة إعلانية جديدة','اسم الحملة'], s:['👥 مجموعة إعلانية جديدة','اسم المجموعة الإعلانية'], a:['🖼 إعلان جديد','اسم الإعلان'] };
+async function _adAskName(level, cur){
+  const T = _AD_TXT[level];
+  const r = await uiDialog({ title: cur ? '✏️ تغيير الاسم' : T[0], okText: cur ? 'حفظ' : 'إضافة',
+    fields:[{ key:'v', type:'text', label:T[1], value: cur || '', required:true, placeholder:'زي ما هو مكتوب في مدير الإعلانات' }] });
+  return r ? String(r.v || '').trim() : '';
+}
+async function adPickerChange(level, ids){
+  const el = document.getElementById(ids[level]); if(!el) return;
+  const cur = adPickerVals(ids);
+  if(el.value === AD_NEW){
+    const name = await _adAskName(level);
+    const id = name ? adAddItem(level, name, cur.c, cur.s) : null;
+    if(!id){ adPickerFill(ids, { c: document.getElementById(ids.c).dataset.prev, s: document.getElementById(ids.s).dataset.prev, a: document.getElementById(ids.a).dataset.prev }); return; }
+    if(level === 'c'){ cur.c = id; cur.s = ''; cur.a = ''; }
+    else if(level === 's'){ cur.s = id; cur.a = ''; }
+    else cur.a = id;
+    uiToast('اتضاف ✓', 'ok');
+  } else {
+    if(level === 'c' && cur.c !== el.dataset.prev){ cur.s = ''; cur.a = ''; }
+    if(level === 's' && cur.s !== el.dataset.prev){ cur.a = ''; }
+  }
+  adPickerFill(ids, cur);
+  if(ids === AD_PICK_NEW || ids === AD_PICK_EDIT) adRefreshPickers();   // القايمة التانية تشوف الاسم الجديد كمان
+}
+// ── إدارة القوائم (تبويب العملاء) ──
+function _adUseText(key, id){
+  const list = (DATA.sales || []).filter(x => x[key] === id && x.orderStatus !== 'ملغي');
+  const conf = list.filter(x => x.orderStatus === 'تم التأكيد').length;
+  return `${list.length} طلب${list.length ? ` · ${conf} مؤكد` : ''}`;
+}
+function renderAdManager(){
+  const el = document.getElementById('adManagerList'); if(!el) return;
+  const camps = adCampaigns();
+  if(!camps.length){ el.innerHTML = '<p class="muted" style="margin:8px 0;">لسه مفيش حملات — اضغط «➕ حملة جديدة».</p>'; return; }
+  const btns = (lvl, c, st, a) => `<button type="button" class="btn secondary small" onclick="adManagerRename('${lvl}','${c}','${st || ''}','${a || ''}')" title="تغيير الاسم" aria-label="تغيير الاسم">✏️</button>`
+    + `<button type="button" class="btn danger small" onclick="adManagerDelete('${lvl}','${c}','${st || ''}','${a || ''}')" title="مسح" aria-label="مسح">🗑</button>`;
+  el.innerHTML = camps.map(c => `<div class="adm-c">
+    <div class="adm-row"><b>📣 ${_uiEsc(c.name)}</b><span class="muted">${_adUseText('adCampaignId', c.id)}</span>${btns('c', c.id)}</div>
+    ${(c.adSets || []).map(st => `<div class="adm-s">
+      <div class="adm-row">👥 <b>${_uiEsc(st.name)}</b><span class="muted">${_adUseText('adSetId', st.id)}</span>${btns('s', c.id, st.id)}</div>
+      ${(st.ads || []).map(ad => `<div class="adm-a adm-row">🖼 ${_uiEsc(ad.name)}<span class="muted">${_adUseText('adId', ad.id)}</span>${btns('a', c.id, st.id, ad.id)}</div>`).join('')}
+      <button type="button" class="btn secondary small adm-add" onclick="adManagerAdd('a','${c.id}','${st.id}')">➕ إعلان</button>
+    </div>`).join('')}
+    <button type="button" class="btn secondary small adm-add" onclick="adManagerAdd('s','${c.id}')">➕ مجموعة إعلانية</button>
+  </div>`).join('');
+}
+function _adAfterListChange(){
+  renderAdManager();
+  adRefreshPickers();
+  try{ if(typeof renderSalesLog === 'function') renderSalesLog(); }catch(e){ console.warn(e); }
+}
+async function adManagerAdd(level, cid, sid){
+  const name = await _adAskName(level);
+  if(!name) return;
+  if(adAddItem(level, name, cid, sid)){ _adAfterListChange(); uiToast('اتضاف ✓', 'ok'); }
+}
+function _adItem(level, cid, sid, aid){
+  const c = _adCamp(cid); if(level === 'c') return c;
+  const st = _adSet(c, sid); if(level === 's') return st;
+  return _adAd(st, aid);
+}
+async function adManagerRename(level, cid, sid, aid){
+  const it = _adItem(level, cid, sid, aid); if(!it) return;
+  const name = await _adAskName(level, it.name);
+  if(!name || name === it.name) return;
+  it.name = name;
+  saveData(DATA);
+  _adAfterListChange();
+  uiToast('الاسم اتغيّر في كل البيعات ✓', 'ok');
+}
+async function adManagerDelete(level, cid, sid, aid){
+  const it = _adItem(level, cid, sid, aid); if(!it) return;
+  const key = level === 'c' ? 'adCampaignId' : level === 's' ? 'adSetId' : 'adId';
+  const id = level === 'c' ? cid : level === 's' ? sid : aid;
+  const used = (DATA.sales || []).filter(x => x[key] === id);
+  const kids = level === 'c' ? ' وكل المجموعات والإعلانات اللي جواها' : level === 's' ? ' وكل الإعلانات اللي جواها' : '';
+  const ok = await uiConfirm(`🗑 مسح «${it.name}»${kids}؟` + (used.length ? `\nمربوط بيه ${used.length} بيعة — البيعات نفسها مش هتتمسح، بس هتبقى من غير ${level === 'a' ? 'إعلان' : level === 's' ? 'مجموعة وإعلان' : 'حملة'}.` : ''), { danger:true, okText:'امسح' });
+  if(!ok) return;
+  if(level === 'c'){ DATA.adCampaigns = adCampaigns().filter(x => x.id !== cid); used.forEach(x => { delete x.adCampaignId; delete x.adSetId; delete x.adId; }); }
+  else if(level === 's'){ const c = _adCamp(cid); if(c) c.adSets = (c.adSets || []).filter(x => x.id !== sid); used.forEach(x => { delete x.adSetId; delete x.adId; }); }
+  else { const st = _adSet(_adCamp(cid), sid); if(st) st.ads = (st.ads || []).filter(x => x.id !== aid); used.forEach(x => { delete x.adId; }); }
+  saveData(DATA);
+  _adAfterListChange();
+  uiToast('اتمسح', 'ok');
+}
+
 // ---------- تعديل البيعة ----------
 function openSaleEdit(id){
   const s = DATA.sales.find(x=>x.id===id);
@@ -10423,7 +10662,13 @@ function openSaleEdit(id){
   csel.innerHTML = '<option value="">— (سيب نفس الاسم الحالي) —</option>' + DATA.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
   const match = saleCustomerOf(s);   // 🔗 بالرقم الأول
   csel.value = match ? match.id : '';
-  document.getElementById('saleEditSource').value = s.source||'أخرى';
+  { // v43: مصادر البيعة من نفس القايمة اللي في «تسجيل بيعة» + أي مصدر قديم متسجل على البيعة
+    const ss = document.getElementById('saleEditSource'), cur = s.source || 'أخرى';
+    const list = [...new Set([...(DATA.saleSources || []), 'واتساب', 'معرفة شخصية', 'زيارة محل', cur, 'أخرى'].filter(Boolean))];
+    ss.innerHTML = list.map(x => `<option value="${_uiEsc(x)}">${_uiEsc(x)}</option>`).join('');
+    ss.value = cur;
+  }
+  adPickerFill(AD_PICK_EDIT, { c: s.adCampaignId, s: s.adSetId, a: s.adId });   // 📣 v43
   { const _n = document.getElementById('saleEditNotes'); if(_n) _n.value = s.notes || ''; }   // 📝
   { const _d = document.getElementById('saleEditDeliveryDays'); if(_d){ const _v = _dlInt(s.deliveryDays); _d.value = _v === null ? '' : _v; } }   // ⏱
   document.getElementById('saleEditDate').value = s.date||'';
@@ -10441,8 +10686,10 @@ function openSaleEdit(id){
   }
   document.getElementById('saleEditStatus').value = s.status||'تجهيز';
   document.getElementById('saleEditOrder').value = (s.orderStatus && s.orderStatus!=='ملغي') ? s.orderStatus : 'تم التأكيد';
-  { const sm = document.getElementById('saleEditSummary');
-    if(sm) sm.textContent = `${s.customer || '—'} · ${s.mode === 'multi' ? (s.items || []).length + ' أصناف' : [s.oil, s.bottle].filter(Boolean).join(' — ')} · ${s.date || ''}`; }
+  { const fu = document.getElementById('saleEditFollowUp'); if(fu) fu.value = /^\d{4}-\d{2}-\d{2}$/.test(s.followUpDate || '') ? s.followUpDate : ''; }
+  saleEditOrderChanged();
+  _saleEditRenderSummary(s);
+  _saleEditRenderProduct(s);
   _saleEditCustInfo();
   const card = document.getElementById('saleEditCard');
   card.style.display = 'block';
@@ -10500,7 +10747,7 @@ async function saleEditCustomerDialog(){
   // نحدّث القايمة جوه النافذة من غير ما نمسح تعديلات البيعة اللي لسه ما اتحفظتش
   if(csel){ const o = [...csel.options].find(x => x.value === c.id); if(o) o.textContent = c.name; }
   _saleEditCustInfo();
-  { const sm = document.getElementById('saleEditSummary'); if(sm && oldName !== c.name) sm.textContent = sm.textContent.replace(oldName, c.name); }
+  if(s) _saleEditRenderSummary(s);   // v43: الاسم الجديد بيوصل للملخص (البيعة اتحدّثت من propagateCustomerRename)
   try{ if(typeof renderCustomers === 'function') renderCustomers(); }catch(e){ console.warn(e); }
   try{ if(typeof populateSelects === 'function') populateSelects(); }catch(e){ console.warn(e); }
   _dlRefresh();
@@ -10516,6 +10763,39 @@ function updateSaleEditDebtDisplay(){
   const remaining = Math.max(total - paid, 0);
   const el = document.getElementById('saleEditDebtDisplay');
   if(el) el.innerHTML = fmt(remaining) + ' جنيه' + (paid > total ? ' <span style="color:var(--good);">(دفع زيادة)</span>' : '');
+}
+// v43: ملخص البيعة فوق النافذة (خانات صغيرة)
+function _saleEditRenderSummary(s){
+  const sm = document.getElementById('saleEditSummary'); if(!sm || !s) return;
+  const prod = s.mode === 'multi' ? `🧺 ${(s.items || []).length} أصناف` : ([s.oil, s.mode === 'bali' ? '' : s.bottle].filter(Boolean).join(' — ') || modeLabel(s.mode));
+  const ad = saleAdLabel(s, true);
+  sm.innerHTML = [
+    `👤 <b>${_uiEsc(s.customer || '—')}</b>`,
+    `🧴 ${_uiEsc(prod)}${(s.qty || 1) > 1 && s.mode !== 'multi' ? ` × ${_uiEsc(s.qty)}` : ''}`,
+    `📅 ${_uiEsc(s.date || '—')}`,
+    `💰 <b>${sfmt(s.salePrice)}</b> جنيه`,
+    ad ? `📣 ${_uiEsc(ad)}` : ''
+  ].filter(Boolean).map(x => `<span class="se-chip">${x}</span>`).join('');
+}
+// v43: المنتج والتكلفة للعرض بس جوه النافذة
+function _saleEditRenderProduct(s){
+  const pb = document.getElementById('saleEditProduct'); if(!pb || !s) return;
+  let h = `<div>🧴 <b>${_uiEsc(modeLabel(s.mode))}</b>`;
+  if(s.mode === 'multi' && Array.isArray(s.items)) h += `</div>${multiSaleItemsHtml(s)}`;
+  else h += ` — ${_uiEsc(dlProductLabel(s) || '—')}</div>`;
+  const pr = Number(s.profit) || 0;
+  h += `<div>💸 التكلفة: <b>${sfmt(s.cost)}</b> جنيه · 📈 الربح: <b style="color:${pr >= 0 ? 'var(--good)' : 'var(--bad)'};">${sfmt(s.profit)}</b> جنيه</div>`;
+  if(s.mode !== 'multi' && Number(s.shippingTotal) > 0) h += `<div>🚚 الشحن: تكلفة كاملة ${sfmt(s.shippingTotal)} — دفع العميل ${sfmt(s.shippingPaid)} جنيه</div>`;
+  pb.innerHTML = h;
+}
+// v43: ميعاد التواصل بيظهر بس لما الطلب «طلب التأجيل»
+function saleEditOrderChanged(){
+  const ord = (document.getElementById('saleEditOrder') || {}).value;
+  const row = document.getElementById('saleEditFollowUpRow'); if(!row) return;
+  const on = ord === 'طلب التأجيل';
+  row.style.display = on ? '' : 'none';
+  const fu = document.getElementById('saleEditFollowUp');
+  if(on && fu && !fu.value) fu.value = todayLocal();
 }
 function closeSaleEdit(){
   document.getElementById('saleEditCard').style.display = 'none';
@@ -10542,6 +10822,7 @@ async function saveSaleEdit(){
   { const _n = document.getElementById('saleEditNotes'); if(_n){ const _t = _n.value.trim(); if(_t) s.notes = _t; else delete s.notes; } }   // 📝 ملاحظة البيعة
   { const _d = document.getElementById('saleEditDeliveryDays'); if(_d){ const _v = _dlInt(_d.value); if(_v === null) delete s.deliveryDays; else s.deliveryDays = _v; } }   // ⏱ مدة التسليم
   const newDate = document.getElementById('saleEditDate').value; if(newDate) s.date = newDate;
+  const _adChange = setSaleAd(s, adPickerVals(AD_PICK_EDIT));   // 📣 v43: الحملة ← المجموعة ← الإعلان
   const ord = document.getElementById('saleEditOrder').value;
   // اختيار «ملغي» من فورم التعديل = نفس منطق الإلغاء الكامل (إرجاع المكونات للمخزون وعكس الأرباح)
   if(ord==='ملغي' && s.orderStatus!=='ملغي'){
@@ -10549,9 +10830,14 @@ async function saveSaleEdit(){
     cancelOrReturnSale(id);
     return;
   }
-  if(ord==='طلب التأجيل' && s.orderStatus!=='طلب التأجيل'){
-    const d = await uiPrompt('تاريخ التواصل القادم (YYYY-MM-DD):', todayLocal());
-    if(d) s.followUpDate = d;
+  if(ord==='طلب التأجيل'){
+    // v43: ميعاد التواصل بقى خانة جوه النافذة — ولو فاضية بنسأل زي الأول
+    const _fu = (document.getElementById('saleEditFollowUp') || {}).value || '';
+    if(_fu) s.followUpDate = _fu;
+    else if(s.orderStatus!=='طلب التأجيل'){
+      const d = await uiPrompt('تاريخ التواصل القادم (YYYY-MM-DD):', todayLocal());
+      if(d) s.followUpDate = d;
+    }
   }
   const _depWasInCash = depositInCash(s) > 0.01;   // v37.1: العربون كان داخل الخزنة قبل التعديل؟
   s.orderStatus = ord;
@@ -10645,6 +10931,7 @@ async function saveSaleEdit(){
   if(oldStatus !== s.status) changeDetails.push(`الحالة: ${oldStatus}←${s.status}`);
   if(extraPaidViaEdit > 0.01) changeDetails.push(`دفعة إضافية: ${extraPaidViaEdit.toFixed(2)} ج`);
   if(Math.abs(newDep - oldDep) > 0.01) changeDetails.push(`العربون: ${oldDep}←${newDep}`);   // v35.1
+  if(_adChange) changeDetails.push(`الإعلان: ${_adChange.before || '—'}←${_adChange.after || '—'}`);   // 📣 v43
   if(cashSync.action === 'created') changeDetails.push(`دخل الخزنة: ${cashSync.amount.toFixed(2)} ج بتاريخ ${cashSyncDate}`);
   else if(cashSync.action === 'updated') changeDetails.push(`تصحيح الداخل النقدي إلى: ${cashSync.amount.toFixed(2)} ج`);
   else if(cashSync.action === 'removed') changeDetails.push('اتشال الداخل النقدي (البيعة مبقتش منتهية)');
@@ -11486,6 +11773,7 @@ function populateSelectLists(){
 }
 
 function renderEditableLists(){
+  try{ renderAdManager(); }catch(e){ console.warn(e); }   // 📣 v43
   // أنواع المحلات
   const stEl = document.getElementById('storeTypesList');
   if(stEl){
@@ -11579,7 +11867,7 @@ function renderSalesLog(){
 
   // البحث النصي — يتخطّى لو البحث نفسه كان عن الملغية
   if(sq && !searchWantsCancelled){
-    filtered = filtered.filter(s=> [s.customer,s.oil,s.bottle,s.source,s.cancelReason,s.notes].some(v=> (v||'').toLowerCase().includes(sq)));   // 📝 الملاحظة كمان
+    filtered = filtered.filter(s=> [s.customer,s.oil,s.bottle,s.source,s.cancelReason,s.notes,saleAdLabel(s)].some(v=> (v||'').toLowerCase().includes(sq)));   // 📝 الملاحظة + 📣 الإعلان
   }
 
   // totals (تعكس الفلتر الحالي)
@@ -11662,7 +11950,7 @@ function renderSalesLog(){
         h += `<div class="sale-card${cancelled ? ' is-cancelled' : ''}">
           <div class="sc-top"><b class="sc-cust">${s.customer}</b><b class="sc-price">${sfmt(s.salePrice)} <small>جنيه</small></b></div>
           <div class="sc-prod">${productLabel}${qty > 1 && s.mode !== 'multi' ? ` <span class="sc-qty">× ${qty}</span>` : ''}</div>
-          <div class="sc-meta"><span>${modeLabel(s.mode)}</span><span>${s.source||'غير محدد'}</span><span>ربح <b style="color:${s.profit>=0?'var(--good)':'var(--bad)'}">${sfmt(s.profit)}</b></span>${s.shippingTotal > 0 ? `<span>شحن <b style="color:var(--bad)">−${sfmt(s.shippingNet)}</b></span>` : ''}</div>
+          <div class="sc-meta"><span>${modeLabel(s.mode)}</span><span>${s.source||'غير محدد'}</span>${saleAdLabel(s, true) ? `<span title="${_uiEsc(saleAdLabel(s))}">📣 ${_uiEsc(saleAdLabel(s, true))}</span>` : ''}<span>ربح <b style="color:${s.profit>=0?'var(--good)':'var(--bad)'}">${sfmt(s.profit)}</b></span>${s.shippingTotal > 0 ? `<span>شحن <b style="color:var(--bad)">−${sfmt(s.shippingNet)}</b></span>` : ''}</div>
           ${_due ? `<div class="sc-due">💳 متبقي على العميل: <b>${sfmt(_due)} جنيه</b></div>` : ''}
           ${_note ? `<div class="sc-note">📝 ${_uiEsc(_note)}</div>` : ''}
           ${dlLogHtml(s)}
@@ -11681,7 +11969,7 @@ function renderSalesLog(){
         return;
       }
       const shippingLabel = s.shippingTotal > 0 ? `<span title="كاملة: ${sfmt(s.shippingTotal)} | عميل: ${sfmt(s.shippingPaid)}" style="color:var(--bad)">−${sfmt(s.shippingNet)}</span>` : '—';
-      h += `<tr><td>${s.customer}</td><td>${s.source||'غير محدد'}</td><td>${modeLabel(s.mode)}</td><td>${productLabel}</td><td>${qty}</td><td>${wtLabel}</td>
+      h += `<tr><td>${s.customer}</td><td>${s.source||'غير محدد'}${saleAdLabel(s, true) ? `<br><span class="sale-ad-tag" title="${_uiEsc(saleAdLabel(s))}">📣 ${_uiEsc(saleAdLabel(s, true))}</span>` : ''}</td><td>${modeLabel(s.mode)}</td><td>${productLabel}</td><td>${qty}</td><td>${wtLabel}</td>
         <td>${sfmt(s.cost)}</td><td>${sfmt(s.salePrice)}${(()=>{ const _d=(DATA.debts||[]).find(d=>d.saleId===s.id && !d.settled); return _d && Number(_d.remaining)>0.01 ? `<br><span style="color:var(--bad);font-size:max(var(--fs-min), 11px);font-weight:bold;">💳 متبقي ${sfmt(_d.remaining)}</span>` : ''; })()}${depositBadgeHtml(s)}</td><td>${shippingLabel}</td>
         <td style="color:${s.profit>=0?'var(--good)':'var(--bad)'}">${sfmt(s.profit)}</td>
         <td><select class="statusPill status-${s.status}" onchange="updateSaleStatus('${s.id}', this.value)" ${cancelled?'disabled':''}>${statusOptions(s.status)}</select>${dlLogHtml(s, true)}</td>
