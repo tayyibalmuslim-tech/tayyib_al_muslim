@@ -2257,13 +2257,9 @@
           <label>المحافظة</label>
           <select id="customerFormGov"></select>
         </div>
-        <div class="field">
-          <label>المنطقة</label>
-          <select id="customerFormArea" onchange="onAreaStreetNew('area')"></select>
-        </div>
-        <div class="field">
-          <label>الشارع</label>
-          <select id="customerFormStreet" onchange="onAreaStreetNew('street')"></select>
+        <div class="field" style="grid-column:span 2;">
+          <label for="customerFormAddress">العنوان (المنطقة والشارع)</label>
+          <input type="text" id="customerFormAddress" placeholder="مثال: مدينة نصر — شارع عباس العقاد 12" autocomplete="off">
         </div>
         <div class="field">
           <label>آخر تواصل</label>
@@ -2320,21 +2316,13 @@
     </div>
 
     <div class="card">
-      <details>
-        <summary style="cursor:pointer; color:var(--accent); font-weight:bold;">ترتيب ظهور المناطق والشوارع (اختر الترتيب اللي يظهر بيه)</summary>
-        <p class="muted">استخدم ▲▼ لترتيب المناطق والشوارع زي ما تحب. الترتيب ده بيتطبّق لما تختار «المنطقة ثم الشارع» في «ترتيب حسب».</p>
-        <div id="areaStreetOrderBox"></div>
-      </details>
-    </div>
-
-    <div class="card">
       <h2>قائمة العملاء</h2>
       <div class="toolbar">
-        <input type="text" id="customerSearch" placeholder="🔍 ابحث بالاسم أو الهاتف أو المحافظة أو المنطقة أو الشارع..." style="width:300px;" oninput="renderCustomers()">
+        <input type="text" id="customerSearch" placeholder="🔍 ابحث بالاسم أو الهاتف أو المحافظة أو العنوان..." style="width:300px;" oninput="renderCustomers()">
         <label style="margin:0;">ترتيب حسب:</label>
         <select id="customerSort" onchange="setCustomerSort(this.value)" style="width:220px;">
           <option value="date">تاريخ الإضافة (الأحدث)</option>
-          <option value="area">المنطقة ثم الشارع</option>
+          <option value="area">المحافظة ثم العنوان</option>
           <option value="name">الاسم</option>
         </select>
       </div>
@@ -4063,7 +4051,7 @@ function defaultData(){
     sectionB: { investor: { name:"المستثمر", contribution:0 }, owner: { name:"مازن" } }
   };
 
-  return { bottles, oils, materials, equipment, supplies, baliTypes, bali, baliMixes, baliBatches, standTypes, standBatches, readyPerfumes, customers, agingTypes, agingUnits, sales: [], shareholders, expenses: [], cashAdjustments: [], capitalData, debts: [], paymentEvents: [], plannedPurchases: [], woodBalance: 0, woodBalanceLog: [], stickerBalance: 0, stickerBalanceLog: [], _seedCustomersV1:true, _weightMigrated:true, areaOrder:[], streetOrder:[] };
+  return { bottles, oils, materials, equipment, supplies, baliTypes, bali, baliMixes, baliBatches, standTypes, standBatches, readyPerfumes, customers, agingTypes, agingUnits, sales: [], shareholders, expenses: [], cashAdjustments: [], capitalData, debts: [], paymentEvents: [], plannedPurchases: [], woodBalance: 0, woodBalanceLog: [], stickerBalance: 0, stickerBalanceLog: [], _seedCustomersV1:true, _weightMigrated:true };
 }
 
 function migrate(d){
@@ -4177,6 +4165,14 @@ function migrate(d){
   if(!d.customers) d.customers = [];
   d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = todayLocal(); if(c.governorate===undefined) c.governorate=''; if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; if(c.lastContact===undefined) c.lastContact=''; if(c.nextContact===undefined) c.nextContact=''; });
   if(!d._seedCustomersV1){ SEED_CUSTOMERS.forEach(c=>d.customers.push({ id:uid(), contactMethod:'زيارة محل', dateAdded:todayLocal(), ...c })); d._seedCustomersV1 = true; }
+  // 🏠 v47: «المنطقة» و«الشارع» بقوا خانة واحدة «العنوان» (نص حر) — القديم بيتدمج «المنطقة — الشارع»
+  d.customers.forEach(c => {
+    const a = String(c.area || '').trim(), st = String(c.street || '').trim();
+    if(c.address === undefined || c.address === null) c.address = '';
+    if(a || st){ const old = [a, st].filter(Boolean).join(' — '); c.address = String(c.address || '').trim() ? (String(c.address).includes(old) ? c.address : c.address + ' — ' + old) : old; }
+    delete c.area; delete c.street;
+  });
+  delete d.areaOrder; delete d.streetOrder;
   if(!d.shareholders) d.shareholders = def.shareholders;
   if(!d.shareholders.sectionA) d.shareholders.sectionA = [];
   if(!d.shareholders.sectionB) d.shareholders.sectionB = def.shareholders.sectionB;
@@ -4231,8 +4227,6 @@ function migrate(d){
   if(!d.expenses) d.expenses = [];
   d.expenses.forEach(e=>{ if(!e.id) e.id = uid(); if(e.affectsProfit===undefined) e.affectsProfit=true; if(e.affectsInventory===undefined) e.affectsInventory=false; });
   if(!d.cashAdjustments) d.cashAdjustments = [];
-  if(!d.areaOrder) d.areaOrder = [];
-  if(!d.streetOrder) d.streetOrder = [];
   if(!d.storeTypes) d.storeTypes = ['محل','زبون','عميل فردي','محل عطور','سوبر ماركت','متجر أونلاين','صالون / سبا','أخرى'];
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
   if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
@@ -5876,7 +5870,7 @@ function renderDashboard(){
     } else {
       due.forEach(c=>{
         const overdue = c.nextContact < today;
-        h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${[c.governorate, c.area, c.street].filter(x=>String(x||'').trim()).join(' / ') || '—'}</td>
+        h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${_uiEsc(custFullAddress(c, ' / ')) || '—'}</td>
           <td style="color:${overdue?'var(--bad)':'var(--good)'};">${c.nextContact}${overdue?' ⚠️ فات':''}</td>
           <td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td></tr>`;
       });
@@ -5983,9 +5977,16 @@ function dlProductLabel(s){
   if(s.mode === 'multi' && Array.isArray(s.items)) return `🧺 ${s.items.length} أصناف`;
   return [s.oil, s.mode === 'bali' ? '' : s.bottle].filter(Boolean).join(' — ') + ((s.qty || 1) > 1 ? ` × ${s.qty}` : '');
 }
+// 🏠 v47: العنوان = خانة واحدة نص حر (ولو فيه بيانات قديمة لسه ما اتدمجتش بنقراها)
+function custAddress(c){
+  if(!c) return '';
+  const a = String(c.address || '').trim();
+  return a || [c.area, c.street].map(x => String(x || '').trim()).filter(Boolean).join(' — ');
+}
+function custFullAddress(c, sep){ return c ? [String(c.governorate || '').trim(), custAddress(c)].filter(Boolean).join(sep || ' — ') : ''; }
 function dlCustAddr(s){
   const c = (typeof saleCustomerOf === 'function') ? saleCustomerOf(s) : null;
-  return c ? [c.governorate, c.area, c.street].map(x => String(x || '').trim()).filter(Boolean).join(' — ') : '';
+  return custFullAddress(c);
 }
 function dlShipShort(s, today){
   const ci = saleCourierInfo(s, today); if(!ci) return '';
@@ -10970,7 +10971,7 @@ function _saleEditCustInfo(){
   const sid = (document.getElementById('saleEditId') || {}).value || '';
   const c = id ? DATA.customers.find(x => x.id === id) : saleCustomerOf(DATA.sales.find(x => x.id === sid));
   if(!c){ el.textContent = ''; return; }
-  const addr = [c.governorate, c.area, c.street].map(x => String(x || '').trim()).filter(Boolean).join(' — ');
+  const addr = custFullAddress(c);
   el.textContent = [c.phone ? '📞 ' + c.phone : '', addr ? '📍 ' + addr : '📍 من غير عنوان'].filter(Boolean).join(' · ');
 }
 // 👤 تعديل بيانات العميل من جوه نافذة تعديل البيعة
@@ -10985,14 +10986,13 @@ async function saleEditCustomerDialog(){
       { key: 'name', type: 'text', label: 'الاسم', value: c.name || '', required: true },
       { key: 'phone', type: 'text', label: 'رقم الهاتف', value: c.phone || '' },
       { key: 'governorate', type: 'select', label: 'المحافظة', value: c.governorate || '', html: govOptionsHtml(c.governorate || ''), hint: 'مدة الشحن بتتحسب من المحافظة' },
-      { key: 'area', type: 'text', label: 'المنطقة', value: c.area || '', list: distinctCustomerValues('area') },
-      { key: 'street', type: 'text', label: 'الشارع / العنوان بالتفصيل', value: c.street || '', list: distinctCustomerValues('street') },
+      { key: 'address', type: 'text', label: 'العنوان (المنطقة والشارع)', value: custAddress(c), placeholder: 'مثال: مدينة نصر — شارع عباس العقاد 12' },
       { key: 'notes', type: 'textarea', label: 'ملاحظات العميل', value: c.notes || '', rows: 2 }
     ] });
   if(!r) return;
   const oldName = c.name;
   c.name = String(r.name).trim(); c.phone = String(r.phone || '').trim();
-  c.governorate = r.governorate || ''; c.area = String(r.area || '').trim(); c.street = String(r.street || '').trim(); c.notes = String(r.notes || '').trim();
+  c.governorate = r.governorate || ''; setCustAddress(c, r.address); c.notes = String(r.notes || '').trim();
   if(oldName !== c.name) propagateCustomerRename(c, oldName);   // 🔗 الاسم الجديد بيوصل لكل بيعاته وديونه
   saveData(DATA);
   // نحدّث القايمة جوه النافذة من غير ما نمسح تعديلات البيعة اللي لسه ما اتحفظتش
@@ -11728,105 +11728,29 @@ function setCustomerGov(val){
   const sel = document.getElementById('customerFormGov'); if(!sel) return;
   sel.innerHTML = govOptionsHtml(val); sel.value = val || '';
 }
-function populateAreaStreetSelects(selectedArea, selectedStreet){
-  selectedArea = selectedArea || ''; selectedStreet = selectedStreet || '';
-  { const g = document.getElementById('customerFormGov'); if(g && !g.options.length) setCustomerGov(''); }
-  const areaSel = document.getElementById('customerFormArea');
-  const streetSel = document.getElementById('customerFormStreet');
-  if(areaSel){
-    const areas = distinctCustomerValues('area');
-    if(selectedArea && !areas.includes(selectedArea)) areas.push(selectedArea);
-    areaSel.innerHTML = '<option value="">— اختر المنطقة —</option>' + areas.map(a=>`<option value="${a}">${a}</option>`).join('') + '<option value="__new__">➕ إضافة منطقة جديدة...</option>';
-    areaSel.value = selectedArea;
-  }
-  if(streetSel){
-    const streets = distinctCustomerValues('street');
-    if(selectedStreet && !streets.includes(selectedStreet)) streets.push(selectedStreet);
-    streetSel.innerHTML = '<option value="">— اختر الشارع —</option>' + streets.map(s=>`<option value="${s}">${s}</option>`).join('') + '<option value="__new__">➕ إضافة شارع جديد...</option>';
-    streetSel.value = selectedStreet;
-  }
-}
-async function onAreaStreetNew(which){
-  const sel = document.getElementById(which==='area' ? 'customerFormArea' : 'customerFormStreet');
-  if(!sel) return;
-  if(sel.value === '__new__'){
-    const label = which==='area' ? 'المنطقة' : 'الشارع';
-    const v = (await uiPrompt('اكتب اسم '+label+' الجديد:') || '').trim();
-    if(v){
-      if(!Array.from(sel.options).some(o=>o.value===v)){
-        const opt = document.createElement('option'); opt.value=v; opt.textContent=v;
-        sel.insertBefore(opt, sel.options[sel.options.length-1]);
-      }
-      sel.value = v;
-    } else {
-      sel.value = '';
-    }
-  }
-}
+// 🏠 v47: خانة «العنوان» نص حر (مكان قايمتي المنطقة والشارع)
+function setCustAddress(c, v){ if(!c) return; c.address = String(v || '').trim(); delete c.area; delete c.street; }
+function ensureCustomerGovSelect(){ const g = document.getElementById('customerFormGov'); if(g && !g.options.length) setCustomerGov(''); }
 function statusPillHtml(status){
   const m = { 'كاش':['#e3f3e1','#2e7d32'], 'آجل':['#fdf3e0','#9a6b00'], 'متوقف':['#fbe5e3','#c0392b'] };
   const c = m[status] || ['#eee','#555'];
   return `<span class="pill" style="background:${c[0]};color:${c[1]};">${status||'—'}</span>`;
 }
-// ترتيب ظهور المناطق والشوارع (يدوي بالأسهم)
-function syncOrder(which, skipSave){
-  const field = which==='area' ? 'area' : 'street';
-  const key = which==='area' ? 'areaOrder' : 'streetOrder';
-  if(!DATA[key]) DATA[key]=[];
-  const distinct = distinctCustomerValues(field);
-  const before = DATA[key].join('|');
-  DATA[key] = DATA[key].filter(x=>distinct.includes(x));
-  distinct.forEach(x=>{ if(!DATA[key].includes(x)) DATA[key].push(x); });
-  if(!skipSave && DATA[key].join('|') !== before) saveData(DATA);
-  return DATA[key];
-}
-function moveOrder(which, name, dir){
-  const key = which==='area' ? 'areaOrder' : 'streetOrder';
-  syncOrder(which);
-  const arr = DATA[key];
-  const i = arr.indexOf(name);
-  if(i<0) return;
-  const j = i + dir;
-  if(j<0 || j>=arr.length) return;
-  const t = arr[i]; arr[i]=arr[j]; arr[j]=t;
-  saveData(DATA);
-  renderCustomers();
-}
-function renderAreaStreetOrder(){
-  const el = document.getElementById('areaStreetOrderBox');
-  if(!el) return;
-  const areas = syncOrder('area');
-  const streets = syncOrder('street');
-  const listHtml = (which, arr)=> arr.length ? arr.map((x,i)=>{
-    const esc = String(x).replace(/'/g, "\\'");
-    return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);">
-      <button class="btn secondary small" onclick="moveOrder('${which}','${esc}',-1)" ${i===0?'disabled':''}>▲</button>
-      <button class="btn secondary small" onclick="moveOrder('${which}','${esc}',1)" ${i===arr.length-1?'disabled':''}>▼</button>
-      <span>${x}</span></div>`;
-  }).join('') : '<span class="muted">لا يوجد</span>';
-  el.innerHTML = `<div class="grid"><div><b>المناطق</b>${listHtml('area',areas)}</div><div><b>الشوارع</b>${listHtml('street',streets)}</div></div>`;
-}
 function renderCustomers(){
-  syncOrder('area'); syncOrder('street');
-  let h = '<tr><th>الاسم</th><th>الهاتف</th><th>طريقة التواصل</th><th>نوع المتجر</th><th>المحافظة</th><th>المنطقة</th><th>الشارع</th><th>آخر تواصل</th><th>فترة التواصل</th><th>التواصل القادم</th><th>الحالة</th><th>ملاحظات</th><th>تاريخ الإضافة</th><th></th></tr>';
+  let h = '<tr><th>الاسم</th><th>الهاتف</th><th>طريقة التواصل</th><th>نوع المتجر</th><th>المحافظة</th><th>العنوان</th><th>آخر تواصل</th><th>فترة التواصل</th><th>التواصل القادم</th><th>الحالة</th><th>ملاحظات</th><th>تاريخ الإضافة</th><th></th></tr>';
   const q = ((document.getElementById('customerSearch')||{}).value||'').trim().toLowerCase();
   const source = q
-    ? DATA.customers.filter(c=> [c.name,c.phone,c.governorate,c.area,c.street,c.notes,c.storeType].some(v=> (v||'').toLowerCase().includes(q)))
+    ? DATA.customers.filter(c=> [c.name,c.phone,c.governorate,custAddress(c),c.notes,c.storeType].some(v=> (v||'').toLowerCase().includes(q)))
     : DATA.customers;
   const sorted = [...source].sort((a,b)=>{
-    if(customerSortMode==='area'){
-      const ao=DATA.areaOrder||[], so=DATA.streetOrder||[];
-      const ia=ao.indexOf(a.area||''), ib=ao.indexOf(b.area||''); const aia=ia<0?9999:ia, aib=ib<0?9999:ib;
-      if(aia!==aib) return aia-aib;
-      const is=so.indexOf(a.street||''), js=so.indexOf(b.street||''); const ais=is<0?9999:is, ajs=js<0?9999:js;
-      if(ais!==ajs) return ais-ajs;
-      return (a.name||'').localeCompare(b.name||'','ar');
+    if(customerSortMode==='area'){   // 🏠 v47: المحافظة ثم العنوان (أبجدي) — الفاضي في الآخر
+      const k = c => [String(c.governorate || '').trim() || '\uffff', custAddress(c) || '\uffff'];
+      const ka = k(a), kb = k(b);
+      return ka[0].localeCompare(kb[0], 'ar') || ka[1].localeCompare(kb[1], 'ar') || (a.name||'').localeCompare(b.name||'','ar');
     }
     if(customerSortMode==='name') return (a.name||'').localeCompare(b.name||'','ar');
     return (b.dateAdded||'').localeCompare(a.dateAdded||'');
   });
-  const _areas = distinctCustomerValues('area');
-  const _streets = distinctCustomerValues('street');
   const _storeTypes = (DATA.storeTypes||['عميل فردي','محل عطور','محل بخور','سوبر ماركت','صيدلية','أخرى']);
   const _contactMethods = ['فيسبوك','واتساب','انستجرام','معرفة شخصية','زيارة محل','أخرى'];
   sorted.forEach(c=>{
@@ -11838,8 +11762,7 @@ function renderCustomers(){
         <td><select data-field="contactMethod">${_contactMethods.map(m=>`<option ${m===c.contactMethod?'selected':''}>${m}</option>`).join('')}</select></td>
         <td><select data-field="storeType">${_storeTypes.map(m=>`<option ${m===c.storeType?'selected':''}>${m}</option>`).join('')}</select></td>
         <td><select data-field="governorate">${govOptionsHtml(c.governorate||'')}</select></td>
-        <td><select data-field="area" onchange="inlineNewOption(this,'المنطقة')">${'<option value="">—</option>'+optHtml(_areas, c.area||'', true)}</select></td>
-        <td><select data-field="street" onchange="inlineNewOption(this,'الشارع')">${'<option value="">—</option>'+optHtml(_streets, c.street||'', true)}</select></td>
+        <td><input data-field="address" value="${_uiEsc(custAddress(c))}" placeholder="المنطقة — الشارع" style="width:100%;min-width:140px;"></td>
         <td><input type="date" data-field="lastContact" value="${c.lastContact||''}"></td>
         <td><input type="number" data-field="contactDays" value="${c.contactDays||''}" style="width:60px;" min="0"></td>
         <td><input type="date" data-field="nextContact" value="${c.nextContact||''}"></td>
@@ -11851,21 +11774,20 @@ function renderCustomers(){
           <button class="btn secondary small" onclick="cancelInlineEdit()">إلغاء</button>
         </td></tr>`;
     } else {
-      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${c.area||'—'}</td><td>${c.street||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
+      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${_uiEsc(custAddress(c))||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
         <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
     }
   });
   if(sorted.length===0){
-    h += '<tr><td colspan="14" class="muted">لا يوجد عملاء مسجلون</td></tr>';
+    h += '<tr><td colspan="13" class="muted">لا يوجد عملاء مسجلون</td></tr>';
   }
   document.getElementById('customersTable').innerHTML = h;
   if(typeof populateSelects === 'function') populateSelects();
-  if(typeof populateAreaStreetSelects === 'function') populateAreaStreetSelects();
+  ensureCustomerGovSelect();
   populateSelectLists();
   renderEditableLists();
-  renderAreaStreetOrder();
 }
 
 function saveCustomer(){
@@ -11875,8 +11797,7 @@ function saveCustomer(){
   const contactMethod = document.getElementById('customerFormContact').value;
   const storeType = document.getElementById('customerFormStoreType').value;
   const governorate = (document.getElementById('customerFormGov')||{}).value || '';
-  let area = document.getElementById('customerFormArea').value; if(area==='__new__') area='';
-  let street = document.getElementById('customerFormStreet').value; if(street==='__new__') street='';
+  const address = ((document.getElementById('customerFormAddress') || {}).value || '').trim();   // 🏠 v47
   const status = document.getElementById('customerFormStatus').value || 'كاش';
   const lastContact = document.getElementById('customerFormLastContact').value;
   const contactDays = parseInt(document.getElementById('customerFormContactDays').value)||0;
@@ -11886,10 +11807,10 @@ function saveCustomer(){
   if(editId){
     const c = DATA.customers.find(x=>x.id===editId);
     const _oldName = c ? c.name : null;
-    if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.governorate=governorate; c.area=area; c.street=street; c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
+    if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.governorate=governorate; setCustAddress(c, address); c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
     if(c) propagateCustomerRename(c, _oldName);   // 🔗
   } else {
-    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, governorate, area, street, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
+    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, governorate, address, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
   }
   saveData(DATA);
   resetCustomerForm();
@@ -11905,7 +11826,7 @@ function editCustomer(id){
   document.getElementById('customerFormContact').value = c.contactMethod||'فيسبوك';
   document.getElementById('customerFormStoreType').value = c.storeType||'عميل فردي';
   setCustomerGov(c.governorate||'');
-  populateAreaStreetSelects(c.area||'', c.street||'');
+  { const _a = document.getElementById('customerFormAddress'); if(_a) _a.value = custAddress(c); }
   document.getElementById('customerFormStatus').value = c.status||'كاش';
   document.getElementById('customerFormLastContact').value = c.lastContact||'';
   document.getElementById('customerFormContactDays').value = c.contactDays||'';
@@ -11930,7 +11851,7 @@ function resetCustomerForm(){
   document.getElementById('customerFormContact').value = 'فيسبوك';
   document.getElementById('customerFormStoreType').value = 'عميل فردي';
   setCustomerGov('');
-  populateAreaStreetSelects('', '');
+  { const _a = document.getElementById('customerFormAddress'); if(_a) _a.value = ''; }
   document.getElementById('customerFormStatus').value = 'كاش';
   document.getElementById('customerFormLastContact').value = '';
   document.getElementById('customerFormContactDays').value = '';
@@ -11981,8 +11902,7 @@ function saveInlineEdit(id){
   c.contactMethod = g('contactMethod');
   c.storeType = g('storeType');
   c.governorate = g('governorate');
-  c.area = g('area'); if(c.area==='__new__') c.area='';
-  c.street = g('street'); if(c.street==='__new__') c.street='';
+  setCustAddress(c, g('address'));   // 🏠 v47
   c.status = g('status');
   c.lastContact = g('lastContact');
   c.contactDays = parseInt(g('contactDays'))||0;
@@ -11993,18 +11913,6 @@ function saveInlineEdit(id){
   renderCustomers();
 }
 
-async function inlineNewOption(sel, label){
-  if(sel.value==='__new__'){
-    const v = (await uiPrompt('اكتب اسم '+label+' الجديد:')||'').trim();
-    if(v){
-      if(!Array.from(sel.options).some(o=>o.value===v)){
-        const opt = document.createElement('option'); opt.value=v; opt.textContent=v;
-        sel.insertBefore(opt, sel.options[sel.options.length-1]);
-      }
-      sel.value = v;
-    } else { sel.value = ''; }
-  }
-}
 
 // ──────── حساب تاريخ التواصل القادم تلقائياً ────────
 function calcNextContact(){
@@ -12283,7 +12191,7 @@ function _ordItemLines(it){
 }
 function buildOrderInfoText(s){
   const cust = saleCustomerOf(s);   // 🔗 بالرقم الأول، وبعدين بالاسم
-  const addr = cust ? [cust.governorate, cust.area, cust.street].map(x => String(x||'').trim()).filter(Boolean).join(' — ') : '';
+  const addr = custFullAddress(cust);
   const phone = cust ? String(cust.phone||'').trim() : '';
   const custNote = cust ? String(cust.notes||'').trim() : '';
 
