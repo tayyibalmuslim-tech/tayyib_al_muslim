@@ -1344,6 +1344,77 @@ async def t_dash_unconfirmed(b):
     check('⏳ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_customer_followup(b):
+    """📞 متابعة العملاء: بيظهروا في الرئيسية بعد آخر بيعة بعدد أيام (التلقائي 45)، و✓ و✕ و🗑 والمربع بيعدّل المدة"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      window.__uiAuto = { answer: '1' };
+      const out = {};
+      // الداتا القديمة: «آخر تواصل / كل كام يوم / التواصل القادم» بتتشال، والمدة بتتنقل
+      const d = JSON.parse(JSON.stringify(DATA));
+      d.customers.push({ id:'cOldF', name:'قديم', lastContact:'2026-10-01', contactDays:14, nextContact:'2026-10-15' });
+      const m = migrate(d) || d, o = m.customers.find(c => c.id === 'cOldF');
+      out.mig = o.followEvery === 14 && o.followLast === '2026-10-01' && !('lastContact' in o) && !('nextContact' in o) && !('contactDays' in o);
+      showTab('customers');
+      out.formGone = !document.getElementById('customerFormLastContact') && !document.getElementById('customerFormNextContact') && !document.getElementById('customerFormContactDays');
+      out.tableCol = document.getElementById('customersTable').querySelector('tr').textContent.includes('المتابعة') && !document.getElementById('customersTable').querySelector('tr').textContent.includes('آخر تواصل');
+      // عملاء: A آخر بيعة من 50 يوم (تلقائي 45 → يظهر) · B من 20 يوم (مش هيظهر) · C من 10 أيام بس مدته 7 (يظهر)
+      const t = todayLocal();
+      DATA.sales = DATA.sales.filter(s => s.isShareholder);
+      DATA.customers = [
+        { id:'fA', name:'عميل أ', phone:'01000000021', status:'كاش' },
+        { id:'fB', name:'عميل ب', phone:'01000000022', status:'كاش' },
+        { id:'fC', name:'عميل ج', phone:'01000000023', status:'كاش', followEvery: 7 },
+        { id:'fD', name:'عميل د', phone:'01000000024', status:'كاش' } ];
+      const mk = (cid, ago, ord) => ({ id: 's' + cid + ago, date: dlAddDays(t, -ago), customer: DATA.customers.find(c => c.id === cid).name, customerId: cid, mode:'ready', oil:'x', bottle:'y', qty:1, cost:10, salePrice:50, profit:40, status:'منتهي', source:'واتساب', orderStatus: ord || 'تم التأكيد', history:[] });
+      DATA.sales.push(mk('fA', 50), mk('fB', 20), mk('fC', 10), mk('fD', 3, 'ملغي'), mk('fD', 60));
+      saveData(DATA); showTab('dashboard'); renderFollowUps();
+      const names = () => Array.from(document.querySelectorAll('#dashFollowUpBox .fu-row')).map(r => r.dataset.cid);
+      out.shown = names().join(',');
+      out.box = document.querySelector('#dashFollowUpBox .fu-row[data-cid="fA"] .fu-every input').value;
+      // ✓ اتواصلت → يختفي ويرجع بعد المدة من النهارده
+      custFollowDone('fA');
+      const A = DATA.customers.find(c => c.id === 'fA');
+      out.done = A.followLast === t && !names().includes('fA') && custFollowInfo(A).due === dlAddDays(t, 45);
+      // ✕ → يختفي 5 أيام
+      custFollowSnooze('fC');
+      const C = DATA.customers.find(c => c.id === 'fC');
+      out.snooze = C.followSnooze === dlAddDays(t, 5) && !names().includes('fC') && custFollowInfo(C, null, dlAddDays(t, 5)).show === true;
+      // المربع: تعديل المدة من الرئيسية (B: 20 يوم من آخر بيعة → يظهر لو المدة 15)
+      DATA.customers.find(c => c.id === 'fB'); custFollowSetEvery('fB', '15');
+      out.every = DATA.customers.find(c => c.id === 'fB').followEvery === 15 && names().includes('fB');
+      // 🗑 → تأكيد ووقف
+      await custFollowOff('fD');
+      out.off = DATA.customers.find(c => c.id === 'fD').followOff === true && !names().includes('fD');
+      // بيعة جديدة فيها رقم في خانة «كلّمه تاني بعد» → المدة بتتحفظ والمتوقف بيرجع
+      DATA.readyPerfumes.push({ id:'rpF', oilName:'زيت تجربة 1', percent:20, bottleName:'30 مل', ml:30, oilGrams:0, alcoholMl:0, useSticker:false, unitCost:60, count:10, remaining:10, dateMade:t });
+      saveData(DATA); populateSelects(); showTab('sale'); setSaleMode('ready');
+      __set('customerSelect', 'fD');
+      out.prefillOff = document.getElementById('saleFollowDays').value === '' && document.getElementById('saleFollowDays').placeholder.includes('متوقفة');
+      __set('saleDate', t); __set('readyPerfumeSaleSelect', 'rpF'); __set('saleQty', 1); __set('salePrice', 300); __set('saleFollowDays', 30);
+      saleConfirmNow(); await new Promise(r => setTimeout(r, 300));
+      const D = DATA.customers.find(c => c.id === 'fD');
+      out.saleSet = D.followEvery === 30 && !D.followOff && custFollowInfo(D).due === dlAddDays(t, 30);
+      __set('customerSelect', 'fC');
+      out.prefill = document.getElementById('saleFollowDays').value === '7';
+      // 🧹 مسح مصادر البيعات قبل ديسمبر
+      DATA.sales.push(Object.assign(mk('fA', 1), { id:'sOldSrc', date:'2026-11-20', source:'إعلانات فيسبوك' }), Object.assign(mk('fA', 1), { id:'sNewSrc', date:'2026-12-02', source:'واتساب' }));
+      saveData(DATA); showTab('log');
+      const cash0 = JSON.stringify(DATA.paymentEvents || []);
+      await wipeOldSaleSources();
+      const so = DATA.sales.find(x => x.id === 'sOldSrc'), sn = DATA.sales.find(x => x.id === 'sNewSrc');
+      out.wipe = so.source === 'غير محدد' && sn.source === 'واتساب' && so.salePrice === 50 && JSON.stringify(DATA.paymentEvents || []) === cash0 && !!document.getElementById('srcWipeBar');
+      return out; }""")
+    check('📞 الداتا القديمة: «آخر تواصل/التواصل القادم» اتشالوا والمدة اتنقلت، والفورم والجدول من غيرهم', r['mig'] and r['formGone'] and r['tableCol'], r)
+    check('📞 الرئيسية: العميل بيظهر بعد 45 يوم (تلقائي) أو مدته هو، والملغي مش محسوب', r['shown'] == 'fA,fD,fC' or set(r['shown'].split(',')) == {'fA', 'fC', 'fD'}, r)
+    check('📞 مربع المدة جوه كارت العميل بيعرض 45 وبيتعدّل من الرئيسية', r['box'] == '45' and r['every'], r)
+    check('📞 ✓ اتواصلت: بيختفي ويرجع بعد المدة من النهارده — ✕: بيرجع بعد 5 أيام', r['done'] and r['snooze'], r)
+    check('📞 🗑 بيوقّف التواصل بعد التأكيد', r['off'], r)
+    check('📞 خانة «كلّمه تاني بعد» في البيعة: بتتملى من العميل، وبتحفظ المدة وترجّع المتوقف', r['prefillOff'] and r['saleSet'] and r['prefill'], r)
+    check('🧹 زرار مسح المصادر: قبل ديسمبر بقت «غير محدد» واللي بعده زي ما هي والفلوس ما اتغيّرتش', r['wipe'], r)
+    check('📞 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_sale_ads(b):
     """📣 الإعلان اللي جاب البيعة (حملة ← مجموعة ← إعلان) + نافذة تعديل البيعة المقسّمة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1419,7 +1490,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

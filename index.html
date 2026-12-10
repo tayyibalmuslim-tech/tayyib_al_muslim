@@ -963,6 +963,23 @@
   .dl-log .dl-ship{flex-basis:100%;}
   td .dl-log{margin-top:6px;}
   .dl-nodl{margin-top:12px; font-size:14px;} .dl-nodl summary{cursor:pointer; color:var(--ink-3);}
+  /* 📞 v49: عملاء محتاج تكلّمهم */
+  .fu-count{font-size:14px; color:var(--ink-2); margin-bottom:8px;}
+  .fu-list{display:flex; flex-direction:column; gap:8px;}
+  .fu-row{display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-inline-start:5px solid var(--warn-line); border-radius:10px; padding:7px 9px; background:var(--surface);}
+  .fu-row.late{border-inline-start-color:var(--danger);}
+  .fu-body{flex:1 1 auto; min-width:0;}
+  .fu-head{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .fu-name{font-size:14.5px; color:var(--ink);}
+  .fu-late{font-size:12px; padding:1px 7px; border-radius:999px; background:var(--danger-soft); color:var(--danger); white-space:nowrap;}
+  .fu-late.today{background:var(--warn-soft); color:var(--warn);}
+  .fu-sub{font-size:12.5px; color:var(--ink-3); margin-top:2px; overflow:hidden; text-overflow:ellipsis;}
+  .fu-every{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:1px; margin:0; font-size:11px; color:var(--ink-3);}
+  .fu-every input{width:54px; height:32px; min-height:0; text-align:center; font-weight:700; padding:2px;}
+  .fu-btns{flex:0 0 auto; display:flex; flex-direction:column; gap:3px;}
+  .fu-b{width:34px; height:28px; min-height:0; padding:0; border-radius:8px; border:1px solid var(--line); background:var(--surface); font-size:15px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2);}
+  .fu-b.ok{background:var(--good); border-color:var(--good); color:var(--surface); font-weight:700;}
+  .fu-b.del{color:var(--danger);}
   /* ⏳ v48: الطلبات اللي لسه ما اتأكدتش — مجموعة لوحدها في كارت مواعيد التسليم */
   .dl-unconf{margin-top:12px; border:1px dashed var(--line); border-radius:12px; padding:8px 10px; background:var(--surface-2);}
   .dl-unconf > summary{cursor:pointer; font-weight:700; color:var(--ink-2); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center;}
@@ -1541,9 +1558,9 @@
     </div>
 
     <div class="card">
-      <h2>📞 متابعات مستحقة (التواصل القادم)</h2>
-      <p class="muted">عملاء ميعاد التواصل القادم معاهم النهارده أو فات — من بيانات تبويب العملاء.</p>
-      <table id="dashFollowUpTable"></table>
+      <h2>📞 عملاء محتاج تكلّمهم</h2>
+      <p class="muted">العميل بيظهر هنا بعد آخر بيعة أو آخر تواصل بعدد الأيام اللي في المربع (التلقائي 45 يوم). ✅ = كلّمته · ✕ = فكّرني بعد 5 أيام · 🗑 = وقّف التواصل معاه.</p>
+      <div id="dashFollowUpBox"></div>
     </div>
 
     <div class="card">
@@ -1588,6 +1605,10 @@
               <span class="fancy-check-box">✓</span>
               <span style="font-weight:600;">المشتري مساهم؟</span>
             </label>
+          </div>
+          <div class="field" id="saleFollowField">
+            <label for="saleFollowDays">📞 كلّمه تاني بعد (يوم)</label>
+            <input type="number" id="saleFollowDays" min="1" max="365" inputmode="numeric" placeholder="45 (تلقائي)">
           </div>
           <div class="field">
             <label>مصدر البيعة</label>
@@ -2273,18 +2294,6 @@
           <label for="customerFormAddress">العنوان (المنطقة والشارع)</label>
           <input type="text" id="customerFormAddress" placeholder="مثال: مدينة نصر — شارع عباس العقاد 12" autocomplete="off">
         </div>
-        <div class="field">
-          <label>آخر تواصل</label>
-          <input type="date" id="customerFormLastContact" onchange="calcNextContact()">
-        </div>
-        <div class="field">
-          <label>كل كام يوم؟</label>
-          <input type="number" id="customerFormContactDays" placeholder="مثال: 7" min="0" onchange="calcNextContact()">
-        </div>
-        <div class="field">
-          <label>التواصل القادم</label>
-          <input type="date" id="customerFormNextContact">
-        </div>
         <div class="field" style="grid-column:1/-1;">
           <label>ملاحظات</label>
           <input type="text" id="customerFormNotes" placeholder="أي تفاصيل إضافية">
@@ -2485,6 +2494,9 @@
       <div id="shipFixBanner" class="ship-fix" hidden></div>
       <div class="toolbar">
         <span class="muted">إجمالي المبيعات: <b id="totalSales">0</b> جنيه — إجمالي الأرباح: <b id="totalProfit">0</b> جنيه — عدد العمليات: <b id="totalCount">0</b></span>
+      </div>
+      <div class="toolbar" id="srcWipeBar">
+        <button type="button" class="btn secondary small" onclick="wipeOldSaleSources()" title="مؤقت — بيمسح مصدر البيعات اللي قبل ديسمبر لأنها مش دقيقة">🧹 مسح مصادر البيعات قبل ديسمبر</button>
       </div>
       <div class="toolbar">
         <input type="text" id="salesSearch" placeholder="🔍 ابحث باسم العميل أو الزيت أو المصدر... (اكتب «ملغي» للطلبات الملغية)" style="width:340px;" oninput="renderSalesLog()">
@@ -4175,7 +4187,7 @@ function migrate(d){
   if(!d.readyPerfumes) d.readyPerfumes = [];
   d.readyPerfumes.forEach(r=>{ if(!r.id) r.id = uid(); if(r.remaining===undefined) r.remaining = r.count; });
   if(!d.customers) d.customers = [];
-  d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = todayLocal(); if(c.governorate===undefined) c.governorate=''; if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; if(c.lastContact===undefined) c.lastContact=''; if(c.nextContact===undefined) c.nextContact=''; });
+  d.customers.forEach(c=>{ if(!c.id) c.id = uid(); if(!c.dateAdded) c.dateAdded = todayLocal(); if(c.governorate===undefined) c.governorate=''; if(c.area===undefined) c.area=''; if(c.street===undefined) c.street=''; if(c.status===undefined||c.status==='مستمر') c.status='كاش'; });
   if(!d._seedCustomersV1){ SEED_CUSTOMERS.forEach(c=>d.customers.push({ id:uid(), contactMethod:'زيارة محل', dateAdded:todayLocal(), ...c })); d._seedCustomersV1 = true; }
   // 🏠 v47: «المنطقة» و«الشارع» بقوا خانة واحدة «العنوان» (نص حر) — القديم بيتدمج «المنطقة — الشارع»
   d.customers.forEach(c => {
@@ -4243,8 +4255,13 @@ function migrate(d){
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
   if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
   if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};   // 🧮 v44: آخر سعر لكل نوع استند   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
-  // إضافة فترة التواصل (بالأيام) للعملاء
-  (d.customers||[]).forEach(c=>{ if(c.contactDays===undefined) c.contactDays = 0; });
+  // 📞 v49: نظام «آخر تواصل / التواصل القادم» اتشال — اتبدّل بمتابعة بعد آخر بيعة (كل كام يوم، والتلقائي 45)
+  (d.customers||[]).forEach(c=>{
+    const cd = parseInt(c.contactDays, 10);
+    if(c.followEvery === undefined && cd > 0 && cd <= 365) c.followEvery = cd;
+    if(!c.followLast && /^\d{4}-\d{2}-\d{2}$/.test(String(c.lastContact || ''))) c.followLast = c.lastContact;
+    delete c.lastContact; delete c.nextContact; delete c.contactDays;
+  });
 
   // ---------- ترحيل القياسات من مل إلى وزن (جرام) ----------
   if(!d._weightMigrated){
@@ -5195,6 +5212,130 @@ function propagateCustomerRename(c, oldName){
   });
   return n;
 }
+// 🧹 v49 (مؤقت): مسح «مصدر البيعة» للبيعات اللي قبل ديسمبر 2026 — بيرجع «غير محدد» (الحسابات ما بتتلمسش)
+const SRC_WIPE_BEFORE = '2026-12-01';
+async function wipeOldSaleSources(){
+  const list = (DATA.sales || []).filter(s => s && s.date && s.date < SRC_WIPE_BEFORE && s.source && s.source !== 'غير محدد');
+  if(!list.length){ uiToast('مفيش بيعات قبل ديسمبر عليها مصدر', 'info'); return; }
+  if(!await uiConfirm(`هيتمسح «مصدر البيعة» من ${list.length} بيعة قبل ${dlPretty(SRC_WIPE_BEFORE)} ويبقى «غير محدد».\nالفلوس والأرباح والمخزون مش هيتغيّروا، والإعلانات المربوطة بيها زي ما هي.\nتكمل؟`, { danger: true, okText: '🧹 امسح المصادر' })) return;
+  list.forEach(s => {
+    const old = s.source; s.source = 'غير محدد';
+    (s.history = s.history || []).push({ status: 'تعديل', date: todayLocal(), detail: `المصدر: ${old}←غير محدد (مسح مصادر قبل ديسمبر)` });
+  });
+  saveData(DATA);
+  renderSalesLog();
+  try{ if(currentTab() === 'analysis') renderAnalysisTab(); }catch(e){}
+  uiToast(`🧹 اتمسح المصدر من ${list.length} بيعة`, 'ok');
+}
+
+// ════════ 📞 v49: متابعة العملاء — بيظهروا في الرئيسية بعد آخر بيعة/تواصل بعدد أيام (التلقائي 45) ════════
+// c.followEvery = كل كام يوم · c.followLast = آخر مرة كلّمته · c.followSnooze = مستخبي لحد اليوم ده · c.followOff = وقّفت المتابعة
+const FOLLOW_DEFAULT_DAYS = 45, FOLLOW_SNOOZE_DAYS = 5;
+function custFollowEvery(c){ const v = _dlInt(c && c.followEvery); return v && v > 0 ? v : FOLLOW_DEFAULT_DAYS; }
+// آخر بيعة لكل عميل (من غير الملغي)
+function custLastSaleMap(){
+  const m = {};
+  (DATA.sales || []).forEach(s => {
+    if(!s || s.isShareholder || s.orderStatus === 'ملغي' || !s.date) return;
+    const c = saleCustomerOf(s); if(!c) return;
+    if(!m[c.id] || s.date > m[c.id]) m[c.id] = s.date;
+  });
+  return m;
+}
+function custFollowInfo(c, map, today){
+  if(!c) return null;
+  today = today || todayLocal();
+  const lastSale = (map || custLastSaleMap())[c.id] || '';
+  const base = [lastSale, c.followLast || ''].sort().pop();
+  const every = custFollowEvery(c);
+  const info = { every, lastSale, lastContact: c.followLast || '', base, off: !!c.followOff || c.status === 'متوقف', snooze: c.followSnooze || '' };
+  if(!base) return info;
+  info.due = dlAddDays(base, every);
+  info.late = dlDiff(info.due, today);
+  info.snoozed = !!(info.snooze && info.snooze > today);
+  info.show = !info.off && !info.snoozed && info.due <= today;
+  return info;
+}
+function custFollowCell(c, map){
+  const i = custFollowInfo(c, map);
+  if(i.off) return `<span class="muted">⛔ متوقفة</span>`;
+  const ev = `كل ${i.every} يوم${_dlInt(c.followEvery) ? '' : ' (تلقائي)'}`;
+  if(!i.due) return `${ev}<br><span class="muted">مفيش بيعات لسه</span>`;
+  return `${ev}<br><span class="${i.show ? 'neg' : 'muted'}">${i.show ? '📞 النهارده' : `الجاي ${dlPretty(i.snoozed && i.snooze > i.due ? i.snooze : i.due)}`}</span>`;
+}
+function renderFollowUps(){
+  const box = document.getElementById('dashFollowUpBox'); if(!box) return;
+  const today = todayLocal(), map = custLastSaleMap();
+  const list = (DATA.customers || []).map(c => ({ c, i: custFollowInfo(c, map, today) })).filter(x => x.i && x.i.show)
+    .sort((a, b) => b.i.late - a.i.late || String(a.c.name || '').localeCompare(String(b.c.name || ''), 'ar'));
+  document.querySelectorAll('[data-badge="followup"]').forEach(b => { b.hidden = !list.length; });
+  if(!list.length){ box.innerHTML = '<p class="muted">مفيش عملاء محتاج تكلّمهم النهارده 👌</p>'; return; }
+  box.innerHTML = `<div class="fu-count">📞 <b>${list.length}</b> ${list.length === 1 ? 'عميل' : 'عملاء'} محتاج تكلّمهم</div><div class="fu-list">` + list.map(({ c, i }) => {
+    const ph = String(c.phone || '').trim();
+    const lastTxt = [i.lastSale ? `🛒 آخر بيعة ${dlPretty(i.lastSale)}` : '', i.lastContact && i.lastContact >= (i.lastSale || '') ? `📞 آخر تواصل ${dlPretty(i.lastContact)}` : ''].filter(Boolean).join(' · ');
+    const addr = custFullAddress(c);
+    return `<div class="fu-row${i.late > 0 ? ' late' : ''}" data-cid="${_uiEsc(c.id)}">
+      <div class="fu-body">
+        <div class="fu-head"><b class="fu-name">${_uiEsc(c.name || '—')}</b>${i.late > 0 ? `<span class="fu-late">فات ${dlDaysTxt(i.late)}</span>` : '<span class="fu-late today">النهارده</span>'}</div>
+        <div class="fu-sub">${lastTxt}</div>
+        ${ph ? `<div class="fu-sub"><span dir="ltr">${_uiEsc(ph)}</span>${contactBtns(ph)}</div>` : '<div class="fu-sub muted">من غير رقم</div>'}
+        ${addr ? `<div class="fu-sub muted">📍 ${_uiEsc(addr)}</div>` : ''}
+      </div>
+      <label class="fu-every" title="المدة بين كل تواصل — عدّلها من هنا"><input type="number" min="1" max="365" inputmode="numeric" value="${i.every}" onchange="custFollowSetEvery('${c.id}', this.value)" aria-label="كل كام يوم تكلّم ${_uiEsc(c.name || '')}"><span>يوم</span></label>
+      <div class="fu-btns">
+        <button type="button" class="fu-b ok" onclick="custFollowDone('${c.id}')" title="اتواصلت معاه" aria-label="اتواصلت معاه">✓</button>
+        <button type="button" class="fu-b" onclick="custFollowSnooze('${c.id}')" title="فكّرني بعد ${FOLLOW_SNOOZE_DAYS} أيام" aria-label="فكّرني بعد ${FOLLOW_SNOOZE_DAYS} أيام">✕</button>
+        <button type="button" class="fu-b del" onclick="custFollowOff('${c.id}')" title="وقّف التواصل مع العميل ده" aria-label="وقّف التواصل مع العميل ده">🗑</button>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+function _fuCust(id){ return (DATA.customers || []).find(c => c.id === id); }
+function _fuAfter(){ saveData(DATA); renderFollowUps(); try{ if(currentTab() === 'customers') renderCustomers(); }catch(e){} }
+function custFollowDone(id){
+  const c = _fuCust(id); if(!c) return;
+  c.followLast = todayLocal(); delete c.followSnooze;
+  _fuAfter();
+  uiToast(`✓ ${c.name}: هيظهر تاني ${dlPretty(dlAddDays(c.followLast, custFollowEvery(c)))}`, 'ok');
+}
+function custFollowSnooze(id){
+  const c = _fuCust(id); if(!c) return;
+  c.followSnooze = dlAddDays(todayLocal(), FOLLOW_SNOOZE_DAYS);
+  _fuAfter();
+  uiToast(`✕ ${c.name}: هيرجع يظهر ${dlPretty(c.followSnooze)}`, 'info');
+}
+async function custFollowOff(id){
+  const c = _fuCust(id); if(!c) return;
+  if(!await uiConfirm(`توقّف التواصل مع «${c.name}»؟\nمش هيظهر هنا تاني — ولو عايز ترجّعه اكتب له عدد أيام في البيعة الجاية أو شيل علامة «متوقفة» من تبويب العملاء.`, { danger: true, okText: '🗑 وقّف التواصل' })) return;
+  c.followOff = true; delete c.followSnooze;
+  _fuAfter();
+  uiToast(`اتوقف التواصل مع ${c.name}`, 'info');
+}
+function custFollowSetEvery(id, v){
+  const c = _fuCust(id); if(!c) return;
+  const n = _dlInt(v);
+  if(!n || n < 1){ uiToast('اكتب عدد أيام من 1 لـ 365', 'warn'); renderFollowUps(); return; }
+  c.followEvery = n;
+  _fuAfter();
+  const i = custFollowInfo(c);
+  uiToast(i.show ? `${c.name}: كل ${n} يوم` : `${c.name}: كل ${n} يوم — هيظهر ${dlPretty(i.due)}`, 'ok');
+}
+// خانة «📞 تواصل معاه بعد» في فورم البيع: بتتملى من العميل المختار
+function saleFollowPrefill(){
+  const el = document.getElementById('saleFollowDays'); if(!el) return;
+  const cid = (document.getElementById('customerSelect') || {}).value || '';
+  const c = cid ? _fuCust(cid) : null;
+  el.value = c && !c.followOff && _dlInt(c.followEvery) ? _dlInt(c.followEvery) : '';
+  el.placeholder = c && c.followOff ? 'متوقفة — اكتب رقم يرجّعها' : `${FOLLOW_DEFAULT_DAYS} (تلقائي)`;
+}
+// بيتنادى وقت تسجيل البيعة: الرقم بيتحفظ على العميل، والبيعة الجديدة بتبدأ العدّ من أول وجديد
+function saleFollowApply(c){
+  if(!c) return;
+  const v = _dlInt((document.getElementById('saleFollowDays') || {}).value);
+  if(v && v > 0){ c.followEvery = v; delete c.followOff; }
+  delete c.followSnooze;
+}
+
 // العميل بتاع البيعة: بالرقم الأول، وبعدين بالاسم (للبيعات القديمة)
 function saleCustomerOf(sl){
   if(!sl) return null;
@@ -5871,24 +6012,8 @@ function renderDashboard(){
     collectEl.innerHTML = h;
   }
 
-  // ---- متابعات اليوم ----
-  const fuEl = document.getElementById('dashFollowUpTable');
-  if(fuEl){
-    const due = DATA.customers.filter(c=> c.nextContact && c.nextContact <= today && c.status!=='متوقف')
-      .sort((a,b)=>(a.nextContact||'').localeCompare(b.nextContact||''));
-    let h = '<tr><th>العميل</th><th>الهاتف</th><th>العنوان</th><th>ميعاد التواصل</th><th>الحالة</th><th>ملاحظات</th></tr>';
-    if(due.length===0){
-      h += '<tr><td colspan="6" class="muted">مفيش متابعات مستحقة النهارده 👌</td></tr>';
-    } else {
-      due.forEach(c=>{
-        const overdue = c.nextContact < today;
-        h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${_uiEsc(custFullAddress(c, ' / ')) || '—'}</td>
-          <td style="color:${overdue?'var(--bad)':'var(--good)'};">${c.nextContact}${overdue?' ⚠️ فات':''}</td>
-          <td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td></tr>`;
-      });
-    }
-    fuEl.innerHTML = h;
-  }
+  // ---- 📞 عملاء محتاج تكلّمهم (v49) ----
+  try{ renderFollowUps(); }catch(e){ console.warn(e); }
 
   // ---- المخزون المنخفض ----
   const lowEl = document.getElementById('dashLowStockTable');
@@ -6342,7 +6467,7 @@ function updateSaleDeliveryHint(){
 }
 (function(){
   const d = document.getElementById('saleDate'); if(d) d.addEventListener('change', updateSaleDeliveryHint);
-  const c = document.getElementById('customerSelect'); if(c) c.addEventListener('change', updateSaleDeliveryHint);
+  const c = document.getElementById('customerSelect'); if(c){ c.addEventListener('change', updateSaleDeliveryHint); c.addEventListener('change', saleFollowPrefill); }   // 📞 v49
 })();
 
 // ---------- fancy checkbox toggle ----------
@@ -6424,6 +6549,7 @@ function togToggle(cbxId, lblId, e){
 function toggleBuyerType(){
   const isSh = document.getElementById('buyerIsShareholder').checked;
   document.getElementById('customerSelectField').style.display = isSh ? 'none' : '';
+  { const _ff = document.getElementById('saleFollowField'); if(_ff) _ff.style.display = isSh ? 'none' : ''; }   // 📞 v49
   document.getElementById('shareholderSelectField').style.display = isSh ? '' : 'none';
 }
 
@@ -8094,7 +8220,7 @@ function registerSaleRecord(newSale, o){
   if(!o.buyerIsShareholder){   // 🔗 رقم العميل الثابت (ولازم يكون نفس العميل اللي اتسجل اسمه)
     const _cid = (document.getElementById('customerSelect') || {}).value;
     const _c = _cid ? (DATA.customers || []).find(c => c.id === _cid) : null;
-    if(_c && _c.name === o.customer) newSale.customerId = _cid;
+    if(_c && _c.name === o.customer){ newSale.customerId = _cid; saleFollowApply(_c); }   // 📞 v49
   }
   if((Number(newSale.shippingPaid)||0) > 0.004 && (Number(newSale.shippingTotal)||0) > 0.004) newSale.shipCalc = 2;   // 🚚 الشحن محسوب مرة واحدة
   { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
@@ -8201,6 +8327,7 @@ function depositMsg(dp, sale){
 
 // v33.5: تفريغ فورم البيع بعد التأكيد
 function resetSaleFormAfterConfirm(){
+  try{ setTimeout(saleFollowPrefill, 0); }catch(e){}   // 📞 v49
   { const _n = document.getElementById('saleNotes'); if(_n) _n.value = ''; }   // 📝
   document.getElementById('previewBox').style.display='none';
   document.getElementById('confirmBtn').disabled = true;
@@ -11800,7 +11927,7 @@ function statusPillHtml(status){
   return `<span class="pill" style="background:${c[0]};color:${c[1]};">${status||'—'}</span>`;
 }
 function renderCustomers(){
-  let h = '<tr><th>الاسم</th><th>الهاتف</th><th>طريقة التواصل</th><th>نوع المتجر</th><th>المحافظة</th><th>العنوان</th><th>آخر تواصل</th><th>فترة التواصل</th><th>التواصل القادم</th><th>الحالة</th><th>ملاحظات</th><th>تاريخ الإضافة</th><th></th></tr>';
+  let h = '<tr><th>الاسم</th><th>الهاتف</th><th>طريقة التواصل</th><th>نوع المتجر</th><th>المحافظة</th><th>العنوان</th><th>📞 المتابعة</th><th>الحالة</th><th>ملاحظات</th><th>تاريخ الإضافة</th><th></th></tr>';
   const q = ((document.getElementById('customerSearch')||{}).value||'').trim().toLowerCase();
   const source = q
     ? DATA.customers.filter(c=> [c.name,c.phone,c.governorate,custAddress(c),c.notes,c.storeType].some(v=> (v||'').toLowerCase().includes(q)))
@@ -11814,6 +11941,7 @@ function renderCustomers(){
     if(customerSortMode==='name') return (a.name||'').localeCompare(b.name||'','ar');
     return (b.dateAdded||'').localeCompare(a.dateAdded||'');
   });
+  const _fuMap = custLastSaleMap();   // 📞 v49
   const _storeTypes = (DATA.storeTypes||['عميل فردي','محل عطور','محل بخور','سوبر ماركت','صيدلية','أخرى']);
   const _contactMethods = ['فيسبوك','واتساب','انستجرام','معرفة شخصية','زيارة محل','أخرى'];
   sorted.forEach(c=>{
@@ -11826,9 +11954,8 @@ function renderCustomers(){
         <td><select data-field="storeType">${_storeTypes.map(m=>`<option ${m===c.storeType?'selected':''}>${m}</option>`).join('')}</select></td>
         <td><select data-field="governorate">${govOptionsHtml(c.governorate||'')}</select></td>
         <td><input data-field="address" value="${_uiEsc(custAddress(c))}" placeholder="المنطقة — الشارع" style="width:100%;min-width:140px;"></td>
-        <td><input type="date" data-field="lastContact" value="${c.lastContact||''}"></td>
-        <td><input type="number" data-field="contactDays" value="${c.contactDays||''}" style="width:60px;" min="0"></td>
-        <td><input type="date" data-field="nextContact" value="${c.nextContact||''}"></td>
+        <td style="white-space:nowrap;"><input type="number" data-field="followEvery" value="${_dlInt(c.followEvery) || ''}" placeholder="${FOLLOW_DEFAULT_DAYS}" title="كل كام يوم تكلّمه (فاضي = ${FOLLOW_DEFAULT_DAYS})" style="width:62px;" min="1" max="365"> يوم
+          <label style="display:inline-flex;gap:4px;align-items:center;margin:0;font-size:12px;"><input type="checkbox" data-field="followOff" ${c.followOff ? 'checked' : ''}> متوقفة</label></td>
         <td><select data-field="status"><option value="كاش" ${c.status==='كاش'?'selected':''}>كاش</option><option value="آجل" ${c.status==='آجل'?'selected':''}>آجل</option><option value="متوقف" ${c.status==='متوقف'?'selected':''}>متوقف</option></select></td>
         <td><input data-field="notes" value="${c.notes||''}" style="width:100%;min-width:60px;"></td>
         <td>${c.dateAdded||'—'}</td>
@@ -11837,14 +11964,14 @@ function renderCustomers(){
           <button class="btn secondary small" onclick="cancelInlineEdit()">إلغاء</button>
         </td></tr>`;
     } else {
-      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${_uiEsc(custAddress(c))||'—'}</td><td>${c.lastContact||'—'}</td><td>${c.contactDays ? c.contactDays+' يوم' : '—'}</td><td>${c.nextContact||'—'}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
+      h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${_uiEsc(custAddress(c))||'—'}</td><td>${custFollowCell(c, _fuMap)}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
         <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
     }
   });
   if(sorted.length===0){
-    h += '<tr><td colspan="13" class="muted">لا يوجد عملاء مسجلون</td></tr>';
+    h += '<tr><td colspan="11" class="muted">لا يوجد عملاء مسجلون</td></tr>';
   }
   document.getElementById('customersTable').innerHTML = h;
   if(typeof populateSelects === 'function') populateSelects();
@@ -11862,18 +11989,15 @@ function saveCustomer(){
   const governorate = (document.getElementById('customerFormGov')||{}).value || '';
   const address = ((document.getElementById('customerFormAddress') || {}).value || '').trim();   // 🏠 v47
   const status = document.getElementById('customerFormStatus').value || 'كاش';
-  const lastContact = document.getElementById('customerFormLastContact').value;
-  const contactDays = parseInt(document.getElementById('customerFormContactDays').value)||0;
-  const nextContact = document.getElementById('customerFormNextContact').value;
   const notes = document.getElementById('customerFormNotes').value.trim();
   if(!name){ alert('اكتب اسم العميل'); return; }
   if(editId){
     const c = DATA.customers.find(x=>x.id===editId);
     const _oldName = c ? c.name : null;
-    if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.governorate=governorate; setCustAddress(c, address); c.status=status; c.lastContact=lastContact; c.contactDays=contactDays; c.nextContact=nextContact; c.notes=notes; }
+    if(c){ c.name=name; c.phone=phone; c.contactMethod=contactMethod; c.storeType=storeType; c.governorate=governorate; setCustAddress(c, address); c.status=status; c.notes=notes; }
     if(c) propagateCustomerRename(c, _oldName);   // 🔗
   } else {
-    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, governorate, address, status, lastContact, contactDays, nextContact, notes, dateAdded: todayLocal() });
+    DATA.customers.push({ id: uid(), name, phone, contactMethod, storeType, governorate, address, status, notes, dateAdded: todayLocal() });
   }
   saveData(DATA);
   resetCustomerForm();
@@ -11891,9 +12015,6 @@ function editCustomer(id){
   setCustomerGov(c.governorate||'');
   { const _a = document.getElementById('customerFormAddress'); if(_a) _a.value = custAddress(c); }
   document.getElementById('customerFormStatus').value = c.status||'كاش';
-  document.getElementById('customerFormLastContact').value = c.lastContact||'';
-  document.getElementById('customerFormContactDays').value = c.contactDays||'';
-  document.getElementById('customerFormNextContact').value = c.nextContact||'';
   document.getElementById('customerFormNotes').value = c.notes||'';
   if(window.uiOpenCard) uiOpenCard(document.getElementById('customerEditId').closest('.card'));   // الفورم لو مقفول يتفتح
   window.scrollTo({top:0, behavior:'smooth'});
@@ -11916,9 +12037,6 @@ function resetCustomerForm(){
   setCustomerGov('');
   { const _a = document.getElementById('customerFormAddress'); if(_a) _a.value = ''; }
   document.getElementById('customerFormStatus').value = 'كاش';
-  document.getElementById('customerFormLastContact').value = '';
-  document.getElementById('customerFormContactDays').value = '';
-  document.getElementById('customerFormNextContact').value = '';
   document.getElementById('customerFormNotes').value = '';
 }
 
@@ -11967,26 +12085,17 @@ function saveInlineEdit(id){
   c.governorate = g('governorate');
   setCustAddress(c, g('address'));   // 🏠 v47
   c.status = g('status');
-  c.lastContact = g('lastContact');
-  c.contactDays = parseInt(g('contactDays'))||0;
-  c.nextContact = g('nextContact');
+  { // 📞 v49: كل كام يوم + متوقفة
+    const fe = row.querySelector('[data-field="followEvery"]'), fo = row.querySelector('[data-field="followOff"]');
+    if(fe){ const v = _dlInt(fe.value); if(v && v > 0) c.followEvery = v; else delete c.followEvery; }
+    if(fo){ if(fo.checked) c.followOff = true; else delete c.followOff; }
+  }
   c.notes = g('notes');
   saveData(DATA);
   _inlineEditId = null;
   renderCustomers();
 }
 
-
-// ──────── حساب تاريخ التواصل القادم تلقائياً ────────
-function calcNextContact(){
-  const lastContact = document.getElementById('customerFormLastContact').value;
-  const days = parseInt(document.getElementById('customerFormContactDays').value)||0;
-  if(lastContact && days > 0){
-    const d = new Date(lastContact + 'T00:00:00Z');
-    d.setUTCDate(d.getUTCDate() + days);
-    document.getElementById('customerFormNextContact').value = d.toISOString().slice(0,10);
-  }
-}
 
 // ──────── تعديل قوائم نوع المحل ومصدر البيعة ────────
 function populateSelectLists(){
