@@ -711,6 +711,22 @@ async def t_purch_cust(b):
                shown: document.getElementById('woodBalanceValue').textContent.includes('750') && document.getElementById('woodBalanceTable').textContent.includes('تعديل يدوي') };
     }""")
     check('🪵 تعديل رصيد مورد الخشب: الرصيد اتغيّر واتسجل في الحركات من غير ما يلمس السيولة', r['bal'] == 750 and r['logged'] and r['cashSame'] and r['shown'], r)
+    r = await page.evaluate("""() => {
+      const keep = DATA.expenses; DATA.expenses = [
+        { id:'pe1', date:'2026-12-01', category:'تسويق', description:'إعلان', amount:100, affectsProfit:true, affectsInventory:false },
+        { id:'pe2', date:'2026-12-01', category:'زيت', description:'شراء زيت', amount:250, affectsProfit:false, affectsInventory:true },
+        { id:'pe3', date:'2026-12-03', category:'نقل وشحن', description:'مشوار', amount:40, affectsProfit:true, affectsInventory:false } ];
+      showTab('purchases'); renderPurchases();
+      const days = Array.from(document.querySelectorAll('#purchasesTable .purch-day'));
+      const res = { dates: days.map(d => d.dataset.date), heads: days.map(d => d.querySelector('.dayHeader').textContent.replace(/\\s+/g,' ')),
+        rowsDay1: days[1] ? days[1].querySelectorAll('tr, .sale-card').length : 0,
+        total: document.getElementById('purchasesTotal').textContent, count: document.getElementById('purchasesCount').textContent,
+        ndays: document.getElementById('purchasesDays').textContent, t: purchasesDayTotals(DATA.expenses.filter(e => e.date === '2026-12-01')) };
+      DATA.expenses = keep; renderPurchases(); return res;
+    }""")
+    t = r['t']
+    check('📅 سجل المشتريات متقسّم على الأيام (الأحدث فوق) وكل يوم فيه عملياته', r['dates'] == ['2026-12-03', '2026-12-01'] and r['rowsDay1'] >= 2 and r['ndays'] == '2' and r['count'] == '3', r)
+    check('📅 إجماليات اليوم: 350 = مخزون 250 + مصروفات 100، ويخصم من الربح 100، والإجمالي الكلي 390', t['total'] == 350 and t['stock'] == 250 and t['expense'] == 100 and t['profit'] == 100 and t['capital'] == 250 and '350' in r['heads'][1] and '390' in r['total'], r)
     check('🛒 من غير أخطاء', not errs, errs)
     await ctx.close()
 

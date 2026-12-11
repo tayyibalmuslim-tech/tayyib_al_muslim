@@ -826,6 +826,7 @@
   .sc-actions .sc-more{flex:0 0 52px; font-size:20px; letter-spacing:1px;}
   .sc-hist{margin-top:8px; font-size:13px; color:var(--ink-3); line-height:1.6;}
   .sc-items{margin-top:8px;}
+  .purch-day-sum{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--ink-3); margin:0 0 6px; padding:0 4px;}
   .sale-note-row{color:var(--ink); background:var(--warn-soft); border-radius:6px; padding:1px 6px;}
   /* ⏱ مواعيد التسليم (v36) — أخضر 4+ أيام · أصفر 2-3 · أحمر يوم/النهارده · متأخر = تنبيه */
   .dl-alarm{display:flex; gap:8px; align-items:center; background:var(--danger); color:#fff; border-radius:10px; padding:8px 12px; margin:0 0 8px; font-size:14px; line-height:1.55; animation:dlPulse 1.6s ease-in-out infinite;}
@@ -2883,8 +2884,8 @@
 
     <div class="card">
       <h2>سجل المشتريات والمصروفات</h2>
-      <div class="toolbar"><span class="muted">الإجمالي: <b id="purchasesTotal">0</b> جنيه</span></div>
-      <table id="purchasesTable"></table>
+      <div class="toolbar"><span class="muted">الإجمالي: <b id="purchasesTotal">0</b> جنيه · عدد العمليات: <b id="purchasesCount">0</b> · عدد الأيام: <b id="purchasesDays">0</b></span></div>
+      <div id="purchasesTable"></div>
     </div>
   </div>
 
@@ -14128,24 +14129,65 @@ async function settleMfgCosts(){
   alert(`✅ تم تسوية ${fmt(total)} جنيه — خُصمت من السيولة`);
 }
 
+// v37.5: إجماليات يوم في سجل المشتريات (الإجمالي = مخزون + مصروفات، ويخصم/لا يخصم من الربح)
+function purchasesDayTotals(rows){
+  const t = { total:0, stock:0, expense:0, profit:0, capital:0 };
+  (rows||[]).forEach(e=>{
+    const a = Number(e.amount)||0;
+    t.total += a;
+    if(e.affectsInventory) t.stock += a; else t.expense += a;
+    if(e.affectsProfit) t.profit += a; else t.capital += a;
+  });
+  return t;
+}
+
 function renderPurchases(){
   const dp = document.getElementById('purchaseDate');
   if(dp && !dp.value) dp.value = todayLocal();
   populatePurchaseCategorySelect();
   onPurchaseKindChange();
   checkMfgPending();
-  let h = '<tr><th>التاريخ</th><th>النوع</th><th>الصنف/التصنيف</th><th>البيان</th><th>المبلغ</th><th>يخصم ربح؟</th><th>مخزون؟</th><th></th></tr>';
-  let total=0;
-  const sorted = [...DATA.expenses].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
-  sorted.forEach(e=>{
-    total += Number(e.amount)||0;
-    const pendingTag = e._mfgPending ? ' <span style="background:var(--orange);color:var(--surface);padding:2px 6px;border-radius:4px;font-size:max(var(--fs-min), 11px);">معلّق</span>' : '';
-    h += `<tr><td>${e.date}</td><td>${e.affectsInventory?'شراء مخزون':'مصروف'}${pendingTag}</td><td>${e.category||'—'}</td><td>${e.description||'—'}</td><td>${sfmt(e.amount)}</td><td>${e.affectsProfit?'نعم':'لا'}</td><td>${e.affectsInventory?'نعم':'لا'}</td>
+  // v37.5: السجل متقسّم على الأيام زي المبيعات — كل يوم فوقه إجمالياته
+  const list = DATA.expenses || [];
+  const byDate = {};
+  list.forEach((e, i)=>{ const d = e.date || '—'; (byDate[d] = byDate[d] || []).push({ e, i }); });
+  const dates = Object.keys(byDate).sort((a,b)=> a<b?1:-1);   // الأحدث أولاً
+  const _mob = _isMobileUI();
+  const pendingTag = e => e._mfgPending ? ' <span style="background:var(--orange);color:var(--surface);padding:2px 6px;border-radius:4px;font-size:max(var(--fs-min), 11px);">معلّق</span>' : '';
+  const esc = v => _uiEsc(String(v==null||v==='' ? '—' : v));
+  let total = 0, out = '';
+  dates.forEach(date=>{
+    const rows = byDate[date].sort((a,b)=> b.i - a.i).map(x=> x.e);   // جوه اليوم: الأحدث تسجيلاً فوق
+    const t = purchasesDayTotals(rows);
+    total += t.total;
+    out += _mob
+      ? `<section class="day-group purch-day" data-date="${date}"><div class="dayHeader">📅 ${date} · ${rows.length} ${rows.length===1?'عملية':'عمليات'} · ${sfmt(t.total)} جنيه</div>
+         <div class="purch-day-sum">${t.stock ? `<span>📦 مخزون <b>${sfmt(t.stock)}</b></span>` : ''}${t.expense ? `<span>🧾 مصروفات <b>${sfmt(t.expense)}</b></span>` : ''}<span>➖ يخصم من الربح <b>${sfmt(t.profit)}</b></span></div>`
+      : `<section class="purch-day" data-date="${date}"><div class="dayHeader">
+      📅 ${date} — عدد العمليات: ${rows.length} | الإجمالي: ${sfmt(t.total)} جنيه | شراء مخزون: ${sfmt(t.stock)} جنيه | مصروفات: ${sfmt(t.expense)} جنيه | يخصم من الربح: ${sfmt(t.profit)} جنيه${t.capital ? ` | لا يخصم من الربح: ${sfmt(t.capital)} جنيه` : ''}
+    </div>`;
+    let h = _mob ? '<div class="sale-cards">' : '<table><tr><th>النوع</th><th>الصنف/التصنيف</th><th>البيان</th><th>المبلغ</th><th>يخصم ربح؟</th><th>مخزون؟</th><th></th></tr>';
+    rows.forEach(e=>{
+      const kind = e.affectsInventory ? 'شراء مخزون' : 'مصروف';
+      if(_mob){
+        h += `<div class="sale-card">
+          <div class="sc-top"><b class="sc-cust">${esc(e.category)}</b><b class="sc-price">${sfmt(e.amount)} <small>جنيه</small></b></div>
+          <div class="sc-prod">${esc(e.description)}</div>
+          <div class="sc-meta"><span>${kind}${pendingTag(e)}</span><span>${e.affectsProfit ? 'يخصم من الربح' : 'لا يخصم من الربح'}</span></div>
+          <div class="sc-actions"><button class="btn secondary small" onclick="removeExpense('${e.id}')">🗑 حذف</button></div>
+        </div>`;
+        return;
+      }
+      h += `<tr><td>${kind}${pendingTag(e)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td>${sfmt(e.amount)}</td><td>${e.affectsProfit?'نعم':'لا'}</td><td>${e.affectsInventory?'نعم':'لا'}</td>
       <td><button class="btn secondary" onclick="removeExpense('${e.id}')">حذف</button></td></tr>`;
+    });
+    h += _mob ? '</div></section>' : '</table></section>';
+    out += h;
   });
-  if(sorted.length===0) h += '<tr><td colspan="8" class="muted">لا توجد عمليات</td></tr>';
-  document.getElementById('purchasesTable').innerHTML = h;
+  document.getElementById('purchasesTable').innerHTML = dates.length ? out : '<p class="muted">لا توجد عمليات</p>';
   document.getElementById('purchasesTotal').textContent = sfmt(total);
+  const _c = document.getElementById('purchasesCount'); if(_c) _c.textContent = list.length;
+  const _d = document.getElementById('purchasesDays');  if(_d) _d.textContent = dates.length;
   renderWoodBalance();
   renderStickerBalance();
 }
