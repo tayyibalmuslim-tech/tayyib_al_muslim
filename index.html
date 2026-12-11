@@ -123,7 +123,7 @@
   .hdr-icon .ico{width:20px; height:20px;}
   .sync-dot{width:10px; height:10px; border-radius:50%; background:#9a8b7c; flex-shrink:0; box-shadow:0 0 0 3px rgba(255,255,255,.08);}
   .sync-dot.ok{background:#4cc27f;} .sync-dot.busy{background:#e8bf5a; animation:syncpulse 1s ease-in-out infinite;}
-  .sync-dot.warn{background:#e8bf5a;} .sync-dot.err{background:#f0645c;} .sync-dot.off{background:#9a8b7c;}
+  .sync-dot.warn{background:#e8bf5a;} .sync-dot.err{background:#f0645c;} .sync-dot.off{background:#9a8b7c;} .sync-dot.sbx{background:#f08a24;}
   @keyframes syncpulse{50%{opacity:.35;}}
   .hdr-menu{
     position:absolute; top:calc(100% + 8px); left:0; min-width:230px; z-index:80;
@@ -166,7 +166,7 @@
     #tabNav .tabBtn.active{background:var(--brand-soft);}
     #tabNav .tabBtn.active::before{content:''; position:absolute; right:0; top:9px; bottom:9px; width:3px; border-radius:3px; background:var(--brand);}
     #tabNav .tabBtn .nav-badge{margin-right:auto;}
-    main, footer, #backupBanner{margin-right:var(--side-w);}
+    main, footer, #backupBanner, #sandboxBar{margin-right:var(--side-w);}
   }
   @media (max-width:1023px){
     #tabNav{
@@ -1407,6 +1407,17 @@
     #tab-sale #saleActionBar #confirmBtn{min-height:40px; min-width:112px; font-size:14.5px;}
   }
 
+
+  /* 🧪 وضع التجربة */
+  #sandboxBar{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 16px; background:repeating-linear-gradient(-45deg,#fff1df,#fff1df 12px,#ffe6c7 12px,#ffe6c7 24px); color:#8a4a00; border-bottom:2px solid #f08a24; font-size:max(var(--fs-min, 13px), 13px);}
+  #sandboxBar[hidden]{display:none;}
+  #sandboxBar .btn{margin:0; background:#f08a24; border-color:#f08a24; color:#fff;}
+  html[data-theme="dark"] #sandboxBar{background:repeating-linear-gradient(-45deg,#3a2a17,#3a2a17 12px,#432f18 12px,#432f18 24px); color:#ffc98a;}
+  html.sandbox body::after{content:''; position:fixed; inset:0; border:3px dashed #f08a24; pointer-events:none; z-index:2147483000;}
+  html.sandbox .hdr-logo{background:#f08a24 !important;}
+  .sandbox-card{border:2px dashed #f08a24;}
+  @media (max-width:1023px){ #sandboxBar{padding:6px 10px; font-size:13px;} #sandboxBar .btn{padding:6px 10px; min-height:32px;} }
+  .sbx-list{margin:4px 0 12px; padding-inline-start:20px; line-height:1.9;}
 </style>
 </head>
 <body>
@@ -1518,6 +1529,10 @@
 </nav>
 <button type="button" id="fabSale" onclick="showTab('sale')" aria-label="بيعة جديدة"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span>بيعة</span></button>
 
+<div id="sandboxBar" hidden>
+  <span class="sbx-txt">🧪 <b>وضع التجربة</b> — أي حاجة تعملها دلوقتي مؤقتة ومش بتطلع للسحابة <span id="sandboxSince"></span></span>
+  <button type="button" class="btn small" onclick="sandboxExit()">↩ خروج ورجوع لبياناتي</button>
+</div>
 <main>
 
   <!-- ===== DASHBOARD TAB ===== -->
@@ -2998,6 +3013,27 @@
 <pre id="rulesUidSnippet" style="direction:ltr;text-align:left;background:var(--surface-3);padding:10px;border-radius:8px;overflow-x:auto;font-size:max(var(--fs-min), 12px);"></pre>
       </details>
     </div>
+    <div class="card sandbox-card" id="sandboxCard">
+      <h2>🧪 وضع التجربة</h2>
+      <div id="sandboxOff">
+        <p class="muted" style="line-height:1.9;">جرّب أي حاجة في التطبيق (بيع، تعديل، مسح، إعادة ضبط، بيانات وهمية...) <b>من غير ما تخاف</b>:</p>
+        <ul class="muted sbx-list">
+          <li>📸 التطبيق بياخد صورة كاملة من بيانات الجهاز ده قبل ما تبدأ.</li>
+          <li>☁️ المزامنة بتقف خالص: ولا حاجة بتطلع للسحابة ولا للأجهزة التانية.</li>
+          <li>↩ لما تخلص، «خروج من التجربة» بيرجّع كل حاجة <b>زي ما كانت بالظبط</b>، والمزامنة بترجع تشتغل وتجيب أي جديد اتعمل من الأجهزة التانية.</li>
+        </ul>
+        <div class="row">
+          <button class="btn" id="sandboxEnterBtn" onclick="sandboxEnter('copy')">🧪 ابدأ التجربة على نسخة من بياناتي</button>
+          <button class="btn secondary" id="sandboxEnterEmptyBtn" onclick="sandboxEnter('empty')">📄 ابدأ التجربة على تطبيق فاضي</button>
+        </div>
+        <p class="muted" style="margin-top:8px;">⚠️ أي بيعة حقيقية تسجّلها وانت جوه التجربة <b>هتضيع</b> لما تخرج — فخليك فاكر تخرج أول ما تخلص.</p>
+      </div>
+      <div id="sandboxOn" hidden>
+        <p style="line-height:1.9;"><b>انت جوه وضع التجربة دلوقتي</b> <span class="muted" id="sandboxCardSince"></span>.<br>
+        <span class="muted">«إعادة الضبط» و«بيانات تجربة» اللي تحت آمنين دلوقتي — بيأثروا على التجربة بس.</span></p>
+        <button class="btn" id="sandboxExitBtn" onclick="sandboxExit()">↩ خروج من التجربة ورجوع لبياناتي زي ما كانت</button>
+      </div>
+    </div>
     <div class="card" style="border:2px solid var(--danger-line);">
       <h2>⚠️ منطقة خطر</h2>
       <p class="muted" style="line-height:1.9;">«إعادة ضبط» بتمسح <b>كل</b> البيانات (المبيعات، المخزون، العملاء، المساهمين، الديون...) — ولو المزامنة شغالة <b>بتتمسح من كل الأجهزة</b>. بيتاخد نسخة احتياطية على الجهاز ده الأول.</p>
@@ -3830,6 +3866,11 @@ window.onerror = function(msg, url, line, col, err) {
 const STORAGE_KEY = "tayyib_inventory_app_v2";
 const OLD_KEYS = ["tayyib_inventory_app","tayyib_inventory","tayyib_app","inventory_app"];
 const BACKUP_KEY = "tayyib_auto_backup";
+// 🧪 وضع التجربة: لو العلامة دي موجودة، التطبيق شغال على نسخة مؤقتة ومفيش أي كتابة للسحابة (التفاصيل في قسم «وضع التجربة» تحت)
+const SANDBOX_FLAG_KEY = 'tayyib_sandbox_v1';
+const SANDBOX = (()=>{ try{ const v = JSON.parse(localStorage.getItem(SANDBOX_FLAG_KEY) || 'null'); return (v && v.since) ? v : null; }catch(e){ return null; } })();
+window.__tayyibSandbox = !!SANDBOX;
+if(SANDBOX) document.documentElement.classList.add('sandbox');
 
 // محاولة استرجاع بيانات قديمة من مفاتيح سابقة
 function tryRecoverOldData(){
@@ -3900,6 +3941,7 @@ function _countSales(json){ try{ return (JSON.parse(json).sales||[]).length; }ca
 
 // نسخة احتياطية من حالة معينة (بيرجع Promise، بس محدش محتاج يستناه)
 function snapshotLocal(reason, json){
+  if(SANDBOX) return Promise.resolve();   // 🧪 حالات التجربة ما تدخلش «سجل النسخ» الحقيقي
   try{
     json = json || localStorage.getItem(STORAGE_KEY);
     if(!json || json.length <= 200 || json === _lastSnapJson) return Promise.resolve();
@@ -4571,7 +4613,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape'){ const m = do
 function updateHeaderSync(state, extra){
   const dot = document.getElementById('hdrSyncDot'), txt = document.getElementById('hdrSyncTxt'), btn = document.getElementById('hdrSync');
   if(!dot) return;
-  const map = { synced:['ok','متزامن'], syncing:['busy','بيزامن…'], pending:['warn','مستني النت'], error:['err','خطأ في المزامنة'], off:['off','المزامنة متوقفة'] };
+  const map = { synced:['ok','متزامن'], syncing:['busy','بيزامن…'], pending:['warn','مستني النت'], error:['err','خطأ في المزامنة'], off:['off','المزامنة متوقفة'], sandbox:['sbx','🧪 تجربة'] };
   const v = map[state] || ['off', '—'];
   dot.className = 'sync-dot ' + v[0];
   if(txt) txt.textContent = v[1];
@@ -12970,7 +13012,7 @@ function exportData(){
   const blob = new Blob([JSON.stringify(DATA,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = 'نسخة_احتياطية_المخزون.json';
+  a.href = url; a.download = (SANDBOX ? 'تجربة_مش_حقيقية_' : '') + 'نسخة_احتياطية_المخزون.json';
   a.click();
   URL.revokeObjectURL(url);
   localStorage.setItem('tayyib_last_backup', String(Date.now()));
@@ -14714,6 +14756,7 @@ function fbInit(){
   try{
     if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     _fbDb = firebase.firestore();
+    _sandboxGuardFirestore();
     return _fbDb;
   }catch(e){ return null; }
 }
@@ -14725,8 +14768,10 @@ function syncDocRef(){
 
 function setSyncStatus(state, extra){
   // state: 'off' | 'synced' | 'syncing' | 'error' | 'pending'
+  if(SANDBOX) state = 'sandbox';
   const el = document.getElementById('syncStatus');
-  if(el){
+  if(el && state === 'sandbox') el.innerHTML = '🧪 وضع التجربة شغال — المزامنة واقفة، ومفيش أي حاجة بتطلع للسحابة ولا بتيجي منها.';
+  else if(el){
     const who = (_lastRemoteMeta && _lastRemoteMeta.deviceName) ? ` • آخر تعديل في السحابة من: ${_lastRemoteMeta.deviceName}${_lastRemoteMeta.updatedAtStr?(' ('+_lastRemoteMeta.updatedAtStr+')'):''}` : '';
     if(state==='off')          el.innerHTML = '◌ المزامنة متوقفة — سجّل دخول عشان تبدأ تلقائي.';
     else if(state==='syncing') el.innerHTML = '⟳ جاري المزامنة...';
@@ -14752,12 +14797,14 @@ function friendlyFirebaseError(e){
 
 // رفع مؤجّل: يستنى 1.2 ثانية بعد آخر تعديل وبعدها يرفع نسخة واحدة
 function schedulePush(){
+  if(SANDBOX) return;   // 🧪 وضع التجربة: مفيش رفع
   if(!syncCode || isApplyingRemoteUpdate) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(pushToCloud, 1200);
 }
 
 async function pushToCloud(){
+  if(SANDBOX){ setSyncStatus('sandbox'); return; }   // 🧪 وضع التجربة: مفيش رفع
   if(!_authAllowed) return;   // 🔐 مفيش رفع من غير تسجيل دخول مسموح
   const ref = syncDocRef();
   if(!ref) return;
@@ -14916,6 +14963,7 @@ function firstContactWithCloud(remoteJSON, remoteRev, meta){
 
 // أول مرة خالص بالرمز ده (مفيش مستند في السحابة) — بنعمله بمعاملة عشان لو جهازين عملوا كده مع بعض
 async function createCloudDoc(){
+  if(SANDBOX) return;   // 🧪
   const ref = syncDocRef(); if(!ref) return;
   const json = JSON.stringify(DATA);
   try{
@@ -14945,6 +14993,7 @@ function stopSyncListenerOnly(){ if(syncUnsubscribe){ syncUnsubscribe(); syncUns
 
 function startSyncListener(){
   stopSyncListenerOnly();
+  if(SANDBOX){ setSyncStatus('sandbox'); return; }   // 🧪 وضع التجربة: ولا بنستقبل من السحابة عشان ما تكتبش فوق التجربة
   if(!syncCode){ setSyncStatus('off'); return; }
   if(typeof firebase === 'undefined' || !fbInit()){ setSyncStatus('error', 'مكتبة Firebase مش متحمّلة (النت؟) — بياناتك المحلية سليمة'); return; }
   if(!_authAllowed){ setSyncStatus('error', 'لازم تسجّل دخول بحساب مسموح له عشان المزامنة تشتغل — بياناتك المحلية سليمة'); return; }
@@ -15020,6 +15069,7 @@ function disconnectSync(){
 
 // ──────── أدوات حل المشاكل يدوياً ────────
 async function forcePushLocalToCloud(){
+  if(SANDBOX){ alert('🧪 انت في وضع التجربة — المزامنة واقفة. اخرج من التجربة الأول.'); return; }
   const ref = syncDocRef(); if(!ref){ alert('المزامنة مش شغالة.'); return; }
   if(!await uiConfirm('⬆ اعتماد بيانات الجهاز ده للسحابة؟\nكل الأجهزة التانية هتاخد نسخة الجهاز ده.\nهيتاخد نسخة احتياطية من السحابة الأول (في سجل السحابة).')) return;
   try{
@@ -15032,6 +15082,7 @@ async function forcePushLocalToCloud(){
   }catch(e){ alert('فشل: ' + friendlyFirebaseError(e)); }
 }
 async function forcePullCloudToLocal(){
+  if(SANDBOX){ alert('🧪 انت في وضع التجربة — المزامنة واقفة. اخرج من التجربة الأول.'); return; }
   const ref = syncDocRef(); if(!ref){ alert('المزامنة مش شغالة.'); return; }
   if(!await uiConfirm('⬇ اعتماد بيانات السحابة على الجهاز ده؟\nتعديلات الجهاز ده اللي متطلعتش هتتشال — بس هيتاخد لها نسخة احتياطية الأول في «سجل النسخ».')) return;
   try{
@@ -15051,6 +15102,7 @@ async function forcePullCloudToLocal(){
 
 // ──────── سجل نسخ في السحابة (احتياطي لو الجهازين حصلهم حاجة) ────────
 async function saveCloudHistory(ref, json, rev, reason, force){
+  if(SANDBOX) return;   // 🧪
   if(_cloudHistoryDisabled || !ref || !json) return;
   const lastT = Number(localStorage.getItem('tayyib_cloud_hist_time'))||0;
   if(!force && Date.now() - lastT < 30*60*1000) return;   // نسخة كل نص ساعة على الأكثر
@@ -15215,7 +15267,134 @@ const APP_LOCAL_KEYS = ['tayyib_inventory_app_v2','tayyib_inventory_app','tayyib
   'tayyib_backup_time','tayyib_last_backup','tayyib_slots_migrated','tayyib_sync_code','tayyib_sync_base','tayyib_sync_base_rev','tayyib_sync_base_code',
   'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active',
   'tayyib_theme','tayyib_last_tab','tayyib_group_tabs','tayyib_sale_last'];
+
+// ═══════════════════════════════════════════════════════════════════════
+// 🧪 وضع التجربة (Sandbox)
+// ───────────────────────────────────────────────────────────────────────
+// • الدخول: صورة كاملة من مفاتيح التطبيق على الجهاز ده بتتحفظ في IndexedDB (مش localStorage عشان المساحة)،
+//   وبعدين علامة SANDBOX_FLAG_KEY وإعادة تحميل. وانت جوه: مفيش رفع ولا استقبال من السحابة (الحراس في دوال المزامنة)،
+//   وكمان أي كتابة في Firestore بتترفض من أساسها كشبكة أمان (_sandboxGuardFirestore).
+// • الخروج: مفاتيح التطبيق بتتمسح وترجع من الصورة زي ما هي بالظبط، والعلامة بتتشال، وإعادة تحميل
+//   → المزامنة بترجع تشتغل من نفس النقطة وتجيب أي جديد من الأجهزة التانية.
+// • مفاتيح الدخول والقفل واسم الجهاز ما بتتلمسش (عشان ما تتقفلش برّه حسابك).
+// ═══════════════════════════════════════════════════════════════════════
+const SANDBOX_DB = 'tayyib_sandbox_db', SANDBOX_STORE = 'kv';
+const SANDBOX_SKIP = new Set(['tayyib_sandbox_v1', 'tayyib_auth_ok_v1', 'tayyib_lock_v1', 'tayyib_lock_minutes', 'tayyib_last_active', 'tayyib_device_id', 'tayyib_device_name']);
+function _sbKeys(){
+  const extra = ['tayyib_sale_sections', 'tayyib_bali_entry', 'tayyib_dl_unconf_closed', 'tayyib_ui_cards', 'tayyib_nav_mini'];
+  return [...new Set([...APP_LOCAL_KEYS, ...extra])].filter(k => !SANDBOX_SKIP.has(k));
+}
+function _sbDb(){
+  return new Promise((res, rej)=>{
+    if(!window.indexedDB) return rej(new Error('IndexedDB مش متاح في المتصفح ده'));
+    const rq = indexedDB.open(SANDBOX_DB, 1);
+    rq.onupgradeneeded = ()=>{ rq.result.createObjectStore(SANDBOX_STORE); };
+    rq.onsuccess = ()=>res(rq.result);
+    rq.onerror = ()=>rej(rq.error);
+  });
+}
+function _sbTx(mode, fn){
+  return _sbDb().then(db => new Promise((res, rej)=>{
+    const tx = db.transaction(SANDBOX_STORE, mode); let out;
+    fn(tx.objectStore(SANDBOX_STORE), v => { out = v; });
+    tx.oncomplete = ()=>{ db.close(); res(out); }; tx.onerror = ()=>{ db.close(); rej(tx.error); }; tx.onabort = ()=>{ db.close(); rej(tx.error); };
+  }));
+}
+const _sbPut = (k, v) => _sbTx('readwrite', st => { st.put(v, k); });
+const _sbGet = k => _sbTx('readonly', (st, set) => { const rq = st.get(k); rq.onsuccess = ()=>set(rq.result); });
+const _sbDel = k => _sbTx('readwrite', st => { st.delete(k); });
+
+// شبكة أمان: في وضع التجربة أي كتابة في Firestore (من أي حتة في التطبيق) بترجع مرفوضة
+function _sandboxGuardFirestore(){
+  if(!SANDBOX || typeof firebase === 'undefined' || !firebase.firestore || firebase.firestore.__sbGuarded) return;
+  const F = firebase.firestore;
+  const block = function(){ const e = new Error('🧪 وضع التجربة: الكتابة في السحابة مقفولة'); e.code = 'sandbox'; return Promise.reject(e); };
+  [[F.DocumentReference, ['set', 'update', 'delete']], [F.CollectionReference, ['add']], [F.WriteBatch, ['commit']], [F.Firestore, ['runTransaction']]]
+    .forEach(([C, ms]) => { if(C && C.prototype) ms.forEach(m => { if(typeof C.prototype[m] === 'function') C.prototype[m] = block; }); });
+  F.__sbGuarded = true;
+}
+
+function _sbAgo(t){
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if(m < 1) return 'من لحظات';
+  if(m < 60) return 'من ' + m + ' دقيقة';
+  const h = Math.round(m / 60);
+  if(h < 24) return 'من ' + h + ' ساعة';
+  return 'من ' + Math.round(h / 24) + ' يوم';
+}
+
+async function sandboxEnter(mode){
+  if(SANDBOX) return;
+  const empty = mode === 'empty';
+  if(!await uiConfirm('🧪 تدخل وضع التجربة؟\n' + (empty ? 'هتبدأ على تطبيق فاضي.' : 'هتجرّب على نسخة من بياناتك الحالية.') +
+      '\nالمزامنة هتقف لحد ما تخرج، ولما تخرج كل حاجة هترجع زي ما هي دلوقتي بالظبط.\n\n⚠️ أي بيعة حقيقية تسجّلها جوه التجربة هتضيع لما تخرج.',
+      { okText: '🧪 ابدأ التجربة', danger: false })) return;
+  // لو فيه تعديلات حقيقية لسه ما طلعتش، نحاول نرفعها الأول (ولو فشل مش مشكلة: هي في الصورة وهتترفع بعد الخروج)
+  try{ if(syncCode && _authAllowed && hasLocalUnsyncedChanges()){ clearTimeout(pushTimer); await pushToCloud(); } }catch(e){}
+  const keys = {};
+  _sbKeys().forEach(k => { const v = localStorage.getItem(k); if(v !== null) keys[k] = v; });
+  try{
+    await _sbPut('snapshot', { time: Date.now(), keys });
+    const back = await _sbGet('snapshot');
+    if(!back || !back.keys || back.keys[STORAGE_KEY] !== keys[STORAGE_KEY]) throw new Error('الصورة ما اتحفظتش صح');
+  }catch(e){
+    alert('❌ مش قادر أاخد صورة من بياناتك قبل التجربة، فمش هندخل وضع التجربة عشان بياناتك تفضل في أمان.\n(' + (e && e.message || e) + ')');
+    return;
+  }
+  stopSyncListenerOnly(); clearTimeout(pushTimer);
+  try{
+    localStorage.setItem(SANDBOX_FLAG_KEY, JSON.stringify({ since: Date.now(), mode: empty ? 'empty' : 'copy' }));
+    if(empty) localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData()));
+  }catch(e){ alert('❌ ما قدرتش أشغّل وضع التجربة: ' + (e && e.message || e)); try{ localStorage.removeItem(SANDBOX_FLAG_KEY); }catch(_){} return; }
+  location.reload();
+}
+
+async function sandboxExit(){
+  if(!SANDBOX) return;
+  if(!await uiConfirm('↩ تخرج من وضع التجربة؟\nكل اللي عملته في التجربة هيتمسح، والتطبيق هيرجع زي ما كان بالظبط قبل ما تدخل، والمزامنة هترجع تشتغل.',
+      { okText: '↩ اخرج ورجّع بياناتي', danger: false })) return;
+  let rec = null;
+  try{ rec = await _sbGet('snapshot'); }catch(e){}
+  const keys = _sbKeys();
+  if(rec && rec.keys){
+    try{
+      keys.forEach(k => localStorage.removeItem(k));
+      Object.keys(rec.keys).forEach(k => localStorage.setItem(k, rec.keys[k]));
+    }catch(e){
+      alert('❌ حصلت مشكلة وأنا برجّع بياناتك: ' + (e && e.message || e) + '\nوضع التجربة لسه شغال (والصورة لسه محفوظة) — جرّب تاني بعد إعادة تحميل الصفحة.');
+      return;
+    }
+  } else {
+    // الصورة مش موجودة (المتصفح مسحها مثلاً) → نرجع بيانات السحابة بدل بيانات التجربة
+    if(!await uiConfirm('⚠️ الصورة اللي اتاخدت قبل التجربة مش لاقيها على الجهاز ده.\nالحل: نمسح بيانات التجربة من الجهاز وناخد بياناتك من السحابة (آخر نسخة اتزامنت قبل التجربة أو من جهاز تاني).\n\nأي تعديلات حقيقية كانت على الجهاز ده وما اترفعتش قبل التجربة هتضيع. نكمّل؟',
+        { okText: 'أيوه، هات بيانات السحابة', danger: true })) return;
+    keys.forEach(k => { if(k !== 'tayyib_theme') { try{ localStorage.removeItem(k); }catch(e){} } });
+  }
+  try{ localStorage.removeItem(SANDBOX_FLAG_KEY); }catch(e){}
+  try{ await _sbDel('snapshot'); }catch(e){}
+  location.reload();
+}
+
+function renderSandboxUI(){
+  const on = !!SANDBOX;
+  const bar = document.getElementById('sandboxBar'); if(bar) bar.hidden = !on;
+  const off = document.getElementById('sandboxOff'), onBox = document.getElementById('sandboxOn');
+  if(off) off.hidden = on; if(onBox) onBox.hidden = !on;
+  if(!on) return;
+  const ago = '(بدأت ' + _sbAgo(SANDBOX.since) + (SANDBOX.mode === 'empty' ? ' — تطبيق فاضي' : '') + ')';
+  ['sandboxSince', 'sandboxCardSince'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = ago; });
+  const h1 = document.querySelector('.hdr-titles h1'); if(h1 && !h1.dataset.sbx){ h1.dataset.sbx = '1'; h1.textContent += ' 🧪'; }
+  const logo = document.querySelector('.hdr-logo'); if(logo) logo.textContent = '🧪';
+  setSyncStatus('sandbox');
+}
+renderSandboxUI();
+if(SANDBOX){
+  setInterval(renderSandboxUI, 60000);
+  setTimeout(()=>{ try{ uiToast('🧪 انت في وضع التجربة — مفيش حاجة بتتحفظ في السحابة', { type:'warn' }); }catch(e){} }, 800);
+}
+
 async function authLogoutAndWipe(){
+  if(SANDBOX){ alert('🧪 انت في وضع التجربة — اخرج من التجربة الأول (من «المزامنة والنسخ»).'); return; }
   let unsynced = false;
   try{ unsynced = !syncCode || !getSyncBase() || hasLocalUnsyncedChanges(); }catch(e){ unsynced = true; }
   if(unsynced){
@@ -15319,6 +15498,7 @@ async function resolveSyncCode(){
 
 let _ensuringSync = false;
 async function authEnsureSync(){
+  if(SANDBOX){ setSyncStatus('sandbox'); return; }   // 🧪 وضع التجربة
   if(!_authAllowed || _ensuringSync) return;
   _ensuringSync = true;
   try{
@@ -15743,6 +15923,7 @@ function setSyncStatus(state, text){
 
 function saveAllData(){
   if(isApplyingRemoteUpdate) return;
+  if(window.__tayyibSandbox){ setSyncStatus('', '🧪 وضع التجربة — التعديل مؤقت ومش بيتحفظ'); return; }
   if(!fb){
     setSyncStatus('error', 'مش متصل — التغييرات مش بتتحفظ');
     return;
