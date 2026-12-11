@@ -1538,6 +1538,47 @@ async def t_sale_ads(b):
     check('📣 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_bali_mix_auto(b):
+    """🧮 خلط المثبت مع الزيت: اكتب أي خانة والباقي بيتحسب لوحده"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      const oilName = Object.keys(DATA.oils)[0];
+      DATA.oils[oilName].remainingGrams = 1000; DATA.oils[oilName].pricePerGram = 2;
+      DATA.materials.fixative.remaining = 1000; DATA.materials.fixative.pricePerGram = 1;
+      DATA.baliMixes = DATA.baliMixes.filter(m => m.oilName !== oilName);
+      saveData(DATA); showTab('baliMaking'); renderBaliMaking();
+      const $ = id => document.getElementById(id);
+      const typ = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
+      $('baliMixOil').value = oilName; $('baliMixOil').dispatchEvent(new Event('change', { bubbles: true }));
+      const out = { pct0: $('baliMixFixPercent').defaultValue };   // «بيانات تجربة» بتسيب 5% في الخانة
+      typ('baliMixFixPercent', 50); typ('baliMixOilGrams', 100);
+      out.a = [$('baliMixFixGrams').value, $('baliMixTotalGrams').value, $('baliMixCalc').innerText];
+      typ('baliMixTotalGrams', 300);
+      out.b = [$('baliMixOilGrams').value, $('baliMixFixGrams').value];
+      typ('baliMixFixGrams', 40);
+      out.c = [$('baliMixOilGrams').value, $('baliMixTotalGrams').value];
+      typ('baliMixFixPercent', 25);
+      out.c2 = [$('baliMixOilGrams').value, $('baliMixTotalGrams').value];
+      typ('baliMixFixPercent', 50);
+      $('baliMixFromSize').value = '4.5 مل'; typ('baliMixFromCount', 20);   // 20 × 4.5 × 0.95 = 85.5 جم
+      out.d = [$('baliMixOilGrams').value, $('baliMixFixGrams').value, $('baliMixTotalGrams').value];
+      const o0 = DATA.oils[oilName].remainingGrams, f0 = DATA.materials.fixative.remaining;
+      confirmBaliMix();
+      const m = DATA.baliMixes.find(x => x.oilName === oilName);
+      out.e = { oilUsed: o0 - DATA.oils[oilName].remainingGrams, fixUsed: f0 - DATA.materials.fixative.remaining, mix: m && m.totalGrams,
+                cost: m && m.costTotal, pctKept: $('baliMixFixPercent').value, cleared: !$('baliMixOilGrams').value && !$('baliMixTotalGrams').value };
+      return out; }""")
+    check('🧮 نسبة المثبت بتبدأ 50%، والزيت 100 جم ← مثبت 50 وإجمالي 150 وتكلفة 250 (سعر الجرام 1.67)',
+          r['pct0'] == '50' and r['a'][0] == '50' and r['a'][1] == '150' and '250' in r['a'][2] and '1.67' in r['a'][2], r)
+    check('🧮 الإجمالي 300 ← زيت 200 ومثبت 100، والمثبت 40 ← زيت 80 وإجمالي 120، وتغيير النسبة بيعيد الحساب (25% ← زيت 160)',
+          r['b'] == ['200', '100'] and r['c'] == ['80', '120'] and r['c2'] == ['160', '200'], r)
+    check('🧮 من عدد البلي: 20 × 4.5 مل × 0.95 = 85.5 جم ← زيت 57 ومثبت 28.5', r['d'] == ['57', '28.5', '85.5'], r)
+    e = r['e']
+    check('🧮 «تنفيذ الخلط» بيخصم الكميات المحسوبة (57 زيت + 28.5 مثبت)، والنسبة بتفضل والكميات بتتمسح',
+          abs(e['oilUsed'] - 57) < 1e-6 and abs(e['fixUsed'] - 28.5) < 1e-6 and abs(e['mix'] - 85.5) < 1e-6 and abs(e['cost'] - 142.5) < 1e-6 and e['pctKept'] == '50' and e['cleared'], e)
+    check('🧮 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
@@ -1547,7 +1588,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

@@ -855,6 +855,15 @@
   .dl-zone.none{background:var(--surface-3); color:var(--ink-3);}
   .dl-late{color:var(--danger);}
   /* 🧪 وصفة الزجاجة (v42) */
+  .bmx-calc{border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:8px 10px; margin:10px 0; font-size:14px; line-height:1.6; color:var(--ink);}
+  .bmx-calc .bmx-h{font-weight:700; margin-bottom:4px;}
+  .bmx-calc .bmx-g{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0;}
+  .bmx-calc .bmx-c{flex:1 1 140px; background:var(--surface-3, var(--surface)); border:1px solid var(--line); border-radius:7px; padding:4px 8px;}
+  .bmx-calc .bmx-c b{display:block; font-size:15px;}
+  .bmx-calc .bmx-c small{color:var(--muted);}
+  .bmx-calc .bmx-bad{border-color:#d9534f; color:#d9534f;}
+  .bmx-calc .bmx-note{color:var(--muted); font-size:13px;}
+  .bmx-auto{background:var(--accent-light) !important;}
   .mix-recipe{border:2px solid var(--accent2, #c9a227); border-radius:12px; background:var(--surface); padding:10px 12px; margin:10px 0; font-weight:normal; font-size:14px; line-height:1.6; color:var(--ink);}
   .mr-h{font-size:15px; margin-bottom:6px;}
   .mr-steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;}
@@ -2072,26 +2081,43 @@
     <div class="card">
       <h2>خطوة 1: خلط المثبت مع الزيت</h2>
       <p class="muted">يخصم كمية الزيت وكمية المثبت من المخزون، وتُضاف الكمية الناتجة كخليط جاهز يُستخدم في خطوة التعبئة. لو خلطت نفس الزيت بنفس نسبة المثبت أكثر من مرة، تُجمع الكميات والتكلفة تلقائيًا في نفس الخليط.</p>
+      <p class="muted" style="margin-top:-4px;">🧮 اكتب أي خانة من دول (الزيت أو المثبت أو إجمالي الخليط أو عدد البلي) والباقي بيتحسب لوحده.</p>
       <div class="grid">
         <div class="field">
           <label>نوع الزيت</label>
-          <select id="baliMixOil"></select>
+          <select id="baliMixOil" onchange="calcBaliMix()"></select>
         </div>
         <div class="field">
           <label>نسبة المثبت % (من وزن الزيت)</label>
-          <input type="number" id="baliMixFixPercent" placeholder="مثال: 10">
+          <input type="number" id="baliMixFixPercent" placeholder="مثال: 50" value="50" step="any" oninput="calcBaliMix()">
         </div>
         <div class="field">
           <label>كمية الزيت (جم)</label>
-          <input type="number" id="baliMixOilGrams" placeholder="مثال: 100">
+          <input type="number" id="baliMixOilGrams" placeholder="مثال: 100" step="any" oninput="window._baliMixDriver='oil'; calcBaliMix()">
+        </div>
+        <div class="field">
+          <label>كمية المثبت (جم)</label>
+          <input type="number" id="baliMixFixGrams" placeholder="اكتبها أو هتتحسب" step="any" oninput="window._baliMixDriver='fix'; calcBaliMix()">
+        </div>
+        <div class="field">
+          <label>إجمالي الخليط (جم)</label>
+          <input type="number" id="baliMixTotalGrams" placeholder="اكتبه أو هيتحسب" step="any" oninput="window._baliMixDriver='total'; calcBaliMix()" style="color:var(--accent); font-weight:bold;">
+        </div>
+        <div class="field">
+          <label>أو احسب من عدد البلي اللي هتملاه</label>
+          <div style="display:flex; gap:6px;">
+            <select id="baliMixFromSize" onchange="window._baliMixDriver='bali'; calcBaliMix()" style="flex:1;"></select>
+            <input type="number" id="baliMixFromCount" placeholder="العدد" min="0" step="1" oninput="window._baliMixDriver='bali'; calcBaliMix()" style="width:80px;">
+          </div>
         </div>
       </div>
+      <div id="baliMixCalc" class="bmx-calc" style="display:none;"></div>
       <button class="btn" onclick="confirmBaliMix()">تنفيذ الخلط</button>
-      <label class="deduct-master"><input type="checkbox" id="baliMixDeductToggle" onchange="toggleDeductGroup('baliMix')"> 🚫 عدم الخصم من المخزون</label>
+      <label class="deduct-master"><input type="checkbox" id="baliMixDeductToggle" onchange="toggleDeductGroup('baliMix'); calcBaliMix()"> 🚫 عدم الخصم من المخزون</label>
       <div class="deduct-group" id="baliMixDeductGroup" style="display:none;">
         <span class="dg-title">شيل العلامة من اللي مش عايزه يتخصم:</span>
-        <label class="deduct-item"><input type="checkbox" id="baliMixDeductOil" checked> الزيت</label>
-        <label class="deduct-item"><input type="checkbox" id="baliMixDeductFix" checked> المثبت</label>
+        <label class="deduct-item"><input type="checkbox" id="baliMixDeductOil" checked onchange="calcBaliMix()"> الزيت</label>
+        <label class="deduct-item"><input type="checkbox" id="baliMixDeductFix" checked onchange="calcBaliMix()"> المثبت</label>
       </div>
     </div>
 
@@ -10172,11 +10198,95 @@ function findOrCreateBaliMix(oilName, fixPercent){
   return mix;
 }
 
+// 🧮 حساب تلقائي لخطوة «خلط المثبت مع الزيت»: اكتب الزيت أو المثبت أو الإجمالي أو عدد البلي — والباقي بيتحسب
+//    المثبت = الزيت × النسبة ، الإجمالي = الزيت × (1 + النسبة) ، من عدد البلي: الإجمالي = المل × العدد × 0.95
+window._baliMixDriver = 'oil';
+function baliMixFillSizes(){
+  const sel = document.getElementById('baliMixFromSize'); if(!sel) return;
+  const prev = sel.value;
+  const sizes = Object.keys(Object.assign({}, DATA.baliTypes || {}, DATA.bali || {})).filter(k => dlMlOf(k) > 0)
+    .sort((a, b) => dlMlOf(a) - dlMlOf(b));
+  sel.innerHTML = sizes.map(k => `<option value="${_uiEsc(k)}">${_uiEsc(k)}</option>`).join('');
+  if(prev && sizes.includes(prev)) sel.value = prev;
+  else if(sizes.includes('4.5 مل')) sel.value = '4.5 مل';
+}
+function baliMixCompute(){
+  const v = id => { const e = document.getElementById(id); return e ? (parseFloat(e.value) || 0) : 0; };
+  const pct = v('baliMixFixPercent'), r = pct / 100, drv = window._baliMixDriver || 'oil';
+  let oil = 0, fromBali = null;
+  if(drv === 'fix'){ oil = r > 0 ? v('baliMixFixGrams') / r : 0; }
+  else if(drv === 'total'){ oil = v('baliMixTotalGrams') / (1 + r); }
+  else if(drv === 'bali'){
+    const size = (document.getElementById('baliMixFromSize') || {}).value || '', cnt = v('baliMixFromCount'), ml = dlMlOf(size);
+    fromBali = { size, cnt, ml, totalMl: ml * cnt };
+    oil = (ml * cnt * BALI_G_PER_ML) / (1 + r);
+  } else oil = v('baliMixOilGrams');
+  if(!(oil > 0)) oil = 0;
+  return { pct, r, drv, oil, fix: oil * r, total: oil * (1 + r), fromBali };
+}
+function calcBaliMix(){
+  const box = document.getElementById('baliMixCalc'); if(!box) return;
+  const C = baliMixCompute(), r1 = x => x > 0 ? String(Math.round(x * 100) / 100) : '';
+  const fields = { oil: 'baliMixOilGrams', fix: 'baliMixFixGrams', total: 'baliMixTotalGrams' };
+  // اكتب القيم المحسوبة في الخانات اللي المستخدم ما كتبش فيها
+  Object.entries(fields).forEach(([k, id]) => {
+    const e = document.getElementById(id); if(!e) return;
+    const auto = k !== C.drv;
+    if(auto){ if(k === 'fix' && C.drv !== 'fix' && C.r === 0) e.value = C.oil > 0 ? '0' : ''; else e.value = r1(C[k]); }
+    e.classList.toggle('bmx-auto', auto && C.oil > 0);
+  });
+  if(C.drv !== 'bali'){ const c = document.getElementById('baliMixFromCount'); if(c && document.activeElement !== c) c.value = ''; }
+  const oilName = (document.getElementById('baliMixOil') || {}).value || '';
+  const oil = DATA.oils && DATA.oils[oilName];
+  if(!(C.oil > 0)){
+    box.style.display = (C.drv === 'fix' && C.r === 0 && (parseFloat((document.getElementById('baliMixFixGrams') || {}).value) || 0) > 0) ? '' : 'none';
+    box.innerHTML = '<div class="bmx-note">⚠️ اكتب نسبة المثبت الأول عشان أقدر أحسب الزيت من كمية المثبت.</div>';
+    return;
+  }
+  const fixMat = (DATA.materials && DATA.materials.fixative) || { remaining: 0, pricePerGram: 0 };
+  const ppgOil = oil ? Number(oil.pricePerGram) || 0 : 0, ppgFix = Number(fixMat.pricePerGram) || 0;
+  const oilCost = C.oil * ppgOil, fixCost = C.fix * ppgFix, cost = oilCost + fixCost, cpg = cost / C.total;
+  const dOil = deductChecked('baliMixDeductOil'), dFix = deductChecked('baliMixDeductFix');
+  const oilLeft = oil ? (Number(oil.remainingGrams) || 0) - (dOil ? C.oil : 0) : 0;
+  const fixLeft = (Number(fixMat.remaining) || 0) - (dFix ? C.fix : 0);
+  const g = x => fmt(Math.round(x * 100) / 100);
+  let h = `<div class="bmx-h">🧮 الحساب التلقائي${C.fromBali ? ` <small class="bmx-note">(${C.fromBali.cnt} بلية × ${g(C.fromBali.ml)} مل = ${g(C.fromBali.totalMl)} مل × ${BALI_G_PER_ML} ≈ ${g(C.total)} جم)</small>` : ''}</div>`;
+  h += `<div class="bmx-g">
+    <div class="bmx-c"><small>🛢 الزيت</small><b>${g(C.oil)} جم</b><small>${sfmt(oilCost)} جنيه</small></div>
+    <div class="bmx-c"><small>💧 المثبت (${g(C.pct)}%)</small><b>${g(C.fix)} جم</b><small>${sfmt(fixCost)} جنيه</small></div>
+    <div class="bmx-c"><small>⚗️ إجمالي الخليط</small><b>${g(C.total)} جم</b><small>تكلفة ${sfmt(cost)} جنيه</small></div>
+    <div class="bmx-c"><small>💰 سعر جرام الخليط</small><b>${sfmt(cpg)} جنيه</b><small>زيت ${sfmt(ppgOil)} + مثبت ${sfmt(ppgFix)} /جم</small></div>
+  </div>`;
+  // المخزون بعد الخلط
+  h += `<div class="bmx-g">
+    <div class="bmx-c${oil && oilLeft < 0 ? ' bmx-bad' : ''}"><small>📦 الزيت بعد الخلط${dOil ? '' : ' (مش هيتخصم)'}</small><b>${oil ? g(oilLeft) + ' جم' : '—'}${oil && oilLeft < 0 ? ' ⚠️' : ''}</b>${oil && oilLeft < 0 ? '<small>ناقصك ' + g(-oilLeft) + ' جم</small>' : ''}</div>
+    <div class="bmx-c${fixLeft < 0 ? ' bmx-bad' : ''}"><small>📦 المثبت بعد الخلط${dFix ? '' : ' (مش هيتخصم)'}</small><b>${g(fixLeft)} جم${fixLeft < 0 ? ' ⚠️' : ''}</b>${fixLeft < 0 ? '<small>ناقصك ' + g(-fixLeft) + ' جم</small>' : ''}</div>
+  </div>`;
+  // لو فيه خليط قديم بنفس الزيت ونفس النسبة → هيتجمع معاه
+  const ex = (DATA.baliMixes || []).find(m => m.oilName === oilName && Math.abs(m.fixPercent - C.pct) < 0.0001);
+  if(ex && ex.totalGrams > 0){
+    const nT = ex.totalGrams + C.total, nC = ex.costTotal + cost;
+    h += `<div class="bmx-note">🔗 هيتجمع مع الخليط الموجود (${g(ex.remainingGrams)} جم متبقي) ← المتبقي يبقى ${g(ex.remainingGrams + C.total)} جم، ومتوسط سعر الجرام ${sfmt(ex.costTotal / ex.totalGrams)} ← ${sfmt(nC / nT)} جنيه</div>`;
+  }
+  // يملا كام بلية تقريباً
+  let sizes = Object.entries(DATA.bali || {}).filter(([k, b]) => dlMlOf(k) > 0 && Number(b.count) > 0).map(([k]) => k);
+  if(!sizes.length) sizes = ['2.5 مل', '4.5 مل', '6 مل'];
+  sizes.sort((a, b) => dlMlOf(a) - dlMlOf(b));
+  h += `<div class="bmx-note">🍶 يملا تقريباً: ${sizes.map(k => {
+    const n = Math.floor(C.total / (dlMlOf(k) * BALI_G_PER_ML) + 1e-9), have = DATA.bali && DATA.bali[k] ? Number(DATA.bali[k].count) || 0 : null;
+    return `<b>${n}</b> بلية ${_uiEsc(k)}${have !== null ? ` <small>(عندك ${have} فاضية${have < n ? ' ⚠️' : ''})</small>` : ''}`;
+  }).join(' • ')}</div>`;
+  if(C.pct > 100) h += `<div class="bmx-note bmx-bad">⚠️ نسبة المثبت أكبر من 100% — المثبت هيبقى أكتر من الزيت، اتأكد إنها مش غلطة كتابة.</div>`;
+  else if(C.pct > 0 && Math.abs(C.pct - BALI_FIX_RATIO * 100) > 0.0001) h += `<div class="bmx-note">ℹ️ النسبة المعتادة ${BALI_FIX_RATIO * 100}% — انت كاتب ${g(C.pct)}%، وده هيعمل خليط منفصل في «الخلطات الحالية».</div>`;
+  box.innerHTML = h; box.style.display = '';
+}
+
 function confirmBaliMix(){
   const oilName = document.getElementById('baliMixOil').value;
   const fixPercent = parseFloat(document.getElementById('baliMixFixPercent').value)||0;
-  const oilGrams = parseFloat(document.getElementById('baliMixOilGrams').value)||0;
-  if(!oilName || oilGrams<=0){ alert('اختر الزيت واكتب كمية الزيت'); return; }
+  const _calc = baliMixCompute();   // 🧮 لو كتبت المثبت أو الإجمالي أو عدد البلي، الزيت بيتحسب منهم
+  const oilGrams = Math.round(_calc.oil * 100) / 100;
+  if(!oilName || oilGrams<=0){ alert('اختر الزيت واكتب كمية الزيت (أو المثبت أو إجمالي الخليط أو عدد البلي)'); return; }
   const oil = DATA.oils[oilName];
   if(!oil){ alert('الزيت غير موجود'); return; }
   const _dOil = deductChecked('baliMixDeductOil');
@@ -10203,8 +10313,9 @@ function confirmBaliMix(){
 
   saveData(DATA);
   alert(`تم الخلط: ${fmt(totalGrams)} جم خليط (${fmt(oilGrams)} جم زيت + ${fmt(fixGrams)} جم مثبت)\nتكلفة هذه العملية: ${fmt(totalCost)} جنيه\nسعر جرام الخليط (متوسط): ${fmt(mix.costTotal/mix.totalGrams)} جنيه`+skippedMsg(_skipped));
-  document.getElementById('baliMixFixPercent').value = '';
-  document.getElementById('baliMixOilGrams').value = '';
+  // النسبة بتفضل زي ما هي (غالباً نفس النسبة كل مرة)، والكميات بتتمسح
+  ['baliMixOilGrams', 'baliMixFixGrams', 'baliMixTotalGrams', 'baliMixFromCount'].forEach(id => { const e = document.getElementById(id); if(e) e.value = ''; });
+  window._baliMixDriver = 'oil';
   renderBaliMaking();
 }
 
@@ -10327,10 +10438,14 @@ function confirmBaliFill(){
 
 function renderBaliMaking(){
   const oilSel = document.getElementById('baliMixOil');
+  const _prevOil = oilSel.value;
   oilSel.innerHTML = Object.keys(DATA.oils).sort().map(name=>{
     const o = DATA.oils[name];
     return `<option value="${name}">${name} (متبقي ${fmt(o.remainingGrams)} جم)</option>`;
   }).join('');
+  if(_prevOil && DATA.oils[_prevOil]) oilSel.value = _prevOil;
+  baliMixFillSizes();
+  calcBaliMix();
 
   const activeMixes = DATA.baliMixes.filter(m=>m.remainingGrams>0.001);
   let h = '';
