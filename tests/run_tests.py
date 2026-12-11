@@ -1526,12 +1526,47 @@ def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
 
+async def t_sandbox(b):
+    """🧪 وضع التجربة: صورة قبل الدخول، مفيش أي كتابة للسحابة، والخروج بيرجّع كل حاجة زي ما كانت + بيجيب الجديد من الأجهزة التانية"""
+    ctx, page, errs, info = await seeded(b, init="try{ localStorage.setItem('other_app_key', 'keep'); }catch(e){}")
+    n0 = await page.evaluate("DATA.sales.length")
+    before = await page.evaluate("localStorage.getItem('tayyib_inventory_app_v2')")
+    cloud0 = await page.evaluate("JSON.stringify(window.__STORE)")
+    await page.evaluate("void sandboxEnter('copy')"); await page.wait_for_timeout(2200)
+    r = await page.evaluate("({ on: window.__tayyibSandbox, cls: document.documentElement.classList.contains('sandbox'), bar: !document.getElementById('sandboxBar').hidden, hdr: document.getElementById('hdrSyncTxt').textContent, sales: DATA.sales.length })")
+    check('🧪 الدخول: العلامة + الشريط البرتقالي + «تجربة» في الهيدر، ونفس البيانات', r['on'] and r['cls'] and r['bar'] and 'تجربة' in r['hdr'] and r['sales'] == n0, r)
+    # جوه التجربة: نمسح كل حاجة ونسجّل حاجات
+    await page.evaluate("showTab('sync')"); await page.fill('#resetConfirmInput', 'امسح'); await page.click('#resetBtn'); await page.wait_for_timeout(400)
+    await page.evaluate("pushToCloud(); forcePushLocalToCloud(); authEnsureSync(); startSyncListener()"); await page.wait_for_timeout(2500)
+    r2 = await page.evaluate("({ sales: DATA.sales.length, same: JSON.stringify(window.__STORE) === %s })" % json.dumps(cloud0))
+    check('🧪 إعادة الضبط جوه التجربة شغالة، والسحابة ما اتلمستش خالص (ولا حتى سجل النسخ)', r2['sales'] == 0 and r2['same'], r2)
+    await page.reload(); await page.wait_for_timeout(1800)
+    check('🧪 بعد إعادة الفتح لسه في التجربة (بيانات التجربة)', await page.evaluate("window.__tayyibSandbox && DATA.sales.length === 0"))
+    # جهاز تاني بيضيف عميل في السحابة وانت في التجربة
+    await page.evaluate("""() => { const d = window.__STORE['tayyib_sync/X']; const o = JSON.parse(d.json); o.customers = o.customers || [];
+      o.customers.push({ id: 'c_other_dev', name: 'عميل من جهاز تاني', phone: '', createdAt: Date.now() }); d.json = JSON.stringify(o); delete d.jsonz; d.rev = (Number(d.rev) || 0) + 1; }""")
+    await page.evaluate("void sandboxExit()"); await page.wait_for_timeout(3000)
+    r3 = await page.evaluate("""async () => ({ on: !!window.__tayyibSandbox, cls: document.documentElement.classList.contains('sandbox'), sales: DATA.sales.length,
+      flag: localStorage.getItem('tayyib_sandbox_v1'), other: localStorage.getItem('other_app_key'), gate: getComputedStyle(document.getElementById('authGate')).display,
+      cust: (DATA.customers || []).some(c => c.id === 'c_other_dev'), snap: await _sbGet('snapshot').catch(() => 'err') })""")
+    check('🧪 الخروج: البيانات رجعت زي ما كانت بالظبط، والعلامة والصورة اتشالوا', not r3['on'] and not r3['cls'] and r3['sales'] == n0 and r3['flag'] is None and r3['snap'] is None, r3)
+    check('🧪 بعد الخروج: لسه مسجّل دخول، ومفاتيح التطبيقات التانية سليمة', r3['gate'] == 'none' and r3['other'] == 'keep', r3)
+    check('🧪 بعد الخروج: المزامنة رجعت وجابت تعديل الجهاز التاني', r3['cust'], r3)
+    # تطبيق فاضي
+    await page.evaluate("void sandboxEnter('empty')"); await page.wait_for_timeout(2000)
+    e1 = await page.evaluate("({ on: window.__tayyibSandbox, sales: DATA.sales.length })")
+    await page.evaluate("void sandboxExit()"); await page.wait_for_timeout(2500)
+    e2 = await page.evaluate("({ on: !!window.__tayyibSandbox, sales: DATA.sales.length })")
+    check('🧪 «تطبيق فاضي»: بيبدأ من غير بيانات، والخروج بيرجّع بياناتك', e1['on'] and e1['sales'] == 0 and not e2['on'] and e2['sales'] == n0, (e1, e2))
+    check('🧪 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_sandbox):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
