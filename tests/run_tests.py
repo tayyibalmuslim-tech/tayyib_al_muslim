@@ -1598,10 +1598,12 @@ async def t_oil_strength(b):
       out.optLabel = Array.from($('baliMixOil').options).find(o => o.value === heavy).text;
       setOilStrength(heavy, ''); out.cleared = DATA.oils[heavy].strength === undefined;
       return out; }""")
-    check('🔥🍃 جدول الزيوت فيه اختيار القوة لكل زيت، والنسب الافتراضية 80% و40%', r['defaults'] == ['80', '40'] and r['selects'] == r['oils'], r)
+    check('🔥🍃 جدول الزيوت فيه اختيار القوة لكل زيت، والنسب الافتراضية 75% و45%', r['defaults'] == ['75', '45'] and r['selects'] == r['oils'], r)
     check('🔥🍃 الاختيار بيتحفظ في الزيت (تقيل / خفيف / فاضي)', r['saved'] == ['تقيل', 'خفيف', ''], r)
-    check('🔥🍃 في الخلط: التقيل ← 80، الخفيف ← 40، وغير المحدد بيسيب النسبة زي ما هي', r['pHeavy'] == '80' and r['pLight'] == '40' and r['pNone'] == '40', r)
+    check('🔥🍃 في الخلط: التقيل ← 75، الخفيف ← 45، وغير المحدد بيسيب النسبة زي ما هي', r['pHeavy'] == '75' and r['pLight'] == '45' and r['pNone'] == '45', r)
     check('🔥🍃 تغيير نسبة «تقيل» لـ 70 بيتطبق، واسم الزيت في القايمة عليه 🔥', r['pHeavy70'] == '70' and '🔥' in r['optLabel'] and r['cleared'], r)
+    r = await page.evaluate("() => { const d = JSON.parse(JSON.stringify(DATA)); d.oilStrengthFix = { 'تقيل': 80, 'خفيف': 40 }; delete d._strengthFix7545; const m = migrate(d) || d; const d2 = JSON.parse(JSON.stringify(DATA)); d2.oilStrengthFix = { 'تقيل': 70, 'خفيف': 50 }; delete d2._strengthFix7545; const m2 = migrate(d2) || d2; return [m.oilStrengthFix, m2.oilStrengthFix]; }")
+    check('🔥🍃 البيانات اللي على 80 / 40 القديمة بتتحدّث لـ 75 / 45، واللي اتعدّلت بإيد صاحبها بتفضل زي ما هي', r[0] == {'تقيل': 75, 'خفيف': 45} and r[1] == {'تقيل': 70, 'خفيف': 50}, r)
     check('🔥🍃 من غير أخطاء', not errs, errs)
     await ctx.close()
 

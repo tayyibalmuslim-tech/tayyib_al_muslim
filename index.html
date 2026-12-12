@@ -4292,7 +4292,12 @@ function migrate(d){
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
   if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
   if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};
-  if(!d.oilStrengthFix || typeof d.oilStrengthFix !== 'object') d.oilStrengthFix = { 'تقيل': 80, 'خفيف': 40 };   // 🔥🍃 v51: نسبة المثبت حسب قوة الزيت
+  if(!d.oilStrengthFix || typeof d.oilStrengthFix !== 'object') d.oilStrengthFix = { 'تقيل': 75, 'خفيف': 45 };   // 🔥🍃 v51: نسبة المثبت حسب قوة الزيت
+  if(!d._strengthFix7545){   // v51.1: النسب اتغيّرت لـ 75 / 45 — اللي لسه على الافتراضي القديم (80 / 40) يتحدّث مرة واحدة
+    if(Number(d.oilStrengthFix['تقيل']) === 80) d.oilStrengthFix['تقيل'] = 75;
+    if(Number(d.oilStrengthFix['خفيف']) === 40) d.oilStrengthFix['خفيف'] = 45;
+    d._strengthFix7545 = true;
+  }
   if(!d.shipPrices || typeof d.shipPrices !== 'object') d.shipPrices = {};   // 🚚 v50: أسعار الشحن حسب المحافظة (الفاضي = الافتراضي)   // 🧮 v44: آخر سعر لكل نوع استند   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
   // 📞 v49: نظام «آخر تواصل / التواصل القادم» اتشال — اتبدّل بمتابعة بعد آخر بيعة (كل كام يوم، والتلقائي 45)
   (d.customers||[]).forEach(c=>{
@@ -11068,7 +11073,7 @@ function setOilGender(name, gender){
   renderInventory();
 }
 // 🔥🍃 قوة الزيت: «تقيل» بيستحمل مثبت أكتر، و«خفيف» أقل — والنسبة بتتكتب لوحدها في «خلط المثبت مع الزيت»
-const OIL_STRENGTHS = { 'تقيل': { icon:'🔥', def:80 }, 'خفيف': { icon:'🍃', def:40 } };
+const OIL_STRENGTHS = { 'تقيل': { icon:'🔥', def:75 }, 'خفيف': { icon:'🍃', def:45 } };
 function strengthFixPercent(s){
   if(!OIL_STRENGTHS[s]) return null;
   const v = Number(((DATA && DATA.oilStrengthFix) || {})[s]);
@@ -11088,7 +11093,7 @@ function setOilStrength(name, strength){
 function setStrengthFix(s, val){
   const v = parseFloat(val);
   if(!OIL_STRENGTHS[s] || !(v >= 0)){ alert('اكتب نسبة صحيحة'); renderInventory(); return; }
-  DATA.oilStrengthFix = Object.assign({ 'تقيل': 80, 'خفيف': 40 }, DATA.oilStrengthFix || {}, { [s]: v });
+  DATA.oilStrengthFix = Object.assign({ 'تقيل': 75, 'خفيف': 45 }, DATA.oilStrengthFix || {}, { [s]: v });
   saveData(DATA);
   renderInventory();
   if(typeof renderBaliMaking === 'function'){ try{ renderBaliMaking(); }catch(e){} }
