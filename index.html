@@ -2085,7 +2085,7 @@
       <div class="grid">
         <div class="field">
           <label>نوع الزيت</label>
-          <select id="baliMixOil" onchange="calcBaliMix()"></select>
+          <select id="baliMixOil" onchange="applyOilStrengthFix(); calcBaliMix()"></select>
         </div>
         <div class="field">
           <label>نسبة المثبت % (من وزن الزيت)</label>
@@ -2428,7 +2428,11 @@
           <option value="يونيسكس">⚪ يونيسكس</option>
           <option value="">غير محدد</option>
         </select>
+        <span class="muted" style="margin-right:12px;">نسبة المثبت:</span>
+        <label style="white-space:nowrap;">🔥 تقيل <input type="number" id="strengthFixHeavy" step="any" min="0" style="width:60px;" onchange="setStrengthFix('تقيل',this.value)">%</label>
+        <label style="white-space:nowrap;">🍃 خفيف <input type="number" id="strengthFixLight" step="any" min="0" style="width:60px;" onchange="setStrengthFix('خفيف',this.value)">%</label>
       </div>
+      <p class="muted" style="margin:-4px 0 8px;">اختار جنب كل زيت «تقيل» أو «خفيف»، ولما تختاره في «خلط المثبت مع الزيت» النسبة بتتكتب لوحدها.</p>
       <table id="oilsTable"></table>
       <div class="toolbar" style="margin-top:12px;">
         <input type="text" id="newOilName" placeholder="اسم الزيت" style="width:150px;">
@@ -2439,6 +2443,11 @@
           <option value="رجالي">🔵 رجالي</option>
           <option value="حريمي">🌸 حريمي</option>
           <option value="يونيسكس">⚪ يونيسكس</option>
+        </select>
+        <select id="newOilStrength" style="width:110px;">
+          <option value="">— القوة —</option>
+          <option value="تقيل">🔥 تقيل</option>
+          <option value="خفيف">🍃 خفيف</option>
         </select>
         <button class="btn secondary" onclick="addOil()">إضافة / تحديث زيت</button>
       </div>
@@ -4283,6 +4292,7 @@ function migrate(d){
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
   if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
   if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};
+  if(!d.oilStrengthFix || typeof d.oilStrengthFix !== 'object') d.oilStrengthFix = { 'تقيل': 80, 'خفيف': 40 };   // 🔥🍃 v51: نسبة المثبت حسب قوة الزيت
   if(!d.shipPrices || typeof d.shipPrices !== 'object') d.shipPrices = {};   // 🚚 v50: أسعار الشحن حسب المحافظة (الفاضي = الافتراضي)   // 🧮 v44: آخر سعر لكل نوع استند   // 📣 v43: الحملة ← المجموعة الإعلانية ← الإعلان
   // 📞 v49: نظام «آخر تواصل / التواصل القادم» اتشال — اتبدّل بمتابعة بعد آخر بيعة (كل كام يوم، والتلقائي 45)
   (d.customers||[]).forEach(c=>{
@@ -8973,8 +8983,8 @@ function renderInventory(){
     let groupTotal=0, groupGrams=0;
     items.forEach(([,o])=>{ groupTotal += o.remainingGrams*o.pricePerGram; groupGrams += o.remainingGrams; });
     oilsTotal += groupTotal;
-    h += genderGroupHeader(gKey, 5, `<span style="font-weight:normal;font-size:13px;">(${items.length} زيت — ${fmt(groupGrams)} جم — ${sfmt(groupTotal)} جنيه)</span>`);
-    h += '<tr><th>الزيت</th><th>الفئة</th><th>المتبقي (جم)</th><th>سعر الجرام</th><th>القيمة</th></tr>';
+    h += genderGroupHeader(gKey, 6, `<span style="font-weight:normal;font-size:13px;">(${items.length} زيت — ${fmt(groupGrams)} جم — ${sfmt(groupTotal)} جنيه)</span>`);
+    h += '<tr><th>الزيت</th><th>الفئة</th><th>القوة</th><th>المتبقي (جم)</th><th>سعر الجرام</th><th>القيمة</th></tr>';
     items.forEach(([name,o])=>{
       const g = o.gender||'';
       const genderSel = `<select style="width:110px;font-size:max(var(--fs-min), 12px);" onchange="setOilGender('${escAttr(name)}',this.value)">
@@ -8983,14 +8993,24 @@ function renderInventory(){
         <option value="حريمي" ${g==='حريمي'?'selected':''}>🌸 حريمي</option>
         <option value="يونيسكس" ${g==='يونيسكس'?'selected':''}>⚪ يونيسكس</option>
       </select>`;
+      const st = o.strength||'';
+      const strengthSel = `<select class="oil-strength" style="width:100px;font-size:max(var(--fs-min), 12px);" onchange="setOilStrength('${escAttr(name)}',this.value)">
+        <option value="" ${st===''?'selected':''}>— غير محدد —</option>
+        <option value="تقيل" ${st==='تقيل'?'selected':''}>🔥 تقيل ${fmt(strengthFixPercent('تقيل'))}%</option>
+        <option value="خفيف" ${st==='خفيف'?'selected':''}>🍃 خفيف ${fmt(strengthFixPercent('خفيف'))}%</option>
+      </select>`;
       h += `<tr><td>${renameBtn('oil',name)}${name}</td>
         <td>${genderSel}</td>
+        <td>${strengthSel}</td>
         <td class="${o.remainingGrams<=20?'low':''}"><input type="number" step="any" value="${o.remainingGrams}" style="width:80px;" onchange="invSet('oil','${escAttr(name)}','remainingGrams',this.value)"></td>
         <td><input type="number" step="any" value="${o.pricePerGram}" style="width:75px;" onchange="invSet('oil','${escAttr(name)}','pricePerGram',this.value)"> ${o.estimated?'<span class="est">تقديري</span>':''}</td>
         <td>${sfmt(o.remainingGrams*o.pricePerGram)}</td></tr>`;
     });
   });
   document.getElementById('oilsTable').innerHTML = h;
+  { const sh = document.getElementById('strengthFixHeavy'), sl = document.getElementById('strengthFixLight');
+    if(sh && document.activeElement !== sh) sh.value = strengthFixPercent('تقيل');
+    if(sl && document.activeElement !== sl) sl.value = strengthFixPercent('خفيف'); }
 
   // materials
   const m = DATA.materials;
@@ -10277,7 +10297,13 @@ function calcBaliMix(){
     return `<b>${n}</b> بلية ${_uiEsc(k)}${have !== null ? ` <small>(عندك ${have} فاضية${have < n ? ' ⚠️' : ''})</small>` : ''}`;
   }).join(' • ')}</div>`;
   if(C.pct > 100) h += `<div class="bmx-note bmx-bad">⚠️ نسبة المثبت أكبر من 100% — المثبت هيبقى أكتر من الزيت، اتأكد إنها مش غلطة كتابة.</div>`;
-  else if(C.pct > 0 && Math.abs(C.pct - BALI_FIX_RATIO * 100) > 0.0001) h += `<div class="bmx-note">ℹ️ النسبة المعتادة ${BALI_FIX_RATIO * 100}% — انت كاتب ${g(C.pct)}%، وده هيعمل خليط منفصل في «الخلطات الحالية».</div>`;
+  else {
+    const sPct = oilStrengthFix(oilName), st = oil && oil.strength;
+    if(sPct !== null){
+      if(Math.abs(C.pct - sPct) > 0.0001) h += `<div class="bmx-note">ℹ️ الزيت ده ${OIL_STRENGTHS[st].icon} ${st} ونسبته ${g(sPct)}% — انت كاتب ${g(C.pct)}%.</div>`;
+      else h += `<div class="bmx-note">${OIL_STRENGTHS[st].icon} زيت ${st} ← نسبة المثبت ${g(sPct)}% (بتتغيّر من جدول الزيوت في المخزون).</div>`;
+    } else if(C.pct > 0 && Math.abs(C.pct - BALI_FIX_RATIO * 100) > 0.0001) h += `<div class="bmx-note">ℹ️ النسبة المعتادة ${BALI_FIX_RATIO * 100}% — انت كاتب ${g(C.pct)}%، وده هيعمل خليط منفصل في «الخلطات الحالية».</div>`;
+  }
   box.innerHTML = h; box.style.display = '';
 }
 
@@ -10441,9 +10467,11 @@ function renderBaliMaking(){
   const _prevOil = oilSel.value;
   oilSel.innerHTML = Object.keys(DATA.oils).sort().map(name=>{
     const o = DATA.oils[name];
-    return `<option value="${name}">${name} (متبقي ${fmt(o.remainingGrams)} جم)</option>`;
+    const si = OIL_STRENGTHS[o.strength];
+    return `<option value="${name}">${si ? si.icon + ' ' : ''}${name} (متبقي ${fmt(o.remainingGrams)} جم${si ? ' — ' + o.strength + ' ' + fmt(strengthFixPercent(o.strength)) + '%' : ''})</option>`;
   }).join('');
   if(_prevOil && DATA.oils[_prevOil]) oilSel.value = _prevOil;
+  else applyOilStrengthFix();
   baliMixFillSizes();
   calcBaliMix();
 
@@ -11014,13 +11042,16 @@ function addOil(){
   const grams = parseFloat(document.getElementById('newOilGrams').value)||0;
   const priceKg = parseFloat(document.getElementById('newOilPriceKg').value)||0;
   const gender = document.getElementById('newOilGender').value;
+  const strength = (document.getElementById('newOilStrength')||{value:''}).value;
   if(!name){ alert('اكتب اسم الزيت'); return; }
   if(DATA.oils[name]){
     DATA.oils[name].remainingGrams += grams;
     if(priceKg>0){ DATA.oils[name].pricePerGram = priceKg/1000; DATA.oils[name].estimated=false; }
     if(gender) DATA.oils[name].gender = gender;
+    if(strength) DATA.oils[name].strength = strength;
   } else {
     DATA.oils[name] = { remainingGrams: grams, pricePerGram: priceKg/1000, estimated: priceKg<=0, gender: gender };
+    if(strength) DATA.oils[name].strength = strength;
   }
   saveData(DATA);
   renderInventory(); populateSelects();
@@ -11028,12 +11059,45 @@ function addOil(){
   document.getElementById('newOilGrams').value='';
   document.getElementById('newOilPriceKg').value='';
   document.getElementById('newOilGender').value='';
+  if(document.getElementById('newOilStrength')) document.getElementById('newOilStrength').value='';
 }
 
 function setOilGender(name, gender){
   if(DATA.oils[name]) DATA.oils[name].gender = gender;
   saveData(DATA);
   renderInventory();
+}
+// 🔥🍃 قوة الزيت: «تقيل» بيستحمل مثبت أكتر، و«خفيف» أقل — والنسبة بتتكتب لوحدها في «خلط المثبت مع الزيت»
+const OIL_STRENGTHS = { 'تقيل': { icon:'🔥', def:80 }, 'خفيف': { icon:'🍃', def:40 } };
+function strengthFixPercent(s){
+  if(!OIL_STRENGTHS[s]) return null;
+  const v = Number(((DATA && DATA.oilStrengthFix) || {})[s]);
+  return isFinite(v) && v >= 0 ? v : OIL_STRENGTHS[s].def;
+}
+function oilStrengthFix(oilName){
+  const o = DATA.oils && DATA.oils[oilName];
+  return o && OIL_STRENGTHS[o.strength] ? strengthFixPercent(o.strength) : null;
+}
+function setOilStrength(name, strength){
+  if(!DATA.oils[name]) return;
+  if(OIL_STRENGTHS[strength]) DATA.oils[name].strength = strength; else delete DATA.oils[name].strength;
+  saveData(DATA);
+  renderInventory();
+  if(typeof renderBaliMaking === 'function'){ try{ renderBaliMaking(); }catch(e){} }
+}
+function setStrengthFix(s, val){
+  const v = parseFloat(val);
+  if(!OIL_STRENGTHS[s] || !(v >= 0)){ alert('اكتب نسبة صحيحة'); renderInventory(); return; }
+  DATA.oilStrengthFix = Object.assign({ 'تقيل': 80, 'خفيف': 40 }, DATA.oilStrengthFix || {}, { [s]: v });
+  saveData(DATA);
+  renderInventory();
+  if(typeof renderBaliMaking === 'function'){ try{ renderBaliMaking(); }catch(e){} }
+}
+function applyOilStrengthFix(){
+  const sel = document.getElementById('baliMixOil'), inp = document.getElementById('baliMixFixPercent');
+  if(!sel || !inp) return;
+  const pct = oilStrengthFix(sel.value);
+  if(pct !== null) inp.value = pct;
 }
 function oilGender(oilName){
   return (DATA.oils[oilName]||{}).gender || '';

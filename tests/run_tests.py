@@ -1579,6 +1579,32 @@ async def t_bali_mix_auto(b):
     check('🧮 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_oil_strength(b):
+    """🔥🍃 قوة الزيت: اختيار تقيل/خفيف جنب كل زيت، ونسبة المثبت بتتكتب لوحدها في الخلط"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      const names = Object.keys(DATA.oils).sort(), heavy = names[0], light = names[1], none = names[2];
+      showTab('inventory'); renderInventory();
+      const out = { defaults: [document.getElementById('strengthFixHeavy').value, document.getElementById('strengthFixLight').value],
+                    selects: document.querySelectorAll('#oilsTable select.oil-strength').length, oils: names.length };
+      setOilStrength(heavy, 'تقيل'); setOilStrength(light, 'خفيف');
+      out.saved = [DATA.oils[heavy].strength, DATA.oils[light].strength, DATA.oils[none].strength || ''];
+      showTab('baliMaking'); renderBaliMaking();
+      const $ = id => document.getElementById(id);
+      const pick = n => { $('baliMixOil').value = n; $('baliMixOil').dispatchEvent(new Event('change', { bubbles: true })); return $('baliMixFixPercent').value; };
+      $('baliMixFixPercent').value = 50;
+      out.pHeavy = pick(heavy); out.pLight = pick(light); out.pNone = pick(none);
+      setStrengthFix('تقيل', 70); out.pHeavy70 = pick(heavy);
+      out.optLabel = Array.from($('baliMixOil').options).find(o => o.value === heavy).text;
+      setOilStrength(heavy, ''); out.cleared = DATA.oils[heavy].strength === undefined;
+      return out; }""")
+    check('🔥🍃 جدول الزيوت فيه اختيار القوة لكل زيت، والنسب الافتراضية 80% و40%', r['defaults'] == ['80', '40'] and r['selects'] == r['oils'], r)
+    check('🔥🍃 الاختيار بيتحفظ في الزيت (تقيل / خفيف / فاضي)', r['saved'] == ['تقيل', 'خفيف', ''], r)
+    check('🔥🍃 في الخلط: التقيل ← 80، الخفيف ← 40، وغير المحدد بيسيب النسبة زي ما هي', r['pHeavy'] == '80' and r['pLight'] == '40' and r['pNone'] == '40', r)
+    check('🔥🍃 تغيير نسبة «تقيل» لـ 70 بيتطبق، واسم الزيت في القايمة عليه 🔥', r['pHeavy70'] == '70' and '🔥' in r['optLabel'] and r['cleared'], r)
+    check('🔥🍃 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
@@ -1588,7 +1614,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
