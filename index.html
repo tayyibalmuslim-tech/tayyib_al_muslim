@@ -3360,6 +3360,11 @@
     padding:0 12px; height:44px; font-size:15px; font-variant-numeric:tabular-nums;
   }
   .input-wrap input::placeholder{color:var(--faint); opacity:.75;}
+  .input-wrap select{flex:1; min-width:0; border:0; outline:0; background:transparent; padding:0 10px; height:44px; font:inherit; font-size:15px; color:inherit;}
+  .input-wrap input[readonly]{color:var(--muted, #666); cursor:default;}
+  .live-src{font-size:12.5px; color:var(--muted, #666); background:var(--surface-2, rgba(0,0,0,.03)); border:1px dashed var(--border-strong); border-radius:var(--radius-sm); padding:8px 10px; margin:4px 0 10px; line-height:1.8;}
+  .live-src b{color:inherit; font-weight:600;}
+  .live-src .warn{color:var(--danger);}
   .suffix{
     display:flex; align-items:center; padding:0 11px;
     color:var(--muted); font-size:12.5px; white-space:nowrap;
@@ -3613,51 +3618,24 @@
           <legend>الأساسيات</legend>
           <div class="grid-2">
             <label class="field span-2">
-              <span class="field-label">نوع الزجاجة / اسم المنتج</span>
-              <span class="input-wrap"><input type="text" id="ro-name" placeholder="مثال: زجاجة كروية 3 مل" autocomplete="off"></span>
+              <span class="field-label">الزيت</span>
+              <span class="input-wrap"><select id="ro-oil"></select></span>
             </label>
             <label class="field">
               <span class="field-label">حجم البلية</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-size" step="0.1" min="0" placeholder="3"><span class="suffix">مل</span></span>
+              <span class="input-wrap"><select id="ro-size"></select></span>
             </label>
             <label class="field">
-              <span class="field-label">نسبة المثبت</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-fixpct" step="1" min="0" max="100" placeholder="30"><span class="suffix">%</span></span>
+              <span class="field-label">نسبة المثبت <em>(من قوة الزيت)</em></span>
+              <span class="input-wrap"><input type="text" id="ro-fixpct" readonly tabindex="-1"><span class="suffix">%</span></span>
+            </label>
+            <label class="field span-2">
+              <span class="field-label">اسم المنتج <em>(اختياري — لو فاضي: الزيت + الحجم)</em></span>
+              <span class="input-wrap"><input type="text" id="ro-name" placeholder="مثال: بلية عود وسط" autocomplete="off"></span>
             </label>
           </div>
         </fieldset>
-
-        <fieldset>
-          <legend>الخامات</legend>
-          <div class="grid-2">
-            <label class="field">
-              <span class="field-label">سعر جرام الزيت <em>(متوسط)</em></span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-oilprice" step="0.01" min="0" placeholder="3.5"><span class="suffix">ج/جم</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">سعر جرام المثبت</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-fixprice" step="0.01" min="0" placeholder="0.8"><span class="suffix">ج/جم</span></span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>التغليف والتصنيع</legend>
-          <div class="grid-2">
-            <label class="field">
-              <span class="field-label">سعر الاستيكر</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-sticker" step="0.01" min="0" placeholder="0.5"><span class="suffix">ج</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">الزجاجة <em>(اختياري)</em></span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-bottlecost" step="0.01" min="0" placeholder="1"><span class="suffix">ج</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">التصنيع <em>(اختياري)</em></span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="ro-manufacturing" step="0.01" min="0" placeholder="0.3"><span class="suffix">ج</span></span>
-            </label>
-          </div>
-        </fieldset>
+        <div class="live-src" id="ro-live"></div>
 
         <div class="preview" id="ro-preview"></div>
         <button type="button" class="btn btn-primary btn-block" id="ro-submit-btn" onclick="PC.addRollOn()">+ إضافة البلية</button>
@@ -3665,9 +3643,10 @@
 
         <details class="formula">
           <summary>إزاي التكلفة بتتحسب؟</summary>
-          <p>جرامات الزيت = الحجم × (100% − نسبة المثبت) ÷ 100<br>
-          جرامات المثبت = الحجم × نسبة المثبت ÷ 100<br>
-          التكلفة = (جرامات الزيت × سعر جرام الزيت) + (جرامات المثبت × سعر جرام المثبت) + الاستيكر + التصنيع + الزجاجة</p>
+          <p>كل الأسعار بتتاخد من التطبيق وقت العرض، فأي تغيير في المخزون بيظهر هنا على طول.<br>
+          وزن الخليط = الحجم × 0.95 جم<br>
+          جرامات الزيت = وزن الخليط ÷ (1 + نسبة المثبت) — والمثبت = الباقي (نفس حساب «خلط المثبت مع الزيت»)<br>
+          التكلفة = الزيت + المثبت + الاستيكر (+5% هالك) + التصنيع (آخر مصنعية اتسجلت) + عبوة البلية</p>
         </details>
       </aside>
 
@@ -3697,51 +3676,24 @@
           <legend>الأساسيات</legend>
           <div class="grid-2">
             <label class="field span-2">
-              <span class="field-label">نوع الزجاجة / اسم المنتج</span>
-              <span class="input-wrap"><input type="text" id="sp-name" placeholder="مثال: زجاجة سبراي 30 مل" autocomplete="off"></span>
+              <span class="field-label">الزيت</span>
+              <span class="input-wrap"><select id="sp-oil"></select></span>
             </label>
             <label class="field">
-              <span class="field-label">حجم الزجاجة</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-size" step="0.1" min="0" placeholder="30"><span class="suffix">مل</span></span>
+              <span class="field-label">الزجاجة</span>
+              <span class="input-wrap"><select id="sp-bottle"></select></span>
             </label>
             <label class="field">
               <span class="field-label">نسبة الزيت</span>
               <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-oilpct" step="1" min="0" max="100" placeholder="15"><span class="suffix">%</span></span>
             </label>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>الخامات</legend>
-          <div class="grid-2">
-            <label class="field">
-              <span class="field-label">سعر جرام الزيت <em>(متوسط)</em></span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-oilprice" step="0.01" min="0" placeholder="3.5"><span class="suffix">ج/جم</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">سعر جرام الكحول</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-alcprice" step="0.01" min="0" placeholder="0.6"><span class="suffix">ج/جم</span></span>
+            <label class="field span-2">
+              <span class="field-label">اسم المنتج <em>(اختياري — لو فاضي: الزيت + الزجاجة)</em></span>
+              <span class="input-wrap"><input type="text" id="sp-name" placeholder="مثال: سبراي خمرة 30" autocomplete="off"></span>
             </label>
           </div>
         </fieldset>
-
-        <fieldset>
-          <legend>التغليف والتصنيع</legend>
-          <div class="grid-2">
-            <label class="field">
-              <span class="field-label">سعر الاستيكر</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-sticker" step="0.01" min="0" placeholder="0.5"><span class="suffix">ج</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">الزجاجة <em>(اختياري)</em></span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-bottlecost" step="0.01" min="0" placeholder="1.5"><span class="suffix">ج</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">التصنيع <em>(اختياري)</em></span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="sp-manufacturing" step="0.01" min="0" placeholder="0.3"><span class="suffix">ج</span></span>
-            </label>
-          </div>
-        </fieldset>
+        <div class="live-src" id="sp-live"></div>
 
         <div class="preview" id="sp-preview"></div>
         <button type="button" class="btn btn-primary btn-block" id="sp-submit-btn" onclick="PC.addSpray()">+ إضافة السبراي</button>
@@ -3749,9 +3701,10 @@
 
         <details class="formula">
           <summary>إزاي التكلفة بتتحسب؟</summary>
-          <p>جرامات الزيت = الحجم × نسبة الزيت ÷ 100<br>
+          <p>كل الأسعار بتتاخد من التطبيق وقت العرض (نفس حساب «العطور الجاهزة»).<br>
+          جرامات الزيت = الحجم × نسبة الزيت ÷ 100<br>
           جرامات الكحول = (الحجم − جرامات الزيت) × 0.8 (معامل كثافة الكحول)<br>
-          التكلفة = (جرامات الزيت × سعر جرام الزيت) + (جرامات الكحول × سعر جرام الكحول) + الاستيكر + التصنيع + الزجاجة</p>
+          التكلفة = الزيت + الكحول + الاستيكر (+5% هالك) + التصنيع (آخر مصنعية اتسجلت) + الزجاجة</p>
         </details>
       </aside>
 
@@ -3784,9 +3737,13 @@
               <span class="field-label">اسم الاستند</span>
               <span class="input-wrap"><input type="text" id="stand-name" placeholder="مثال: استاند 12 بلية مشكل" autocomplete="off"></span>
             </label>
-            <label class="field span-2">
-              <span class="field-label">تكلفة الاستند الفارغ (الخشب)</span>
-              <span class="input-wrap"><input type="number" inputmode="decimal" id="stand-empty-cost" step="0.01" min="0" placeholder="25"><span class="suffix">ج</span></span>
+            <label class="field">
+              <span class="field-label">نوع الاستند <em>(الإطار والتغليف من المخزون)</em></span>
+              <span class="input-wrap"><select id="stand-type"></select></span>
+            </label>
+            <label class="field">
+              <span class="field-label">تكلفة الاستند الفارغ</span>
+              <span class="input-wrap"><input type="text" id="stand-empty-cost" readonly tabindex="-1"><span class="suffix">ج</span></span>
             </label>
           </div>
         </fieldset>
@@ -4495,6 +4452,7 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
     if(btn.dataset.tab==='log') renderSalesLog();
     if(btn.dataset.tab==='aging') renderAgingTab();
     if(btn.dataset.tab==='baliMaking') renderBaliMaking();
+    if(btn.dataset.tab==='calc' && window.PC && typeof window.PC.refresh === 'function') window.PC.refresh();
     if(btn.dataset.tab==='readyPerfumes') renderReadyPerfumes();
     if(btn.dataset.tab==='customers') renderCustomers();
     if(btn.dataset.tab==='debts') renderDebts();
@@ -15288,7 +15246,8 @@ function refreshActiveTab(){
     analysis: renderAnalysisTab, expenses: (typeof renderExpenses==='function'?renderExpenses:null),
     debts: (typeof renderDebts==='function'?renderDebts:null),
     sync: renderSync,
-    shareholders: ()=>{ if(_shUnlocked && typeof renderShareholders==='function') renderShareholders(); }
+    shareholders: ()=>{ if(_shUnlocked && typeof renderShareholders==='function') renderShareholders(); },
+    calc: ()=>{ if(window.PC && typeof window.PC.refresh === 'function') window.PC.refresh(); }
   };
   try{ if(typeof map[id]==='function') map[id](); }catch(e){ console.warn('refresh err:', e); }
 }
@@ -16131,26 +16090,86 @@ function showToast(msg, opts = {}){
 }
 
 // ================= Product forms (Roll-on / Spray) =================
+// 🔗 v53: كل الأرقام من التطبيق (DATA) — المحفوظ بيحتفظ بالزيت والحجم بس، والتكلفة بتتحسب من جديد مع كل عرض
+const AVG_OIL = '__avg__';
+const D = () => (typeof DATA !== 'undefined' && DATA) ? DATA : { oils:{}, materials:{ fixative:{}, sticker:{}, alcohol:{} }, bali:{}, baliTypes:{}, bottles:{}, supplies:{}, standTypes:{}, expenses:[] };
+const num = x => Number(x) || 0;
+function appOils(){ return Object.keys(D().oils || {}).sort(); }
+function avgOilPrice(){
+  const ps = Object.values(D().oils || {}).map(o => num(o.pricePerGram)).filter(x => x > 0);
+  return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
+}
+function oilLabel(oil){ return oil === AVG_OIL ? 'متوسط الزيوت' : oil; }
+function oilExists(oil){ return oil === AVG_OIL || !!(D().oils || {})[oil]; }
+function oilPriceOf(oil){ return oil === AVG_OIL ? avgOilPrice() : num(((D().oils || {})[oil] || {}).pricePerGram); }
+function oilEstimated(oil){ return oil !== AVG_OIL && !!(((D().oils || {})[oil] || {}).estimated); }
+function fixPctOf(oil){
+  if(oil !== AVG_OIL && typeof oilStrengthFix === 'function'){ const p = oilStrengthFix(oil); if(p !== null && p !== undefined) return num(p); }
+  return (typeof BALI_FIX_RATIO !== 'undefined' ? BALI_FIX_RATIO : 0.5) * 100;
+}
+function strengthTag(oil){
+  const o = (D().oils || {})[oil];
+  return o && o.strength ? ` · ${o.strength === 'تقيل' ? '🔥' : '🍃'} ${o.strength}` : '';
+}
+const fixPricePerG = () => num((D().materials.fixative || {}).pricePerGram);
+const alcPricePerG = () => num((D().materials.alcohol || {}).pricePerMl);   // في التطبيق بقى سعر الجرام
+const stickerBase  = () => (typeof stickerPrice === 'function') ? stickerPrice() : num((D().materials.sticker || {}).pricePerUnit);
+const wasteRate    = () => (typeof STICKER_WASTE_RATE !== 'undefined') ? STICKER_WASTE_RATE : 0.05;
+const stickerUnit  = () => stickerBase() * (1 + wasteRate());
+const gPerMl       = () => (typeof BALI_G_PER_ML !== 'undefined') ? BALI_G_PER_ML : 0.95;
+const mlOf = k => (typeof dlMlOf === 'function') ? dlMlOf(k) : (parseFloat(String(k).replace(/[^\d.]/g, '')) || 0);
+const bottleMl = k => (typeof sizeToMl === 'function') ? (sizeToMl(k) || mlOf(k)) : mlOf(k);
+const alcG = ml => (typeof alcMlToG === 'function') ? alcMlToG(ml) : ml * ALCOHOL_DENSITY_FACTOR;
+function baliSizes(){
+  const d = D();
+  return Object.keys(Object.assign({}, d.baliTypes || {}, d.bali || {})).filter(k => mlOf(k) > 0).sort((a, b) => mlOf(a) - mlOf(b));
+}
+function baliPriceOf(k){ const d = D(); return num((d.baliTypes || {})[k]) || num(((d.bali || {})[k] || {}).price); }
+function bottleNames(){ return Object.keys(D().bottles || {}).filter(k => bottleMl(k) > 0).sort((a, b) => bottleMl(a) - bottleMl(b) || a.localeCompare(b)); }
+function bottlePriceOf(k){ return num(((D().bottles || {})[k] || {}).price); }
+// آخر مصنعية للبلية اتسجلت في المصروفات («تكلفة تصنيع بلي»)
+function lastMfgInfo(){
+  const list = (D().expenses || []).map((e, i) => ({ e, i })).filter(x => x.e && x.e.category === 'تكلفة تصنيع بلي' && num(x.e.amount) > 0);
+  list.sort((a, b) => String(b.e.date || '').localeCompare(String(a.e.date || '')) || b.i - a.i);
+  for(const { e } of list){
+    const d = String(e.description || '');
+    let m = d.match(/([\d.]+)\s*جنيه\s*\/\s*(?:بلية|قطعة|زجاجة)/);
+    if(m && num(m[1]) > 0) return { value: num(m[1]), date: e.date };
+    m = d.match(/تصنيع\s+([\d.]+)/);
+    if(m && num(m[1]) > 0) return { value: num(e.amount) / num(m[1]), date: e.date };
+  }
+  return { value: 0, date: null };
+}
+function standTypeNames(){ return Object.keys(D().standTypes || {}); }
+function standEmptyCost(t){
+  const st = (D().standTypes || {})[t];
+  if(!st) return { cost: 0, parts: [] };
+  const sup = D().supplies || {};
+  const parts = [st.frameSupply, st.packingSupply, st.extraSupply].filter(Boolean).map(n => ({ name: n, price: num((sup[n] || {}).price), found: !!sup[n] }));
+  return { cost: parts.reduce((a, p) => a + p.price, 0), parts };
+}
+
 const FORMS = {
   rollon: {
     prefix:'ro', listId:'rollon-cards', emptyId:'rollon-empty',
-    fields:{name:'ro-name', size:'ro-size', oilPrice:'ro-oilprice', fixPct:'ro-fixpct', fixPrice:'ro-fixprice', sticker:'ro-sticker', manufacturing:'ro-manufacturing', bottleCost:'ro-bottlecost'},
-    required:['name','size','oilPrice','fixPct','fixPrice','sticker'],
-    pctKey:'fixPct',
+    fields:{name:'ro-name', oil:'ro-oil', size:'ro-size'},
+    textKeys:['name','oil','size'],
+    required:['oil','size'],
     title:'إضافة بلية جديدة', btn:'+ إضافة البلية',
     unitLbl:'للبلية', previewLbl:'التكلفة المتوقعة للبلية',
     addedMsg:'اتضافت البلية ✓',
-    emptyHtml:'<span class="em-icon">🧴</span><b>لسه مفيش بلي متسجلة</b><br>املا البيانات في الفورم وهتشوف التكلفة لحظياً قبل ما تحفظ.'
+    emptyHtml:'<span class="em-icon">🧴</span><b>لسه مفيش بلي متسجلة</b><br>اختار الزيت والحجم، والأسعار بتيجي من التطبيق لوحدها.'
   },
   spray: {
     prefix:'sp', listId:'spray-cards', emptyId:'spray-empty',
-    fields:{name:'sp-name', size:'sp-size', oilPrice:'sp-oilprice', oilPct:'sp-oilpct', alcPrice:'sp-alcprice', sticker:'sp-sticker', manufacturing:'sp-manufacturing', bottleCost:'sp-bottlecost'},
-    required:['name','size','oilPrice','oilPct','alcPrice','sticker'],
+    fields:{name:'sp-name', oil:'sp-oil', bottle:'sp-bottle', oilPct:'sp-oilpct'},
+    textKeys:['name','oil','bottle'],
+    required:['oil','bottle','oilPct'],
     pctKey:'oilPct',
     title:'إضافة سبراي جديد', btn:'+ إضافة السبراي',
     unitLbl:'للزجاجة', previewLbl:'التكلفة المتوقعة للزجاجة',
     addedMsg:'اتضاف السبراي ✓',
-    emptyHtml:'<span class="em-icon">💨</span><b>لسه مفيش سبراي متسجل</b><br>املا البيانات في الفورم وهتشوف التكلفة لحظياً قبل ما تحفظ.'
+    emptyHtml:'<span class="em-icon">💨</span><b>لسه مفيش سبراي متسجل</b><br>اختار الزيت والزجاجة ونسبة الزيت، والأسعار بتيجي من التطبيق لوحدها.'
   }
 };
 const PREFIX = {rollon:'ro', spray:'sp', stand:'stand'};
@@ -16158,28 +16177,86 @@ const TITLES = {rollon:FORMS.rollon.title, spray:FORMS.spray.title, stand:'إض�
 const BTNS   = {rollon:FORMS.rollon.btn,   spray:FORMS.spray.btn,   stand:'حفظ الاستند'};
 
 function calcRollOn(v){
-  const manufacturing = isNaN(v.manufacturing) ? 0 : v.manufacturing;
-  const bottleCost = isNaN(v.bottleCost) ? 0 : v.bottleCost;
-  const oilGrams = v.size * (100 - v.fixPct) / 100;
-  const fixGrams = v.size * v.fixPct / 100;
-  const oilCost = oilGrams * v.oilPrice;
-  const fixCost = fixGrams * v.fixPrice;
-  const total = oilCost + fixCost + v.sticker + manufacturing + bottleCost;
-  return {name:v.name, size:v.size, fixPct:v.fixPct, oilPrice:v.oilPrice, fixPrice:v.fixPrice,
-          oilGrams, fixGrams, oilCost, fixCost, sticker:v.sticker, manufacturing, bottleCost, total};
+  const oil = v.oil, sizeKey = v.size;
+  const size = mlOf(sizeKey);
+  const fixPct = fixPctOf(oil), r = fixPct / 100;
+  const totalG = size * gPerMl();
+  const oilGrams = totalG / (1 + r);
+  const fixGrams = totalG - oilGrams;
+  const oilPrice = oilPriceOf(oil), fixPrice = fixPricePerG();
+  const oilCost = oilGrams * oilPrice, fixCost = fixGrams * fixPrice;
+  const sticker = stickerUnit(), manufacturing = lastMfgInfo().value, bottleCost = baliPriceOf(sizeKey);
+  const total = oilCost + fixCost + sticker + manufacturing + bottleCost;
+  const name = (v.name || '').trim() || `${oilLabel(oil)} — ${sizeKey}`;
+  return {ref:{oil, size:sizeKey, name:(v.name || '').trim()}, name, size, fixPct, oilPrice, fixPrice,
+          oilGrams, fixGrams, oilCost, fixCost, sticker, manufacturing, bottleCost, total, missingOil: !oilExists(oil)};
 }
 
 function calcSpray(v){
-  const manufacturing = isNaN(v.manufacturing) ? 0 : v.manufacturing;
-  const bottleCost = isNaN(v.bottleCost) ? 0 : v.bottleCost;
-  const oilGrams = v.size * v.oilPct / 100;
-  const remainingMl = v.size - oilGrams;
-  const alcGrams = remainingMl * ALCOHOL_DENSITY_FACTOR;
-  const oilCost = oilGrams * v.oilPrice;
-  const alcCost = alcGrams * v.alcPrice;
-  const total = oilCost + alcCost + v.sticker + manufacturing + bottleCost;
-  return {name:v.name, size:v.size, oilPct:v.oilPct, oilPrice:v.oilPrice, alcPrice:v.alcPrice,
-          oilGrams, alcGrams, oilCost, alcCost, sticker:v.sticker, manufacturing, bottleCost, total};
+  const oil = v.oil, bottle = v.bottle, oilPct = num(v.oilPct);
+  const size = bottleMl(bottle);
+  const oilGrams = size * oilPct / 100;
+  const alcGrams = alcG(Math.max(size - oilGrams, 0));
+  const oilPrice = oilPriceOf(oil), alcPrice = alcPricePerG();
+  const oilCost = oilGrams * oilPrice, alcCost = alcGrams * alcPrice;
+  const sticker = stickerUnit(), manufacturing = lastMfgInfo().value, bottleCost = bottlePriceOf(bottle);
+  const total = oilCost + alcCost + sticker + manufacturing + bottleCost;
+  const name = (v.name || '').trim() || `${oilLabel(oil)} — ${bottle}`;
+  return {ref:{oil, bottle, oilPct, name:(v.name || '').trim()}, name, size, oilPct, oilPrice, alcPrice,
+          oilGrams, alcGrams, oilCost, alcCost, sticker, manufacturing, bottleCost, total, missingOil: !oilExists(oil)};
+}
+
+// المحفوظ القديم (أرقام مكتوبة بالإيد) → مرجع للتطبيق: «متوسط الزيوت» وأقرب حجم
+function nearestKey(keys, ml, mlFn){
+  if(!keys.length) return '';
+  return keys.slice().sort((a, b) => Math.abs(mlFn(a) - ml) - Math.abs(mlFn(b) - ml))[0];
+}
+function refOf(type, it){
+  if(it && it.ref) return it.ref;
+  if(type === 'rollon') return { oil: AVG_OIL, size: nearestKey(baliSizes(), num(it.size), mlOf), name: it.name || '' };
+  return { oil: AVG_OIL, bottle: nearestKey(bottleNames(), num(it.size), bottleMl), oilPct: num(it.oilPct), name: it.name || '' };
+}
+function liveAll(){
+  rollOns = rollOns.map(it => calcRollOn(refOf('rollon', it)));
+  sprays  = sprays.map(it => calcSpray(refOf('spray', it)));
+  const products = allProducts();
+  stands = stands.map(s => {
+    const ec = s.standType ? standEmptyCost(s.standType).cost : num(s.emptyStandCost);
+    const pieces = (s.pieces || []).map(p => {
+      const m = findProduct(products, p);
+      const unitCost = m ? m.unitCost : num(p.unitCost);
+      return {...p, unitCost, lineTotal: unitCost * (num(p.qty) || 0), missing: !m};
+    });
+    const piecesCost = pieces.reduce((a, p) => a + p.lineTotal, 0);
+    const totalCost = piecesCost + ec;
+    const priceTiers = (s.priceTiers || []).map(t => tierCalc({...t, totalShipping: t.totalShipping ?? t.shipping ?? 0}, totalCost));
+    return {...s, emptyStandCost: ec, pieces, piecesCost, totalCost, priceTiers};
+  });
+}
+
+function optHtml(list, sel, labelFn){
+  return list.map(k => `<option value="${escapeHtml(k)}" ${k === sel ? 'selected' : ''}>${escapeHtml(labelFn ? labelFn(k) : k)}</option>`).join('');
+}
+function fillSelects(){
+  const keep = id => ($(id) || {}).value || '';
+  const oilOpts = sel => `<option value="">اختار الزيت...</option><option value="${AVG_OIL}" ${sel === AVG_OIL ? 'selected' : ''}>📊 متوسط الزيوت (${fmt(avgOilPrice())} ج/جم)</option>` +
+    optHtml(appOils(), sel, k => `${k} — ${fmt(oilPriceOf(k))} ج/جم${oilEstimated(k) ? ' (تقديري)' : ''}${strengthTag(k)}`);
+  ['ro-oil', 'sp-oil'].forEach(id => { const v = keep(id); $(id).innerHTML = oilOpts(v); });
+  { const v = keep('ro-size'); $('ro-size').innerHTML = '<option value="">اختار...</option>' + optHtml(baliSizes(), v, k => `${k} — ${fmt(baliPriceOf(k))} ج`); }
+  { const v = keep('sp-bottle'); $('sp-bottle').innerHTML = '<option value="">اختار...</option>' + optHtml(bottleNames(), v, k => `${k} — ${fmt(bottlePriceOf(k))} ج`); }
+  { const v = keep('stand-type'); $('stand-type').innerHTML = '<option value="">اختار نوع الاستند...</option>' + optHtml(standTypeNames(), v, k => `${k} — ${fmt(standEmptyCost(k).cost)} ج`); }
+}
+function liveSrcHtml(type, v){
+  const mfg = lastMfgInfo();
+  const rows = [];
+  if(v.oil) rows.push(`🛢 الزيت: <b>${escapeHtml(oilLabel(v.oil))}</b> ${fmt(oilPriceOf(v.oil))} ج/جم${oilEstimated(v.oil) ? ' <span class="warn">(سعر تقديري — اكتب السعر الحقيقي في المخزون)</span>' : ''}`);
+  if(type === 'rollon') rows.push(`💧 المثبت: ${fmt(fixPricePerG())} ج/جم · النسبة ${v.oil ? fmt(fixPctOf(v.oil)) + '%' : '—'}${v.oil && v.oil !== AVG_OIL && !strengthTag(v.oil) ? ' <span class="warn">(الزيت مش متصنّف تقيل/خفيف — اتاخدت النسبة المعتادة)</span>' : ''}`);
+  else rows.push(`🧪 الكحول: ${fmt(alcPricePerG())} ج/جم`);
+  rows.push(`🏷️ الاستيكر: ${fmt(stickerBase())} ج + ${Math.round(wasteRate() * 100)}% هالك = ${fmt(stickerUnit())} ج`);
+  rows.push(`🛠 التصنيع: ${fmt(mfg.value)} ج ${mfg.date ? `(آخر مصنعية ${mfg.date})` : '<span class="warn">(مفيش مصنعية متسجلة لسه)</span>'}`);
+  if(type === 'rollon' && v.size) rows.push(`🧴 عبوة البلية ${escapeHtml(v.size)}: ${fmt(baliPriceOf(v.size))} ج`);
+  if(type === 'spray' && v.bottle) rows.push(`🍶 الزجاجة ${escapeHtml(v.bottle)}: ${fmt(bottlePriceOf(v.bottle))} ج`);
+  return '<div>📥 من التطبيق (بتتحدّث لوحدها):</div>' + rows.map(r => `<div>${r}</div>`).join('');
 }
 
 const SEGS = {
@@ -16202,9 +16279,10 @@ const CALC = {rollon:calcRollOn, spray:calcSpray};
 
 function readForm(fields){
   const v = {};
+  const textKeys = ['name', 'oil', 'size', 'bottle'];
   for(const [k, id] of Object.entries(fields)){
     const raw = $(id).value;
-    v[k] = k === 'name' ? raw.trim() : (raw.trim() === '' ? NaN : parseFloat(raw));
+    v[k] = textKeys.includes(k) ? String(raw || '').trim() : (String(raw).trim() === '' ? NaN : parseFloat(raw));
   }
   return v;
 }
@@ -16213,14 +16291,10 @@ function validateProduct(type, v){
   const cfg = FORMS[type];
   const e = {};
   cfg.required.forEach(k=>{
-    if(k === 'name' ? !v.name : isNaN(v[k])) e[k] = 'مطلوب';
+    if(typeof v[k] === 'string' ? !v[k] : isNaN(v[k])) e[k] = 'مطلوب';
   });
-  if(!e.size && v.size <= 0) e.size = 'لازم يكون أكبر من صفر';
   const pk = cfg.pctKey;
-  if(!e[pk] && (v[pk] < 0 || v[pk] > 100)) e[pk] = 'من 0 لـ 100';
-  Object.keys(v).forEach(k=>{
-    if(k !== 'name' && k !== 'size' && k !== pk && !e[k] && !isNaN(v[k]) && v[k] < 0) e[k] = 'مينفعش بالسالب';
-  });
+  if(pk && !e[pk] && (v[pk] <= 0 || v[pk] > 100)) e[pk] = 'من 1 لـ 100';
   return e;
 }
 
@@ -16250,9 +16324,11 @@ function updatePreview(type){
   const cfg = FORMS[type];
   const el = $(cfg.prefix + '-preview');
   const v = readForm(cfg.fields);
-  const missing = cfg.required.filter(k => k !== 'name' && isNaN(v[k]));
+  if(type === 'rollon') $('ro-fixpct').value = v.oil ? fmt(fixPctOf(v.oil)) : '';
+  $(cfg.prefix + '-live').innerHTML = liveSrcHtml(type, v);
+  const missing = cfg.required.filter(k => typeof v[k] === 'string' ? !v[k] : isNaN(v[k]));
   if(missing.length){
-    el.innerHTML = `<div class="pv-empty">التكلفة هتظهر هنا وانت بتكتب · فاضل ${countWord(missing.length)}</div>`;
+    el.innerHTML = `<div class="pv-empty">التكلفة هتظهر هنا وانت بتختار · فاضل ${countWord(missing.length)}</div>`;
     return;
   }
   const errs = validateProduct(type, v);
@@ -16306,26 +16382,22 @@ function submitProduct(type){
   updatePreview(type);
   afterChange(type);
   showToast(wasEditing ? 'اتحفظ التعديل ✓' : cfg.addedMsg);
-  $(cfg.fields.name).focus({preventScroll:true});
+  $(cfg.fields.oil).focus({preventScroll:true});
 }
 
 function editProduct(type, i){
   const cfg = FORMS[type];
   const it = getArr(type)[i];
   if(!it) return;
-  const priceOf = (stored, cost, grams) => stored ?? (grams > 0 ? clean(cost / grams) : 0);
-  const vals = type === 'rollon'
-    ? {name:it.name, size:it.size, oilPrice:priceOf(it.oilPrice, it.oilCost, it.oilGrams), fixPct:it.fixPct,
-       fixPrice:priceOf(it.fixPrice, it.fixCost, it.fixGrams), sticker:it.sticker, manufacturing:it.manufacturing, bottleCost:it.bottleCost}
-    : {name:it.name, size:it.size, oilPrice:priceOf(it.oilPrice, it.oilCost, it.oilGrams), oilPct:it.oilPct,
-       alcPrice:priceOf(it.alcPrice, it.alcCost, it.alcGrams), sticker:it.sticker, manufacturing:it.manufacturing, bottleCost:it.bottleCost};
-  Object.entries(vals).forEach(([k, val]) => $(cfg.fields[k]).value = (val ?? ''));
+  fillSelects();
+  const vals = refOf(type, it);
+  Object.entries(cfg.fields).forEach(([k, id]) => { $(id).value = (vals[k] ?? ''); });
   editing[type] = i;
   setFormMode(type, it.name);
   showErrors(cfg.fields, {});
   updatePreview(type);
   renderList(type);
-  focusForm(cfg.prefix + '-form', cfg.fields.name);
+  focusForm(cfg.prefix + '-form', cfg.fields.oil);
 }
 
 function cancelEdit(type){
@@ -16401,7 +16473,8 @@ function renderList(type){
 
 function productCard(type, it, i){
   const cfg = FORMS[type];
-  const meta = type === 'rollon' ? `${it.size} مل · مثبت ${it.fixPct}%` : `${it.size} مل · زيت ${it.oilPct}%`;
+  const meta = (type === 'rollon' ? `${it.size} مل · مثبت ${fmt(it.fixPct)}%` : `${it.size} مل · زيت ${fmt(it.oilPct)}%`) +
+    (it.missingOil ? ' · <span style="color:var(--danger)">⚠ الزيت مش موجود في المخزون</span>' : (it.ref && it.ref.oil !== AVG_OIL ? ` · ${escapeHtml(it.ref.oil)}` : ' · متوسط الزيوت'));
   return `
     <article class="card item-card ${editing[type] === i ? 'is-editing' : ''}">
       <div class="item-head">
@@ -16506,7 +16579,7 @@ function updatePieceCosts(){
 }
 
 function currentStandParts(){
-  const emptyStandCost = parseFloat($('stand-empty-cost').value) || 0;
+  const emptyStandCost = standEmptyCost($('stand-type').value).cost;
   const products = allProducts();
   let piecesCost = 0, count = 0;
   newStandPieces.forEach(p=>{
@@ -16615,6 +16688,7 @@ function refreshAllTierPreviews(){ newStandTiers.forEach(row => updateTierPrevie
 
 function resetStandForm(){
   $('stand-name').value = '';
+  $('stand-type').value = '';
   $('stand-empty-cost').value = '';
   setFieldError($('stand-name').closest('.field'), null);
   newStandPieces = [];
@@ -16627,13 +16701,20 @@ function resetStandForm(){
 
 function addStand(){
   const name = $('stand-name').value.trim();
-  const emptyStandCost = parseFloat($('stand-empty-cost').value) || 0;
+  const standType = $('stand-type').value;
+  const emptyStandCost = standEmptyCost(standType).cost;
   const products = allProducts();
 
   if(!name){
     setFieldError($('stand-name').closest('.field'), 'مطلوب');
     showToast('اكتب اسم الاستند', {type:'error'});
     $('stand-name').focus();
+    return;
+  }
+  if(!standType){
+    setFieldError($('stand-type').closest('.field'), 'مطلوب');
+    showToast('اختار نوع الاستند عشان تكلفته تيجي من المخزون', {type:'error'});
+    $('stand-type').focus();
     return;
   }
   const validPieces = newStandPieces.filter(p => p.productKey && products.find(pr => pr.key === p.productKey));
@@ -16657,7 +16738,7 @@ function addStand(){
   const dropped = newStandTiers.filter(t => filled(t) && !(t.qty && t.price)).length;
   const priceTiers = newStandTiers.filter(t => t.qty && t.price).map(t => tierCalc(t, totalCost));
 
-  const entry = {name, pieces:piecesDetail, totalPieces, emptyStandCost, piecesCost, totalCost, priceTiers};
+  const entry = {name, standType, pieces:piecesDetail, totalPieces, emptyStandCost, piecesCost, totalCost, priceTiers};
   const wasEditing = editing.stand !== null;
   if(wasEditing) stands[editing.stand] = entry;
   else stands.push(entry);
@@ -16677,7 +16758,9 @@ function editStand(i){
   const s = stands[i];
   if(!s) return;
   $('stand-name').value = s.name;
-  $('stand-empty-cost').value = s.emptyStandCost || '';
+  fillSelects();
+  $('stand-type').value = s.standType || '';
+  $('stand-empty-cost').value = s.standType ? fmt(standEmptyCost(s.standType).cost) : '';
   setFieldError($('stand-name').closest('.field'), null);
 
   const products = allProducts();
@@ -16705,6 +16788,10 @@ function editStand(i){
 }
 
 function standStaleInfo(s){
+  if(true){   // v53: التكلفة بقت بتتحسب من التطبيق على طول — التنبيه بس للقطع المش موجودة أو الاستند من غير نوع
+    const missing = (s.pieces || []).filter(p => p.missing).length;
+    return { changed:false, missing, noType: !s.standType, newTotal: s.totalCost };
+  }
   const products = allProducts();
   let changed = false, missing = 0, newPieces = 0;
   (s.pieces || []).forEach(p=>{
@@ -16765,7 +16852,7 @@ function tierView(t){
 function standCard(s, i){
   const st = standStaleInfo(s);
   const lines =
-    `<li><span>الاستند الفارغ (الخشب)</span><span class="num">${fmt(s.emptyStandCost)} ج</span></li>` +
+    `<li><span>الاستند الفارغ${s.standType ? ' — ' + escapeHtml(s.standType) : ' (الخشب)'}</span><span class="num">${fmt(s.emptyStandCost)} ج</span></li>` +
     (s.pieces || []).map(p => `
       <li>
         <span>${escapeHtml(p.name)} <span class="q num">· ${p.type === 'rollon' ? 'بالي' : 'سبراي'} ${p.size}مل × ${p.qty}</span></span>
@@ -16773,6 +16860,7 @@ function standCard(s, i){
       </li>`).join('');
 
   let notice = '';
+  if(st.noType) notice += `<div class="notice"><span>⚠ الاستند ده محفوظ من غير نوع — تكلفة الخشب فيه رقم قديم ثابت (${fmt(s.emptyStandCost)} ج). اضغط «تعديل» واختار نوعه.</span></div>`;
   if(st.changed || st.missing){
     const parts = [];
     if(st.changed) parts.push(`أسعار بعض القطع اتغيرت من وقت الحفظ — التكلفة بالأسعار الحالية: <b class="num">${fmt(st.newTotal)} ج</b>`);
@@ -16825,6 +16913,8 @@ function updateCounts(){
 }
 
 function renderAll(){
+  fillSelects();
+  liveAll();
   renderList('rollon');
   renderList('spray');
   renderPieceOptions();
@@ -16986,6 +17076,9 @@ try{
     setFieldError(e.target.closest('.field'), null);
     updatePreview(type);
   });
+  form.addEventListener('change', e=>{
+    if(e.target.tagName === 'SELECT'){ setFieldError(e.target.closest('.field'), null); updatePreview(type); }
+  });
   form.addEventListener('keydown', e=>{
     if(e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); submitProduct(type); }
     if(e.key === 'Escape' && editing[type] !== null) cancelEdit(type);
@@ -16996,7 +17089,11 @@ $('stand-form').addEventListener('keydown', e=>{
   if(e.key === 'Escape' && editing.stand !== null) cancelEdit('stand');
 });
 $('stand-name').addEventListener('input', ()=> setFieldError($('stand-name').closest('.field'), null));
-$('stand-empty-cost').addEventListener('input', ()=>{ updateStandSummary(); refreshAllTierPreviews(); });
+$('stand-type').addEventListener('change', ()=>{
+  setFieldError($('stand-type').closest('.field'), null);
+  $('stand-empty-cost').value = $('stand-type').value ? fmt(standEmptyCost($('stand-type').value).cost) : '';
+  updateStandSummary(); refreshAllTierPreviews();
+});
 
 // عجلة الماوس متغيرش الأرقام بالغلط
 ROOT.addEventListener('wheel', e=>{
@@ -17020,10 +17117,12 @@ window.PC = {
   addPieceRow, removePieceRow, updatePieceRow, stepPiece,
   addTierRow, removeTierRow, updateTierRow, refreshAllTierPreviews,
   addStand, refreshStandCosts,
+  refresh: ()=>{ renderAll(); updatePreview('rollon'); updatePreview('spray'); updateStandSummary(); refreshAllTierPreviews(); },
   copyExport, downloadExport, copyStandsExport, downloadStandsExport
 };
 
 // init
+fillSelects();
 updatePreview('rollon');
 updatePreview('spray');
 renderTierRows();

@@ -1638,6 +1638,45 @@ async def t_oil_stickers(b):
     check('🏷️ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_calc_live(b):
+    """🧮 حاسبة التكلفة: كل الأرقام من التطبيق، والمحفوظ بيتحدّث لوحده لما الأسعار تتغيّر"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      const oil = Object.keys(DATA.oils).sort()[0];
+      DATA.oils[oil].pricePerGram = 4; DATA.oils[oil].strength = 'تقيل'; DATA.oilStrengthFix = { 'تقيل': 75, 'خفيف': 45 };
+      DATA.materials.fixative.pricePerGram = 0.8; DATA.materials.sticker.pricePerUnit = 0.5; DATA.materials.alcohol.pricePerMl = 0.2;
+      DATA.baliTypes['2.5 مل'] = 2.7;
+      DATA.bottles['30 مل'] = DATA.bottles['30 مل'] || { count: 5, price: 0 }; DATA.bottles['30 مل'].price = 10;
+      DATA.expenses.push({ id:'mfgT', date:'2099-01-01', category:'تكلفة تصنيع بلي', description:'تصنيع 10 بلية 2.5 مل (x) — 0.7 جنيه/بلية', amount:7, affectsProfit:false, affectsInventory:false });
+      const stType = Object.keys(DATA.standTypes)[0], st = DATA.standTypes[stType];
+      [st.frameSupply, st.packingSupply, st.extraSupply].filter(Boolean).forEach((n, i) => { DATA.supplies[n] = DATA.supplies[n] || { count: 5, price: 0 }; DATA.supplies[n].price = 10 + i; });
+      const emptyExp = [st.frameSupply, st.packingSupply, st.extraSupply].filter(Boolean).reduce((a, n, i) => a + 10 + i, 0);
+      saveData(DATA); showTab('calc');
+      const R = document.getElementById('calcHost').shadowRoot, $ = id => R.getElementById(id);
+      const pick = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change', { bubbles: true })); };
+      pick('ro-oil', oil); pick('ro-size', '2.5 مل');
+      const g = 2.5 * 0.95, oilG = g / 1.75, fixG = g - oilG;
+      const exp = oilG * 4 + fixG * 0.8 + 0.5 * 1.05 + 0.7 + 2.7;
+      const out = { fix: $('ro-fixpct').value, pv: $('ro-preview').innerText, exp: exp.toFixed(2), live: $('ro-live').innerText,
+                    oilOpts: $('ro-oil').options.length, noOldPriceInputs: !$('ro-oilprice') && !$('ro-sticker') };
+      PC.addRollOn();
+      out.saved = PC && R.getElementById('rollon-cards').innerText.includes(exp.toFixed(2));
+      DATA.oils[oil].pricePerGram = 6; saveData(DATA); PC.refresh();
+      const exp2 = oilG * 6 + fixG * 0.8 + 0.5 * 1.05 + 0.7 + 2.7;
+      out.exp2 = exp2.toFixed(2); out.updated = R.getElementById('rollon-cards').innerText.includes(exp2.toFixed(2));
+      pick('sp-oil', oil); pick('sp-bottle', '30 مل'); $('sp-oilpct').value = 20; $('sp-oilpct').dispatchEvent(new Event('input', { bubbles: true }));
+      const sExp = 30 * 0.2 * 6 + (30 - 6) * 0.8 * 0.2 + 0.5 * 1.05 + 0.7 + 10;
+      out.sExp = sExp.toFixed(2); out.spv = $('sp-preview').innerText;
+      pick('stand-type', stType); out.empty = $('stand-empty-cost').value; out.emptyExp = emptyExp.toFixed(2);
+      return out; }""")
+    check('🧮 البلية: الزيت والحجم من التطبيق، والنسبة 75% من «تقيل»، والتكلفة = زيت + مثبت + استيكر (+5% هالك) + آخر مصنعية + العبوة',
+          r['fix'] == '75.00' and r['exp'] in r['pv'] and r['noOldPriceInputs'] and r['oilOpts'] > 2 and '0.70' in r['live'], r)
+    check('🧮 البلية المحفوظة بتتحدّث لوحدها لما سعر الزيت يتغيّر في المخزون', r['saved'] and r['updated'], r)
+    check('🧮 السبراي: الزجاجة وسعر الكحول من التطبيق', r['sExp'] in r['spv'], r)
+    check('🧮 الاستند: تكلفة الفارغ = الإطار + التغليف من المخزون', r['empty'] == r['emptyExp'], r)
+    check('🧮 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
@@ -1647,7 +1686,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
