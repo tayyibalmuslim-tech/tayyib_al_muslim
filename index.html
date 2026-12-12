@@ -8983,13 +8983,13 @@ function renderInventory(){
     if(sl && document.activeElement !== sl) sl.value = strengthFixPercent('خفيف'); }
   { const sp = document.getElementById('oilStickerPrice'), ss = document.getElementById('oilStickerSummary');
     if(sp && document.activeElement !== sp) sp.value = stickerPrice();
-    if(ss) ss.textContent = `إجمالي استيكرات الزيوت: ${fmt(oilStickersTotal())} = ${sfmt(oilStickersTotal()*stickerPrice())} جنيه — ومع كل تصنيع بيتخصم ${STICKER_WASTE_RATE*100}% زيادة هالك`; }
+    if(ss) ss.textContent = `استيكرات الزيوت: ${fmt(oilStickersTotal())} + العام (بدون اسم): ${fmt(DATA.materials.sticker.remaining)} = ${sfmt(stickersValueTotal())} جنيه — ومع كل تصنيع بيتخصم ${STICKER_WASTE_RATE*100}% زيادة هالك، ولو الزيت ماعندوش استيكرات بيتخصم من العام`; }
 
   // materials
   const m = DATA.materials;
   h = '<tr><th>الخامة</th><th>المتبقي</th><th>السعر</th><th>القيمة</th></tr>';
   h += `<tr><td>${m.fixative.label}</td><td class="${m.fixative.remaining<=50?'low':''}"><input type="number" step="any" value="${m.fixative.remaining}" style="width:80px;" onchange="invSet('material','fixative','remaining',this.value)"> جم</td><td><input type="number" step="any" value="${m.fixative.pricePerGram}" style="width:70px;" onchange="invSet('material','fixative','pricePerGram',this.value)"> ج/جم</td><td>${sfmt(m.fixative.remaining*m.fixative.pricePerGram)}</td></tr>`;
-  if((Number(m.sticker.remaining)||0) !== 0) h += `<tr><td>🏷️ استيكر غير موزّع على زيت<br><small class="muted">وزّعه على خانات الزيوت وصفّر الرقم ده</small></td><td class="${m.sticker.remaining<0?'low':''}"><input type="number" step="any" value="${m.sticker.remaining}" style="width:80px;" onchange="invSet('material','sticker','remaining',this.value)"></td><td>${sfmt(m.sticker.pricePerUnit)} <small class="muted">(من فوق الزيوت)</small></td><td>${sfmt(m.sticker.remaining*m.sticker.pricePerUnit)}</td></tr>`;
+  h += `<tr><td>🏷️ استيكر عام (بدون اسم)<br><small class="muted">بيتخصم منه لما الزيت مايكونش له استيكرات كفاية</small></td><td class="${m.sticker.remaining<=50?'low':''}"><input type="number" step="any" value="${m.sticker.remaining}" style="width:80px;" onchange="invSet('material','sticker','remaining',this.value)"></td><td>${sfmt(m.sticker.pricePerUnit)} <small class="muted">(من فوق الزيوت)</small></td><td>${sfmt(m.sticker.remaining*m.sticker.pricePerUnit)}</td></tr>`;
   h += `<tr><td>${m.alcohol.label}</td><td class="${m.alcohol.remainingMl<=400?'low':''}"><input type="number" step="any" value="${m.alcohol.remainingMl}" style="width:80px;" onchange="invSet('material','alcohol','remainingMl',this.value)"> جم <span class="muted">(${fmt(alcGToMl(m.alcohol.remainingMl))} مل)</span></td><td><input type="number" step="any" value="${m.alcohol.pricePerMl}" style="width:70px;" onchange="invSet('material','alcohol','pricePerMl',this.value)"> ج/جم</td><td>${sfmt(m.alcohol.remainingMl*m.alcohol.pricePerMl)}</td></tr>`;
   document.getElementById('materialsTable').innerHTML = h;
   const materialsTotal = m.fixative.remaining*m.fixative.pricePerGram + stickersValueTotal() + m.alcohol.remainingMl*m.alcohol.pricePerMl;
@@ -10394,7 +10394,7 @@ function confirmBaliFill(){
   const costPerUnit = unitMixCost + unitContainerCost + stickerCost + mfgCost;
 
   const _stOil = stickerOilOf(mix.oilName), _stNeed = count + stickerWasteOf(count);
-  if(useSticker && _dStick && stickersLeft(_stOil) < _stNeed){ alert(`تنبيه: استيكرات «${_stOil || 'غير موزّع'}» المتاحة ${fmt(stickersLeft(_stOil))}، والمطلوب ${_stNeed} (${count} + ${stickerWasteOf(count)} هالك) — هيتخصم بالسالب.`); }
+  if(useSticker && _dStick && stickersLeft(_stOil) < _stNeed){ alert(`تنبيه: الاستيكرات المتاحة (${_stOil ? '«' + _stOil + '» + ' : ''}العام) ${fmt(stickersLeft(_stOil))}، والمطلوب ${_stNeed} (${count} + ${stickerWasteOf(count)} هالك) — الناقص هيتخصم من العام بالسالب.`); }
 
   if(_dMix) mix.remainingGrams -= gramsUsed;
   if(_dCont && containerStock) containerStock.count -= count;
@@ -10954,7 +10954,7 @@ function confirmReadyPerfume(){
     alert('تنبيه: الكحول المسجل في المخزون غير كافٍ لهذه الكمية (سيتم الخصم بالسالب). حدّث كمية الكحول من تبويب المخزون.');
   }
   if(useSticker && _dStick && stickersLeft(stickerOilOf(oilName)) < count + stickerWasteOf(count)){
-    alert(`تنبيه: استيكرات «${stickerOilOf(oilName) || 'غير موزّع'}» المتاحة ${fmt(stickersLeft(stickerOilOf(oilName)))}، والمطلوب ${count + stickerWasteOf(count)} (شامل الهالك) — هيتخصم بالسالب.`);
+    alert(`تنبيه: الاستيكرات المتاحة (${stickerOilOf(oilName) ? '«' + stickerOilOf(oilName) + '» + ' : ''}العام) ${fmt(stickersLeft(stickerOilOf(oilName)))}، والمطلوب ${count + stickerWasteOf(count)} (شامل الهالك) — الناقص هيتخصم من العام بالسالب.`);
   }
 
   const oilCost = oilGramsPerUnit * oil.pricePerGram;
@@ -11086,9 +11086,10 @@ function stickerOilOf(name, parts){
   }
   return null;
 }
+// 🏷️ v54: المتاح = استيكرات الزيت (لو موجبة) + الاستيكر العام (بدون اسم)
 function stickersLeft(oilName){
   const o = oilName && DATA.oils[oilName];
-  return o ? (Number(o.stickers)||0) : (Number(DATA.materials.sticker.remaining)||0);
+  return (o ? Math.max(Number(o.stickers)||0, 0) : 0) + (Number(DATA.materials.sticker.remaining)||0);
 }
 // خصم استيكرات التصنيع + الهالك. الزيت مش معروف → من «غير موزّع»
 function takeStickers(oilName, qty, opts){
@@ -11096,13 +11097,18 @@ function takeStickers(oilName, qty, opts){
   if(qty <= 0) return 0;
   const waste = opts.noWaste ? 0 : stickerWasteOf(qty);
   const o = oilName && DATA.oils[oilName];
-  if(o) o.stickers = (Number(o.stickers)||0) - qty - waste;
-  else DATA.materials.sticker.remaining = (Number(DATA.materials.sticker.remaining)||0) - qty - waste;
+  // من استيكرات الزيت الأول، واللي ناقص من الاستيكر العام (بدون اسم) — ولو العام خلص بيروح بالسالب
+  const need = qty + waste;
+  const fromOil = o ? Math.min(Math.max(Number(o.stickers)||0, 0), need) : 0;
+  const fromGeneral = need - fromOil;
+  if(o && fromOil) o.stickers = (Number(o.stickers)||0) - fromOil;
+  if(fromGeneral) DATA.materials.sticker.remaining = (Number(DATA.materials.sticker.remaining)||0) - fromGeneral;
+  const wasteGeneral = Math.min(waste, fromGeneral);
   if(waste > 0){
     const amount = Math.round(waste * stickerPrice() * 100) / 100;
     const date = opts.date || todayLocal();
     const e = { id: uid(), date, category:'هالك', description:`هالك استيكر ${STICKER_WASTE_RATE*100}% — ${waste} استيكر${o ? ` (${oilName})` : ''} مع ${opts.what || ('تصنيع ' + qty)}`,
-                amount, affectsProfit:true, affectsInventory:false, _noCash:true, stickerWaste:{ oil: o ? oilName : null, qty: waste } };
+                amount, affectsProfit:true, affectsInventory:false, _noCash:true, stickerWaste:{ oil: o ? oilName : null, qty: waste - wasteGeneral, general: wasteGeneral } };
     DATA.expenses.push(e);
     if(amount > 0) distributeProfit(-amount, date, 'expense', e.id);
   }
@@ -11127,7 +11133,9 @@ function stickerLowStockLines(){
     const c = Number(o.stickers)||0;
     if(c < 0 || (c <= 20 && (Number(o.remainingGrams)||0) > 0)) out.push(`استيكر "${n}": متبقي ${fmt(c)} فقط`);
   });
-  if((Number(DATA.materials.sticker.remaining)||0) < 0) out.push(`استيكر غير موزّع: ${fmt(DATA.materials.sticker.remaining)} (بالسالب)`);
+  const _gen = Number(DATA.materials.sticker.remaining)||0;
+  if(_gen < 0) out.push(`الاستيكر العام: ${fmt(_gen)} (بالسالب)`);
+  else if(_gen <= 50) out.push(`الاستيكر العام (بدون اسم): متبقي ${fmt(_gen)} فقط`);
   return out;
 }
 function setStickerPrice(val){
@@ -12151,7 +12159,7 @@ function addExpense(){
 function removeExpense(id){ return uiWithUndo('اتمسحت العملية، والمبلغ رجع للمساهمين', () => _removeExpense_do(id)); }
 function _removeExpense_do(id){
   reverseDistribution('expense', id);
-  { const _e = DATA.expenses.find(e=>e.id===id); if(_e && _e.stickerWaste) returnStickers(_e.stickerWaste.oil, _e.stickerWaste.qty); }
+  { const _e = DATA.expenses.find(e=>e.id===id); if(_e && _e.stickerWaste){ returnStickers(_e.stickerWaste.oil, _e.stickerWaste.qty); returnStickers(null, _e.stickerWaste.general); } }
   DATA.expenses = DATA.expenses.filter(e=>e.id!==id);
   saveData(DATA);
   renderExpenses();
