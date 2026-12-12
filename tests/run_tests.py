@@ -1630,11 +1630,22 @@ async def t_oil_stickers(b):
                            genSame: DATA.materials.sticker.remaining === gen0, dist,
                            batchSticker: (DATA.baliBatches[DATA.baliBatches.length-1] || {}).costPerUnit });
       _removeExpense_do(e.id); out.back = DATA.oils[oil].stickers;
+      // زيت ماعندوش استيكرات كفاية: 10 من الزيت والباقي من العام
+      invSet('material', 'sticker', 'remaining', 100); invSet('oil', oil, 'stickers', 10);
+      DATA.baliMixes.find(m => m.id === 'mxSt').remainingGrams = 200; saveData(DATA); renderBaliMaking();
+      $('baliFillMixSelect').value = 'mxSt'; $('baliFillGramsUsed').value = 95; $('baliFillType').value = '2.5 مل'; $('baliFillCount').value = 40;
+      $('baliFillUseSticker').checked = true; confirmBaliFill();
+      out.split = [DATA.oils[oil].stickers, DATA.materials.sticker.remaining];
+      const e2 = DATA.expenses.filter(x => x.category === 'هالك').pop();
+      _removeExpense_do(e2.id); out.split2 = [DATA.oils[oil].stickers, DATA.materials.sticker.remaining];
+      showTab('inventory'); renderInventory(); out.genRow = document.getElementById('materialsTable').innerText.includes('استيكر عام');
       return out; }""")
     check('🏷️ جدول الزيوت فيه خانة استيكرات لكل زيت، وسعر الاستيكر فوق الزيوت', r['cols'] == r['oils'] and r['price'] == '0.5' and r['set'] == 100, r)
     check('🏷️ تصنيع 40 بلية بيخصم 42 استيكر من الزيت (40 + 2 هالك 5%)، والرصيد غير الموزّع ما اتلمسش', r['left'] == 58 and r['genSame'], r)
     check('🏷️ الهالك اتسجل مصروف «هالك» بـ 1 جنيه (2 × 0.5) واتخصم من الأرباح، والكاش زي ما هو', abs((r['wasteAmt'] or 0) - 1) < 1e-9 and r['noCash'] and r['cashSame'] and abs(r['dist'] + 1) < 0.01, r)
     check('🏷️ مسح مصروف الهالك بيرجّع الاستيكرات للزيت', r['back'] == 60, r)
+    check('🏷️ الزيت اللي استيكراته مش مكفّية: بياخد اللي عنده (10) والباقي (32) من الاستيكر العام، ومسح الهالك بيرجّع لكل واحد نصيبه', r['split'] == [0, 68] and r['split2'] == [0, 70], r)
+    check('🏷️ الاستيكر العام (بدون اسم) ليه سطر ثابت في الخامات', r['genRow'], r)
     check('🏷️ من غير أخطاء', not errs, errs)
     await ctx.close()
 
