@@ -1607,6 +1607,37 @@ async def t_oil_strength(b):
     check('🔥🍃 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_oil_stickers(b):
+    """🏷️ الاستيكر لكل زيت: خانة عدد جنب كل زيت، سعر واحد فوق الزيوت، والتصنيع بيخصم العدد + 5% هالك بيقلل الربح من غير ما يلمس الكاش"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""() => {
+      const oil = Object.keys(DATA.oils).sort()[0];
+      showTab('inventory'); renderInventory();
+      const $ = id => document.getElementById(id);
+      const out = { cols: document.querySelectorAll('#oilsTable input.oil-stickers').length, oils: Object.keys(DATA.oils).length };
+      setStickerPrice(0.5); out.price = $('oilStickerPrice').value;
+      invSet('oil', oil, 'stickers', 100); out.set = DATA.oils[oil].stickers;
+      DATA.baliMixes.push({ id:'mxSt', oilName: oil, fixPercent: 50, totalGrams: 200, remainingGrams: 200, costTotal: 400 });
+      DATA.bali['2.5 مل'] = DATA.bali['2.5 مل'] || { count: 0, price: 2 }; DATA.bali['2.5 مل'].count = 100;
+      saveData(DATA); showTab('baliMaking'); renderBaliMaking();
+      const cash0 = computeCash().balance, exp0 = DATA.expenses.length, gen0 = DATA.materials.sticker.remaining;
+      $('baliFillMixSelect').value = 'mxSt'; $('baliFillGramsUsed').value = 95; $('baliFillType').value = '2.5 مل'; $('baliFillCount').value = 40;
+      $('baliFillUseSticker').checked = true; $('baliFillDate').value = todayLocal();
+      confirmBaliFill();
+      const e = DATA.expenses.slice(exp0).find(x => x.category === 'هالك');
+      const dist = (DATA.shareholders.distributions || []).filter(d => d.sourceId === (e && e.id)).reduce((t, d) => t + (Number(d.totalProfit)||0), 0);
+      Object.assign(out, { left: DATA.oils[oil].stickers, wasteAmt: e && e.amount, noCash: e && e._noCash, cashSame: Math.abs(computeCash().balance - cash0) < 1e-9,
+                           genSame: DATA.materials.sticker.remaining === gen0, dist,
+                           batchSticker: (DATA.baliBatches[DATA.baliBatches.length-1] || {}).costPerUnit });
+      _removeExpense_do(e.id); out.back = DATA.oils[oil].stickers;
+      return out; }""")
+    check('🏷️ جدول الزيوت فيه خانة استيكرات لكل زيت، وسعر الاستيكر فوق الزيوت', r['cols'] == r['oils'] and r['price'] == '0.5' and r['set'] == 100, r)
+    check('🏷️ تصنيع 40 بلية بيخصم 42 استيكر من الزيت (40 + 2 هالك 5%)، والرصيد غير الموزّع ما اتلمسش', r['left'] == 58 and r['genSame'], r)
+    check('🏷️ الهالك اتسجل مصروف «هالك» بـ 1 جنيه (2 × 0.5) واتخصم من الأرباح، والكاش زي ما هو', abs((r['wasteAmt'] or 0) - 1) < 1e-9 and r['noCash'] and r['cashSame'] and abs(r['dist'] + 1) < 0.01, r)
+    check('🏷️ مسح مصروف الهالك بيرجّع الاستيكرات للزيت', r['back'] == 60, r)
+    check('🏷️ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
@@ -1616,7 +1647,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

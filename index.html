@@ -2433,6 +2433,10 @@
         <label style="white-space:nowrap;">🍃 خفيف <input type="number" id="strengthFixLight" step="any" min="0" style="width:60px;" onchange="setStrengthFix('خفيف',this.value)">%</label>
       </div>
       <p class="muted" style="margin:-4px 0 8px;">اختار جنب كل زيت «تقيل» أو «خفيف»، ولما تختاره في «خلط المثبت مع الزيت» النسبة بتتكتب لوحدها.</p>
+      <div class="toolbar" style="margin-bottom:10px;">
+        <label style="white-space:nowrap;">🏷️ سعر الاستيكر <input type="number" id="oilStickerPrice" step="any" min="0" style="width:70px;" onchange="setStickerPrice(this.value)"> جنيه</label>
+        <span class="muted" id="oilStickerSummary"></span>
+      </div>
       <table id="oilsTable"></table>
       <div class="toolbar" style="margin-top:12px;">
         <input type="text" id="newOilName" placeholder="اسم الزيت" style="width:150px;">
@@ -4289,6 +4293,7 @@ function migrate(d){
   d.expenses.forEach(e=>{ if(!e.id) e.id = uid(); if(e.affectsProfit===undefined) e.affectsProfit=true; if(e.affectsInventory===undefined) e.affectsInventory=false; });
   if(!d.cashAdjustments) d.cashAdjustments = [];
   if(!d.storeTypes) d.storeTypes = ['محل','زبون','عميل فردي','محل عطور','سوبر ماركت','متجر أونلاين','صالون / سبا','أخرى'];
+  if(Array.isArray(d.purchaseCategories) && d.purchaseCategories.indexOf('هالك') === -1) d.purchaseCategories.push('هالك');   // 🏷️ v52
   if(!d.saleSources) d.saleSources = ['إعلانات فيسبوك','صديق','عرض في الشارع على المحلات','تيك توك','انستجرام','أخرى'];
   if(!Array.isArray(d.adCampaigns)) d.adCampaigns = [];
   if(!d.standSalePrices || typeof d.standSalePrices !== 'object') d.standSalePrices = {};
@@ -5645,7 +5650,7 @@ function getLowStockList(){
     if(DATA.bottles[name].count<=2) lowStock.push(`زجاجة "${name}": متبقي ${DATA.bottles[name].count} فقط`);
   });
   if(DATA.materials.fixative.remaining<=50) lowStock.push(`المثبت: متبقي ${fmt(DATA.materials.fixative.remaining)} جم فقط`);
-  if(DATA.materials.sticker.remaining<=100) lowStock.push(`الاستيكر: متبقي ${DATA.materials.sticker.remaining} فقط`);
+  stickerLowStockLines().forEach(l => lowStock.push(l));
   if(DATA.materials.alcohol.remainingMl<=400) lowStock.push(`الكحول: متبقي ${fmt(DATA.materials.alcohol.remainingMl)} جم فقط`);
   Object.keys(DATA.bali).forEach(size=>{
     if(DATA.bali[size].count<=10) lowStock.push(`عبوات بلي فارغة مقاس ${size}: متبقي ${DATA.bali[size].count} فقط`);
@@ -5829,7 +5834,7 @@ function getDaySalesSummary(dateStr){
   });
 
   // ── المصروفات الفعلية الخارجة من الخزنة في هذا اليوم (شراء مخزون + مصروفات عامة، بدون المعلّق) ──
-  const expenses = (DATA.expenses||[]).filter(e=> e.date===dateStr && !e._mfgPending);
+  const expenses = (DATA.expenses||[]).filter(e=> e.date===dateStr && !e._mfgPending && !e._noCash);
   const totalExpenses = expenses.reduce((s,e)=> s + (Number(e.amount)||0), 0);
 
   return { sales, paymentEvents, expenses, totalRevenue, totalCollected, totalProfit, totalCollectedProfit, totalExpenses, count: sales.length, hasActivity: sales.length>0 || paymentEvents.length>0 || expenses.length>0 };
@@ -8250,13 +8255,13 @@ function applySaleStockDeduction(c, _qty, cf, _saleSkipped){
     if(cf.bottle && c.bottleName && DATA.bottles[c.bottleName]){ DATA.bottles[c.bottleName].count -= _qty; } else if(!cf.bottle){ _saleSkipped.push('الزجاجة'); }
     if(cf.alc){ DATA.materials.alcohol.remainingMl -= c.alcoholGrams * _qty; } else { _saleSkipped.push('الكحول'); }
     if(c.fixGrams>0 && cf.fix){ DATA.materials.fixative.remaining -= c.fixGrams * _qty; } else if(!cf.fix && c.fixGrams>0){ _saleSkipped.push('المثبت'); }
-    if(c.useSticker){ DATA.materials.sticker.remaining -= _qty; }
+    if(c.useSticker){ takeStickers(stickerOilOf(c.oilName, c.isMix && c.mixData ? c.mixData.parts : null), _qty, { date: (document.getElementById('saleDate')||{}).value || todayLocal(), what: `بيعة ${_qty} قطعة` }); }
     if(cf.box && DATA.supplies[boxSupplyName()]){ DATA.supplies[boxSupplyName()].count -= _qty; }
   } else if(c.mode==='aged'){
     const unit = DATA.agingUnits.find(u=>u.id===c.unitId);
     unit.remainingMl -= c.agedTotalWeight * _qty;
     if(cf.bottle && c.bottleName && DATA.bottles[c.bottleName]){ DATA.bottles[c.bottleName].count -= _qty; } else if(!cf.bottle){ _saleSkipped.push('الزجاجة'); }
-    if(c.useSticker){ DATA.materials.sticker.remaining -= _qty; }
+    if(c.useSticker){ takeStickers(stickerOilOf(c.oilName), _qty, { date: (document.getElementById('saleDate')||{}).value || todayLocal(), what: `بيعة ${_qty} قطعة` }); }
     if(cf.box && DATA.supplies[boxSupplyName()]){ DATA.supplies[boxSupplyName()].count -= _qty; }
     if(unit.remainingMl <= 0.01){
       unit.status='available'; unit.oil=null; unit.totalMl=0; unit.remainingMl=0;
@@ -8283,7 +8288,7 @@ function applySaleStockDeduction(c, _qty, cf, _saleSkipped){
           costPerUnit:Number(c.avgCost)||0, fixPercent:0, dateMade:todayLocal() });
       }
     }
-    if(c.useSticker){ DATA.materials.sticker.remaining -= c.qty; }
+    if(c.useSticker){ takeStickers(null, c.qty, { noWaste: true }); }
     // خصم إطار الاستند لو مفعّل
     if(c.standAddon) applyStandAddonStock(c.standAddon, -1);
   } else if(c.mode==='stand'){
@@ -8301,6 +8306,7 @@ function buildLineRev(c, cf, saleQty){
   cf = cf || {};
   return {
     mode: c.mode, oilName: c.oilName||null,
+    stickerOil: stickerOilOf(c.oilName, c.isMix && c.mixData ? c.mixData.parts : null),
     baliType: c.mode==='bali' ? c.baliType : null,
     qty: saleQty,
     oilGrams: c.mode==='scratch' ? c.oilGrams : 0,
@@ -8988,8 +8994,8 @@ function renderInventory(){
     let groupTotal=0, groupGrams=0;
     items.forEach(([,o])=>{ groupTotal += o.remainingGrams*o.pricePerGram; groupGrams += o.remainingGrams; });
     oilsTotal += groupTotal;
-    h += genderGroupHeader(gKey, 6, `<span style="font-weight:normal;font-size:13px;">(${items.length} زيت — ${fmt(groupGrams)} جم — ${sfmt(groupTotal)} جنيه)</span>`);
-    h += '<tr><th>الزيت</th><th>الفئة</th><th>القوة</th><th>المتبقي (جم)</th><th>سعر الجرام</th><th>القيمة</th></tr>';
+    h += genderGroupHeader(gKey, 7, `<span style="font-weight:normal;font-size:13px;">(${items.length} زيت — ${fmt(groupGrams)} جم — ${sfmt(groupTotal)} جنيه)</span>`);
+    h += '<tr><th>الزيت</th><th>الفئة</th><th>القوة</th><th>الاستيكرات</th><th>المتبقي (جم)</th><th>سعر الجرام</th><th>القيمة</th></tr>';
     items.forEach(([name,o])=>{
       const g = o.gender||'';
       const genderSel = `<select style="width:110px;font-size:max(var(--fs-min), 12px);" onchange="setOilGender('${escAttr(name)}',this.value)">
@@ -9007,6 +9013,7 @@ function renderInventory(){
       h += `<tr><td>${renameBtn('oil',name)}${name}</td>
         <td>${genderSel}</td>
         <td>${strengthSel}</td>
+        <td class="${(o.stickers!==undefined && (Number(o.stickers)||0)<=20)?'low':''}"><input type="number" class="oil-stickers" step="1" value="${o.stickers!==undefined ? o.stickers : ''}" placeholder="0" style="width:70px;" onchange="invSet('oil','${escAttr(name)}','stickers',this.value)"></td>
         <td class="${o.remainingGrams<=20?'low':''}"><input type="number" step="any" value="${o.remainingGrams}" style="width:80px;" onchange="invSet('oil','${escAttr(name)}','remainingGrams',this.value)"></td>
         <td><input type="number" step="any" value="${o.pricePerGram}" style="width:75px;" onchange="invSet('oil','${escAttr(name)}','pricePerGram',this.value)"> ${o.estimated?'<span class="est">تقديري</span>':''}</td>
         <td>${sfmt(o.remainingGrams*o.pricePerGram)}</td></tr>`;
@@ -9016,15 +9023,18 @@ function renderInventory(){
   { const sh = document.getElementById('strengthFixHeavy'), sl = document.getElementById('strengthFixLight');
     if(sh && document.activeElement !== sh) sh.value = strengthFixPercent('تقيل');
     if(sl && document.activeElement !== sl) sl.value = strengthFixPercent('خفيف'); }
+  { const sp = document.getElementById('oilStickerPrice'), ss = document.getElementById('oilStickerSummary');
+    if(sp && document.activeElement !== sp) sp.value = stickerPrice();
+    if(ss) ss.textContent = `إجمالي استيكرات الزيوت: ${fmt(oilStickersTotal())} = ${sfmt(oilStickersTotal()*stickerPrice())} جنيه — ومع كل تصنيع بيتخصم ${STICKER_WASTE_RATE*100}% زيادة هالك`; }
 
   // materials
   const m = DATA.materials;
   h = '<tr><th>الخامة</th><th>المتبقي</th><th>السعر</th><th>القيمة</th></tr>';
   h += `<tr><td>${m.fixative.label}</td><td class="${m.fixative.remaining<=50?'low':''}"><input type="number" step="any" value="${m.fixative.remaining}" style="width:80px;" onchange="invSet('material','fixative','remaining',this.value)"> جم</td><td><input type="number" step="any" value="${m.fixative.pricePerGram}" style="width:70px;" onchange="invSet('material','fixative','pricePerGram',this.value)"> ج/جم</td><td>${sfmt(m.fixative.remaining*m.fixative.pricePerGram)}</td></tr>`;
-  h += `<tr><td>${m.sticker.label}</td><td class="${m.sticker.remaining<=100?'low':''}"><input type="number" step="any" value="${m.sticker.remaining}" style="width:80px;" onchange="invSet('material','sticker','remaining',this.value)"></td><td><input type="number" step="any" value="${m.sticker.pricePerUnit}" style="width:70px;" onchange="invSet('material','sticker','pricePerUnit',this.value)"></td><td>${sfmt(m.sticker.remaining*m.sticker.pricePerUnit)}</td></tr>`;
+  if((Number(m.sticker.remaining)||0) !== 0) h += `<tr><td>🏷️ استيكر غير موزّع على زيت<br><small class="muted">وزّعه على خانات الزيوت وصفّر الرقم ده</small></td><td class="${m.sticker.remaining<0?'low':''}"><input type="number" step="any" value="${m.sticker.remaining}" style="width:80px;" onchange="invSet('material','sticker','remaining',this.value)"></td><td>${sfmt(m.sticker.pricePerUnit)} <small class="muted">(من فوق الزيوت)</small></td><td>${sfmt(m.sticker.remaining*m.sticker.pricePerUnit)}</td></tr>`;
   h += `<tr><td>${m.alcohol.label}</td><td class="${m.alcohol.remainingMl<=400?'low':''}"><input type="number" step="any" value="${m.alcohol.remainingMl}" style="width:80px;" onchange="invSet('material','alcohol','remainingMl',this.value)"> جم <span class="muted">(${fmt(alcGToMl(m.alcohol.remainingMl))} مل)</span></td><td><input type="number" step="any" value="${m.alcohol.pricePerMl}" style="width:70px;" onchange="invSet('material','alcohol','pricePerMl',this.value)"> ج/جم</td><td>${sfmt(m.alcohol.remainingMl*m.alcohol.pricePerMl)}</td></tr>`;
   document.getElementById('materialsTable').innerHTML = h;
-  const materialsTotal = m.fixative.remaining*m.fixative.pricePerGram + m.sticker.remaining*m.sticker.pricePerUnit + m.alcohol.remainingMl*m.alcohol.pricePerMl;
+  const materialsTotal = m.fixative.remaining*m.fixative.pricePerGram + stickersValueTotal() + m.alcohol.remainingMl*m.alcohol.pricePerMl;
 
   document.getElementById('alcoholLiters').value = (m.alcohol.remainingMl/(1000*ALC_DENSITY)).toFixed(2);
 
@@ -9124,7 +9134,7 @@ function getInventoryGrandTotal(){
   let oilsTotal=0;
   Object.values(DATA.oils).forEach(o=>{ oilsTotal += o.remainingGrams*o.pricePerGram; });
   const m = DATA.materials;
-  const materialsTotal = m.fixative.remaining*m.fixative.pricePerGram + m.sticker.remaining*m.sticker.pricePerUnit + m.alcohol.remainingMl*m.alcohol.pricePerMl;
+  const materialsTotal = m.fixative.remaining*m.fixative.pricePerGram + stickersValueTotal() + m.alcohol.remainingMl*m.alcohol.pricePerMl;
   let glassTotal=0, contentTotal=0;
   Object.keys(DATA.agingTypes).forEach(type=>{
     const units = DATA.agingUnits.filter(u=>u.type===type);
@@ -10425,11 +10435,12 @@ function confirmBaliFill(){
   const mfgCost = parseFloat(document.getElementById('baliFillMfgCost').value)||0;
   const costPerUnit = unitMixCost + unitContainerCost + stickerCost + mfgCost;
 
-  if(useSticker && _dStick && DATA.materials.sticker.remaining < count){ alert('تنبيه: كمية الاستيكر المتاحة أقل من المطلوب، سيتم الخصم بالسالب.'); }
+  const _stOil = stickerOilOf(mix.oilName), _stNeed = count + stickerWasteOf(count);
+  if(useSticker && _dStick && stickersLeft(_stOil) < _stNeed){ alert(`تنبيه: استيكرات «${_stOil || 'غير موزّع'}» المتاحة ${fmt(stickersLeft(_stOil))}، والمطلوب ${_stNeed} (${count} + ${stickerWasteOf(count)} هالك) — هيتخصم بالسالب.`); }
 
   if(_dMix) mix.remainingGrams -= gramsUsed;
   if(_dCont && containerStock) containerStock.count -= count;
-  if(useSticker && _dStick) DATA.materials.sticker.remaining -= count;
+  if(useSticker && _dStick) takeStickers(_stOil, count, { date: document.getElementById('baliFillDate').value || todayLocal(), what: `تصنيع ${count} بلية ${type}` });
   const _skipped = [];
   if(!_dMix) _skipped.push('الخليط');
   if(!_dCont) _skipped.push('العبوات الفاضية');
@@ -10945,7 +10956,7 @@ async function reverseReadyPerfume(id){
   const _alcReturn = r._wt ? (Number(r.alcoholMl)||0) : alcMlToG(Number(r.alcoholMl)||0);
   DATA.materials.alcohol.remainingMl += _alcReturn*n;
   if(r.bottleName && DATA.bottles[r.bottleName]) DATA.bottles[r.bottleName].count += n;
-  if(r.useSticker) DATA.materials.sticker.remaining += n;
+  if(r.useSticker) returnStickers(stickerOilOf(r.oilName), n);
   r.remaining = 0;
   saveData(DATA);
   renderReadyPerfumes();
@@ -10984,8 +10995,8 @@ function confirmReadyPerfume(){
   if(_dAlc && totalAlcoholG > DATA.materials.alcohol.remainingMl){
     alert('تنبيه: الكحول المسجل في المخزون غير كافٍ لهذه الكمية (سيتم الخصم بالسالب). حدّث كمية الكحول من تبويب المخزون.');
   }
-  if(useSticker && _dStick && DATA.materials.sticker.remaining < count){
-    alert('تنبيه: الاستيكر المتاح أقل من العدد المطلوب (سيتم الخصم بالسالب).');
+  if(useSticker && _dStick && stickersLeft(stickerOilOf(oilName)) < count + stickerWasteOf(count)){
+    alert(`تنبيه: استيكرات «${stickerOilOf(oilName) || 'غير موزّع'}» المتاحة ${fmt(stickersLeft(stickerOilOf(oilName)))}، والمطلوب ${count + stickerWasteOf(count)} (شامل الهالك) — هيتخصم بالسالب.`);
   }
 
   const oilCost = oilGramsPerUnit * oil.pricePerGram;
@@ -10998,7 +11009,7 @@ function confirmReadyPerfume(){
   if(_dOil) oil.remainingGrams -= totalOilGrams;
   if(_dBottle) bottle.count -= count;
   if(_dAlc) DATA.materials.alcohol.remainingMl -= totalAlcoholG;
-  if(useSticker && _dStick) DATA.materials.sticker.remaining -= count;
+  if(useSticker && _dStick) takeStickers(stickerOilOf(oilName), count, { date: document.getElementById('readyDate').value || todayLocal(), what: `تصنيع ${count} زجاجة ${bottleName}` });
   const _skipped = [];
   if(!_dOil) _skipped.push('الزيت');
   if(!_dAlc) _skipped.push('الكحول');
@@ -11103,6 +11114,70 @@ function applyOilStrengthFix(){
   if(!sel || !inp) return;
   const pct = oilStrengthFix(sel.value);
   if(pct !== null) inp.value = pct;
+}
+// 🏷️ v52: الاستيكر لكل زيت — كل زيت له عدد استيكرات، والتصنيع بيخصم منه + 5% هالك بيتسجل مصروف «هالك» (يقلل الربح، مش بيطلّع كاش)
+const STICKER_WASTE_RATE = 0.05;
+function stickerPrice(){ return Number(((DATA.materials||{}).sticker||{}).pricePerUnit) || 0; }
+function stickerWasteOf(qty){ return Math.round((Number(qty)||0) * STICKER_WASTE_RATE); }
+// الزيت اللي هيتخصم منه الاستيكر: اسم الزيت نفسه، ولو خلطة → أكبر زيت فيها
+function stickerOilOf(name, parts){
+  if(name && DATA.oils && DATA.oils[name]) return name;
+  if(Array.isArray(parts)){
+    const p = parts.filter(x => x && x.source==='oil' && DATA.oils[x.name]).sort((a,b) => (Number(b.fraction)||0) - (Number(a.fraction)||0))[0];
+    if(p) return p.name;
+  }
+  return null;
+}
+function stickersLeft(oilName){
+  const o = oilName && DATA.oils[oilName];
+  return o ? (Number(o.stickers)||0) : (Number(DATA.materials.sticker.remaining)||0);
+}
+// خصم استيكرات التصنيع + الهالك. الزيت مش معروف → من «غير موزّع»
+function takeStickers(oilName, qty, opts){
+  opts = opts || {}; qty = Number(qty)||0;
+  if(qty <= 0) return 0;
+  const waste = opts.noWaste ? 0 : stickerWasteOf(qty);
+  const o = oilName && DATA.oils[oilName];
+  if(o) o.stickers = (Number(o.stickers)||0) - qty - waste;
+  else DATA.materials.sticker.remaining = (Number(DATA.materials.sticker.remaining)||0) - qty - waste;
+  if(waste > 0){
+    const amount = Math.round(waste * stickerPrice() * 100) / 100;
+    const date = opts.date || todayLocal();
+    const e = { id: uid(), date, category:'هالك', description:`هالك استيكر ${STICKER_WASTE_RATE*100}% — ${waste} استيكر${o ? ` (${oilName})` : ''} مع ${opts.what || ('تصنيع ' + qty)}`,
+                amount, affectsProfit:true, affectsInventory:false, _noCash:true, stickerWaste:{ oil: o ? oilName : null, qty: waste } };
+    DATA.expenses.push(e);
+    if(amount > 0) distributeProfit(-amount, date, 'expense', e.id);
+  }
+  return waste;
+}
+function returnStickers(oilName, qty){
+  qty = Number(qty)||0; if(!qty) return;
+  const o = oilName && DATA.oils[oilName];
+  if(o) o.stickers = (Number(o.stickers)||0) + qty;
+  else DATA.materials.sticker.remaining = (Number(DATA.materials.sticker.remaining)||0) + qty;
+}
+function oilStickersTotal(){
+  return Object.values(DATA.oils||{}).reduce((t,o) => t + (Number(o.stickers)||0), 0);
+}
+function stickersValueTotal(){
+  return (oilStickersTotal() + (Number(DATA.materials.sticker.remaining)||0)) * stickerPrice();
+}
+function stickerLowStockLines(){
+  const out = [];
+  Object.entries(DATA.oils||{}).forEach(([n,o]) => {
+    if(o.stickers === undefined) return;
+    const c = Number(o.stickers)||0;
+    if(c < 0 || (c <= 20 && (Number(o.remainingGrams)||0) > 0)) out.push(`استيكر "${n}": متبقي ${fmt(c)} فقط`);
+  });
+  if((Number(DATA.materials.sticker.remaining)||0) < 0) out.push(`استيكر غير موزّع: ${fmt(DATA.materials.sticker.remaining)} (بالسالب)`);
+  return out;
+}
+function setStickerPrice(val){
+  const v = parseFloat(val);
+  if(!(v >= 0)){ alert('اكتب سعر صحيح'); renderInventory(); return; }
+  DATA.materials.sticker.pricePerUnit = v;
+  saveData(DATA);
+  renderInventory();
 }
 function oilGender(oilName){
   return (DATA.oils[oilName]||{}).gender || '';
@@ -12118,6 +12193,7 @@ function addExpense(){
 function removeExpense(id){ return uiWithUndo('اتمسحت العملية، والمبلغ رجع للمساهمين', () => _removeExpense_do(id)); }
 function _removeExpense_do(id){
   reverseDistribution('expense', id);
+  { const _e = DATA.expenses.find(e=>e.id===id); if(_e && _e.stickerWaste) returnStickers(_e.stickerWaste.oil, _e.stickerWaste.qty); }
   DATA.expenses = DATA.expenses.filter(e=>e.id!==id);
   saveData(DATA);
   renderExpenses();
@@ -12787,7 +12863,7 @@ function returnSaleGoods(s){
         DATA.baliBatches.push({ id:uid(), type:baliType, oilName:'مُرجَع', remaining:qty, costPerUnit:0, fixPercent:0, dateMade:todayLocal() });
       }
     }
-    if(!toFinished && rev.useSticker) DATA.materials.sticker.remaining += qty;
+    if(!toFinished && rev.useSticker) returnStickers(null, qty);
     // استرجاع إطار الاستند لو كان في البيعة
     if(s.standAddon) applyStandAddonStock(s.standAddon, +1);
     return 'البلي الجاهز';
@@ -12805,13 +12881,13 @@ function returnSaleGoods(s){
       const alcToReturn = rev._wt ? (rev.alcoholMl||0) : alcMlToG(rev.alcoholMl||0);
       DATA.materials.alcohol.remainingMl += alcToReturn;
       DATA.materials.fixative.remaining += (rev.fixGrams||0);
-      if(rev.useSticker) DATA.materials.sticker.remaining += 1;
+      if(rev.useSticker) returnStickers(rev.stickerOil !== undefined ? rev.stickerOil : stickerOilOf(rev.oilName || s.oil), rev.qty||1);
       if(rev.useBox && DATA.supplies[boxSupplyName()]) DATA.supplies[boxSupplyName()].count += (rev.qty||1);
       return 'الخامات (بدون الزيت والزجاجة)';
     } else {
       // الزجاجة لا تعود للمخزون عند الإلغاء
       // if(rev.bottleName && DATA.bottles[rev.bottleName]) DATA.bottles[rev.bottleName].count += 1;
-      if(rev.useSticker) DATA.materials.sticker.remaining += 1;
+      if(rev.useSticker) returnStickers(rev.stickerOil !== undefined ? rev.stickerOil : stickerOilOf(rev.oilName || s.oil), rev.qty||1);
       if(rev.useBox && DATA.supplies[boxSupplyName()]) DATA.supplies[boxSupplyName()].count += (rev.qty||1);
       // العبوة المعتقة: لا يعود الزيت (المحتوى) للعبوة
       // const unit = rev.unitId ? DATA.agingUnits.find(u=>u.id===rev.unitId) : null;
@@ -13329,7 +13405,7 @@ function runAnalysis(){
     if(DATA.bottles[name].count<=2) lowStock.push(`زجاجة "${name}": متبقي ${DATA.bottles[name].count} فقط`);
   });
   if(DATA.materials.fixative.remaining<=50) lowStock.push(`المثبت: متبقي ${fmt(DATA.materials.fixative.remaining)} جم فقط`);
-  if(DATA.materials.sticker.remaining<=100) lowStock.push(`الاستيكر: متبقي ${DATA.materials.sticker.remaining} فقط`);
+  stickerLowStockLines().forEach(l => lowStock.push(l));
   if(DATA.materials.alcohol.remainingMl<=400) lowStock.push(`الكحول: متبقي ${fmt(DATA.materials.alcohol.remainingMl)} جم فقط`);
   Object.keys(DATA.bali).forEach(size=>{
     if(DATA.bali[size].count<=10) lowStock.push(`عبوات بلي فارغة مقاس ${size}: متبقي ${DATA.bali[size].count} فقط`);
@@ -14178,7 +14254,12 @@ function addStockToInventory(invType, item, qty, amount){
   } else if(invType==='material'){
     const m = DATA.materials;
     if(item==='مثبت') _applyAvg(m.fixative, 'remaining', 'pricePerGram', qty, amount, 'المثبت', 'جرام');
-    else if(item==='استيكر') _applyAvg(m.sticker, 'remaining', 'pricePerUnit', qty, amount, 'الاستيكر', 'قطعة');
+    else if(item==='استيكر'){
+      // 🏷️ v52: متوسط السعر على كل الاستيكرات (غير الموزّع + خانات الزيوت)، والجديد بيدخل «غير موزّع» لحد ما يتوزع على الزيوت
+      const oilsQ = oilStickersTotal(), tmp = { q: (Number(m.sticker.remaining)||0) + oilsQ, p: m.sticker.pricePerUnit };
+      _applyAvg(tmp, 'q', 'p', qty, amount, 'الاستيكر', 'قطعة');
+      m.sticker.remaining = tmp.q - oilsQ; m.sticker.pricePerUnit = tmp.p;
+    }
     else if(item==='كحول') _applyAvg(m.alcohol, 'remainingMl', 'pricePerMl', qty, amount, 'الكحول', 'جرام');
     else return false;
   } else if(invType==='bali'){
@@ -14607,6 +14688,7 @@ function computeCash(){
   });
   DATA.expenses.forEach(e=>{
     if(e._mfgPending){ mfgPending += Number(e.amount)||0; return; }
+    if(e._noCash) return;   // 🏷️ v52: الهالك بيقلل الربح والمخزون، لكن مش فلوس خرجت
     cashOut += Number(e.amount)||0;
   });
   (DATA.cashAdjustments||[]).forEach(a=>{ if(a.direction==='in') manualIn += Number(a.amount)||0; else manualOut += Number(a.amount)||0; });
