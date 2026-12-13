@@ -371,7 +371,7 @@ async def t_wipe(b):
     await page.evaluate(SEED); await page.wait_for_timeout(2500)
     await page.evaluate("authLogoutAndWipe()"); await page.wait_for_timeout(1500)
     r = await page.evaluate("({ keys: Object.keys(localStorage), sales: (JSON.parse(localStorage.getItem('tayyib_inventory_app_v2') || '{}').sales || []).length })")
-    check('🧹 «خروج ومسح الجهاز»: بيانات التطبيق اتمسحت', r['sales'] == 0 and not any(k.startswith('tayyib') and k != 'tayyib_inventory_app_v2' for k in r['keys']), r)
+    check('🧹 «خروج ومسح الجهاز»: بيانات التطبيق اتمسحت', r['sales'] == 0 and not any(k.startswith('tayyib') and k not in ('tayyib_inventory_app_v2', 'tayyib_local_meta') for k in r['keys']), r)
     check('🧹 مفاتيح التطبيقات التانية على نفس الموقع ما اتلمستش', 'other_app_key' in r['keys'], r)
     check('🧹 رجع لشاشة الدخول، والسحابة لسه فيها البيانات', await page.evaluate(view('authLogin')) and await page.evaluate("'tayyib_sync/X' in window.__STORE"))
     await ctx.close()
@@ -1688,6 +1688,75 @@ async def t_calc_live(b):
     check('🧮 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_two_windows(b):
+    """📱 نسختين من التطبيق على نفس الجهاز (تبويب + أيقونة الشاشة الرئيسية): النسخة القديمة ماتدوسش على السحابة"""
+    ctx, page, errs, info = await seeded(b)
+    await page.wait_for_timeout(1500)
+    # النافذة التانية (B) خدت من السحابة نسخة أحدث فيها بيعة جديدة، وكتبتها في التخزين المشترك — والنافذة دي (A) لسه فاكرة القديم
+    OTHER = """async (sid) => {
+      const base = getSyncBase();
+      const newer = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      newer.sales.push({ id: sid, date: '2026-12-01', customer: 'عميل من نافذة تانية', salePrice: 100, cost: 50, profit: 50, status: 'تجهيز' });
+      const nj = JSON.stringify(newer), nrev = base.rev + 1;
+      window.__STORE['tayyib_sync/X'] = Object.assign(await cloudPayload(nj), { rev: nrev, deviceName: '📱 نافذة تانية' });
+      localStorage.setItem('tayyib_sync_base', nj); localStorage.setItem('tayyib_sync_base_rev', String(nrev));
+      localStorage.setItem(STORAGE_KEY, nj);
+      localStorage.setItem('tayyib_local_meta', JSON.stringify({ w: 'other:' + sid, r: nrev }));
+      return nrev; }"""
+    CLOUD_IDS = "(async () => JSON.parse(await cloudDocJSON(window.__STORE['tayyib_sync/X'])).sales.map(s => String(s.id)))()"
+    stale = await page.evaluate("DATA.sales.some(s => s.id === 'W1')")
+    await page.evaluate(OTHER, 'W1')
+    await page.evaluate("pushToCloud()"); await page.wait_for_timeout(800)
+    ids = await page.evaluate(CLOUD_IDS)
+    check('📱 النافذة القديمة لما ترفع: البيعة اللي جت من النافذة التانية لسه في السحابة', (not stale) and 'W1' in ids, ids[-3:])
+    check('📱 والنافذة القديمة خدت البيانات الجديدة', await page.evaluate("DATA.sales.some(s => s.id === 'W1')"))
+    # النافذة القديمة سجلت مصروف وهي لسه مش واخدة باللها من تحديث جديد → الاتنين يفضلوا
+    await page.evaluate(OTHER, 'W2')
+    await page.evaluate("""() => { DATA.expenses.push({ id:'EXP_STALE', date:'2026-12-02', category:'أخرى', description:'مصروف من النافذة القديمة', amount:15 }); saveData(DATA); }""")
+    await page.wait_for_timeout(2500)
+    ids = await page.evaluate(CLOUD_IDS)
+    exp = await page.evaluate("(async () => JSON.parse(await cloudDocJSON(window.__STORE['tayyib_sync/X'])).expenses.some(e => e.id === 'EXP_STALE'))()")
+    check('📱 تعديل في النافذة القديمة + تعديل في التانية: الاتنين اتدمجوا ووصلوا السحابة', 'W1' in ids and 'W2' in ids and exp, [ids[-3:], exp])
+    # البيانات المحفوظة أقدم من «القاعدة» (حفظها فشل) → بعد الفتح تاني مايترفعش القديم فوق السحابة
+    await page.evaluate("""async () => {
+      const cur = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      const newer = JSON.parse(JSON.stringify(cur)); newer.sales.push({ id:'W3', date:'2026-12-03', customer:'عميل أحدث', salePrice: 80, cost: 40, profit: 40, status:'تجهيز' });
+      const nj = JSON.stringify(newer), nrev = getSyncBase().rev + 1;
+      window.__STORE['tayyib_sync/X'] = Object.assign(await cloudPayload(nj), { rev: nrev, deviceName: '💻 كمبيوتر' });
+      stopSyncListenerOnly();
+      const m = JSON.parse(localStorage.getItem('tayyib_local_meta') || '{}');
+      localStorage.setItem('tayyib_sync_base', nj); localStorage.setItem('tayyib_sync_base_rev', String(nrev));
+      localStorage.setItem('tayyib_local_meta', JSON.stringify({ w: 'old', r: nrev - 1 }));   // البيانات نفسها فضلت القديمة
+    }""")
+    await page.reload(); await page.wait_for_timeout(3500)
+    ids = await page.evaluate(CLOUD_IDS)
+    check('💾 البيانات على الجهاز أقدم من آخر مزامنة: بعد الفتح البيعة الأحدث لسه في السحابة وعلى الجهاز',
+          'W3' in ids and await page.evaluate("DATA.sales.some(s => s.id === 'W3')"), ids[-3:])
+    check('📱 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_mass_delete_guard(b):
+    """🛡 حماية من المسح الجماعي: جهاز عايز يمسح بيعات كتير مرة واحدة من السحابة → بيسأل الأول"""
+    ctx, page, errs, info = await seeded(b)
+    await page.wait_for_timeout(1500)
+    CLOUD_N = "(async () => JSON.parse(await cloudDocJSON(window.__STORE['tayyib_sync/X'])).sales.length)()"
+    n0 = await page.evaluate(CLOUD_N)
+    await page.evaluate("""() => { window.__asked = 0; window.uiConfirm = async () => { window.__asked++; return false; };
+      DATA.sales.splice(0, 5); saveData(DATA); }""")
+    await page.wait_for_timeout(2500)
+    r = await page.evaluate("(async () => ({ asked: window.__asked, local: DATA.sales.length }))()")
+    n1 = await page.evaluate(CLOUD_N)
+    check('🛡 مسح 5 بيعات مرة واحدة: سأل قبل الرفع، و«لأ» خلّى السحابة زي ما هي ورجّع البيعات على الجهاز', r['asked'] == 1 and n1 == n0 and r['local'] == n0, [r, n0, n1])
+    await page.evaluate("""() => { window.uiConfirm = async () => { window.__asked++; return true; }; DATA.sales.splice(0, 5); saveData(DATA); }""")
+    await page.wait_for_timeout(2500)
+    n2 = await page.evaluate(CLOUD_N)
+    check('🛡 ولو وافقت: المسح بيترفع عادي', n2 == n0 - 5, [n0, n2])
+    await page.evaluate("""() => { window.__asked = 0; DATA.sales.splice(0, 1); saveData(DATA); }""")
+    await page.wait_for_timeout(2500)
+    check('🛡 مسح بيعة واحدة: بيترفع من غير أسئلة', await page.evaluate("window.__asked") == 0 and await page.evaluate(CLOUD_N) == n0 - 6)
+    check('🛡 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
@@ -1697,7 +1766,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
