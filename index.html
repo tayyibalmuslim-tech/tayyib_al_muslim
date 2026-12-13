@@ -4390,6 +4390,7 @@ function migrate(d){
 }
 
 function loadData(){
+  _checkLocalBaseAtLoad();   // 📱 v55
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if(raw){
@@ -4416,12 +4417,81 @@ function loadData(){
   try { saveData(d); } catch(e) { console.warn("فشل حفظ البيانات:", e); }
   return d;
 }
+/* ═══════════════════════════════════════════════════════════════════════
+   v55 — 📱 أكتر من نسخة من التطبيق مفتوحة على نفس الجهاز (تبويب في المتصفح + أيقونة الشاشة الرئيسية،
+   أو تبويب قديم نايم في الخلفية من أيام)
+   ─────────────────────────────────────────────────────────────────────
+   المشكلة: النسختين بيتشاركوا نفس التخزين (localStorage) — ومنه «قاعدة المزامنة» — بس كل نسخة شايلة
+   البيانات في الذاكرة لوحدها. النسخة القديمة كانت بتشوف القاعدة الجديدة اللي كتبتها التانية، فتفتكر إن
+   بياناتها القديمة دي «تعديلات جديدة» وترفعها فوق السحابة → آخر نسخة على الموبايل كانت بتدوس على كل حاجة.
+   الحل:
+   1) كل حفظ بيسيب «بصمة» (tayyib_local_meta): مين اللي كتب (w) وعلى أنهي إصدار سحابة (r).
+   2) قبل أي رفع أو حفظ: لو نسخة تانية كتبت بعدنا → ناخد اللي كتبته، ولو عندنا تعديلات ندمجها معاه (دمج ثلاثي).
+   3) لو البيانات المحفوظة أقدم من القاعدة (الحفظ فشل في النص) → القاعدة ما يتوثقش فيها، والمزامنة
+      بتسأل وبتدمج بدل ما ترفع القديم.
+   ═══════════════════════════════════════════════════════════════════════ */
+var LOCAL_META_KEY = 'tayyib_local_meta';
+var _INSTANCE_ID = Math.random().toString(36).slice(2, 10);
+var _instSeq = 0, _instReady = false, _myWriter = null, _myLastJSON = null;
+function _readLocalMeta(){ try{ return JSON.parse(localStorage.getItem(LOCAL_META_KEY) || 'null'); }catch(e){ return null; } }
+function _otherInstanceWrote(){
+  if(!_instReady) return false;
+  const m = _readLocalMeta();
+  return !!(m && m.w && m.w !== _myWriter);
+}
+function _afterMainWrite(json){
+  _myWriter = _INSTANCE_ID + ':' + (++_instSeq);
+  _myLastJSON = json;
+  const br = localStorage.getItem('tayyib_sync_base_rev');
+  try{ localStorage.setItem(LOCAL_META_KEY, JSON.stringify({ w:_myWriter, r: br === null ? null : Number(br), t: Date.now() })); }catch(e){}
+}
+// نسخة تانية كتبت بعدنا؟ ندمج تعديلاتنا (لو فيه) مع اللي كتبته بدل ما ندوس عليه
+function _reconcileWithOtherInstance(json){
+  if(!_otherInstanceWrote()) return json;
+  const other = localStorage.getItem(STORAGE_KEY);
+  if(!other || other === json) return json;
+  try{
+    const { merged, conflicts } = mergeThreeWay(_myLastJSON ? JSON.parse(_myLastJSON) : {}, JSON.parse(json), JSON.parse(other));
+    DATA = migrate(merged);
+    console.warn('🔀 اتدمجت بيانات نافذة تانية للتطبيق على نفس الجهاز', conflicts);
+    setTimeout(()=>{
+      try{ refreshActiveTab(); }catch(e){}
+      try{ showSyncToast('🔀 التطبيق مفتوح في مكان تاني على الجهاز ده (تبويب أو أيقونة) — اتدمجت تعديلاتك هنا مع تعديلاته من غير ما حاجة تتمسح.<br><span style="font-size:max(var(--fs-min), 12px);">الأفضل تقفل النسخة الزيادة وتشتغل من مكان واحد.</span>'); }catch(e){}
+    }, 0);
+    return JSON.stringify(DATA);
+  }catch(e){ console.warn('دمج النوافذ فشل — هنحفظ اللي عندنا:', e); return json; }
+}
+// خد آخر نسخة كتبتها نافذة تانية (بيتنادى قبل الرفع، ولما ترجع للتطبيق، ولما التخزين يتغير)
+function _instCatchUp(){
+  if(!_otherInstanceWrote()) return true;
+  try{ if(_uiBusy || isApplyingRemoteUpdate) return false; }catch(e){ return false; }   // نافذة مفتوحة → الدمج هيحصل وقت الحفظ
+  const other = localStorage.getItem(STORAGE_KEY);
+  if(!other) return true;
+  const m = _readLocalMeta();
+  try{
+    if(JSON.stringify(DATA) === _myLastJSON){ DATA = migrate(JSON.parse(other)); _myLastJSON = other; _myWriter = m && m.w; }
+    else saveLocalOnly();   // عندنا تعديلات لسه → دمج وحفظ
+  }catch(e){ console.warn('مش قادر آخد بيانات النافذة التانية:', e); return false; }
+  setTimeout(()=>{ try{ refreshActiveTab(); }catch(e){} }, 0);
+  return true;
+}
+// وقت الفتح: لو البيانات المحفوظة اتكتبت على إصدار سحابة غير «القاعدة» → القاعدة ما يتوثقش فيها
+function _checkLocalBaseAtLoad(){
+  try{
+    const m = _readLocalMeta(), br = localStorage.getItem('tayyib_sync_base_rev');
+    if(!m || m.r == null || br === null || String(m.r) === br) return;
+    console.warn('⚠️ البيانات على الجهاز مش متوافقة مع آخر مزامنة — هندمج مع السحابة بدل ما نرفع');
+    ['tayyib_sync_base', 'tayyib_sync_base_rev', 'tayyib_sync_base_code'].forEach(k => localStorage.removeItem(k));
+  }catch(e){}
+}
+
 // v35.2: الحفظ المحلي — ولو مساحة المتصفح مليانة بنفضّي النسخ المكررة ونحاول تاني، ولو فشل بننبهك بصوت عالي
 let _saveFailWarned = false;
 function _writeMainLocal(json){
-  try { localStorage.setItem(STORAGE_KEY, json); return true; }
+  json = _reconcileWithOtherInstance(json);   // 📱 v55
+  try { localStorage.setItem(STORAGE_KEY, json); _afterMainWrite(json); return true; }
   catch(e){
-    try { localStorage.removeItem(BACKUP_KEY); localStorage.removeItem('tayyib_backup_slots'); localStorage.setItem(STORAGE_KEY, json); return true; }
+    try { localStorage.removeItem(BACKUP_KEY); localStorage.removeItem('tayyib_backup_slots'); localStorage.setItem(STORAGE_KEY, json); _afterMainWrite(json); return true; }
     catch(e2){
       console.error("فشل الحفظ:", e2);
       if(!_saveFailWarned){
@@ -4438,6 +4508,7 @@ function saveLocalOnly(){ return _writeMainLocal(JSON.stringify(DATA)); }
 function saveData(d){ _writeMainLocal(JSON.stringify(d)); try { if(typeof schedulePush==='function' && typeof syncCode!=='undefined' && syncCode) schedulePush(); } catch(e){} }
 
 let DATA = loadData();
+_instReady = true; if(_myLastJSON === null) _myLastJSON = JSON.stringify(DATA);
 let saleMode = 'scratch';
 
 // ---------- tabs ----------
@@ -13212,7 +13283,7 @@ async function importData(event){
       const d = migrate(JSON.parse(e.target.result));
       if(!await uiConfirm('استيراد الملف ده هيستبدل البيانات الحالية' + (syncCode ? ' على كل الأجهزة المتزامنة' : '') + '.\nهيتاخد نسخة احتياطية من الوضع الحالي الأول. تكمل؟')) return;
       snapshotLocal('قبل استيراد ملف', JSON.stringify(DATA));   // v35.2
-      DATA = d; saveData(DATA);
+      DATA = d; _allowBigPush(); saveData(DATA);
       populateSelects(); renderInventory(); renderSalesLog(); renderAgingTab();
       alert('تم استيراد البيانات بنجاح');
     }catch(err){ alert('ملف غير صالح'); }
@@ -13226,6 +13297,7 @@ function resetData(){
   _ri.value = ''; { const _rb = document.getElementById('resetBtn'); if(_rb) _rb.disabled = true; }
   autoBackup(); snapshotLocal('قبل إعادة ضبط البيانات', JSON.stringify(DATA)); // نسخة احتياطية قبل المسح
   DATA = defaultData();
+  _allowBigPush();
   saveData(DATA);
   populateSelects(); renderInventory(); renderSalesLog(); renderAgingTab();
   document.getElementById('previewBox').style.display='none';
@@ -14892,6 +14964,7 @@ function getSyncBase(){
   return { json, rev: Number(localStorage.getItem(SYNC_BASE_REV_KEY))||0 };
 }
 function setSyncBase(json, rev){
+  let ok = true;
   try{
     localStorage.setItem(SYNC_BASE_KEY, json);
     localStorage.setItem(SYNC_BASE_REV_KEY, String(rev||0));
@@ -14899,9 +14972,11 @@ function setSyncBase(json, rev){
   }catch(e){
     // المساحة مليانة: نشيل النسخة الاحتياطية القديمة المكررة ونحاول تاني
     try{ localStorage.removeItem(BACKUP_KEY); localStorage.setItem(SYNC_BASE_KEY, json); localStorage.setItem(SYNC_BASE_REV_KEY, String(rev||0)); localStorage.setItem(SYNC_BASE_CODE_KEY, syncCode); }
-    catch(e2){ console.warn('مش قادر أحفظ قاعدة المزامنة:', e2); }
+    catch(e2){ ok = false; console.warn('مش قادر أحفظ قاعدة المزامنة:', e2); }
   }
   lastSyncedJSON = json;
+  // 📱 v55: البيانات على الجهاز لازم تتحفظ «على» القاعدة دي (البصمة بتسجل رقم الإصدار) — وإلا الفتح الجاي مش هيثق فيها
+  if(ok){ try{ _writeMainLocal(JSON.stringify(DATA)); }catch(e){} }
 }
 function clearSyncBase(){
   [SYNC_BASE_KEY, SYNC_BASE_REV_KEY, SYNC_BASE_CODE_KEY].forEach(k=>localStorage.removeItem(k));
@@ -15031,16 +15106,58 @@ function schedulePush(){
   pushTimer = setTimeout(pushToCloud, 1200);
 }
 
+// 🛡 v55: حماية من المسح الجماعي — لو الرفع ده هيمسح من السحابة بيعات/عمليات كتير مرة واحدة، نسأل الأول
+// (ده غالباً معناه إن الجهاز ده عليه نسخة قديمة). الاسترجاع والاستيراد وإعادة الضبط بيعدّوا من غير سؤال.
+let _bigPushOkUntil = 0, _bigPushAsking = false;
+function _allowBigPush(){ _bigPushOkUntil = Date.now() + 120000; }
+function _countRemovedRecords(baseJSON, cur){
+  let b; try{ b = JSON.parse(baseJSON); }catch(e){ return { sales:0, total:0 }; }
+  let total = 0, sales = 0;
+  Object.keys(b || {}).forEach(k=>{
+    const ba = b[k]; if(!Array.isArray(ba) || !ba.length) return;
+    if(!ba.every(x => x && typeof x === 'object' && x.id != null)) return;
+    const la = Array.isArray(cur && cur[k]) ? cur[k] : [];
+    const ids = new Set(la.filter(x => x && x.id != null).map(x => String(x.id)));
+    const gone = ba.filter(x => !ids.has(String(x.id))).length;
+    total += gone; if(k === 'sales') sales = gone;
+  });
+  return { sales, total };
+}
+
 async function pushToCloud(){
   if(!_authAllowed) return;   // 🔐 مفيش رفع من غير تسجيل دخول مسموح
   const ref = syncDocRef();
   if(!ref) return;
   if(isApplyingRemoteUpdate) return;
   if(_syncPushing){ _syncPushAgain = true; return; }
+  if(_bigPushAsking) return;
+  // 📱 v55: نسخة تانية من التطبيق على الجهاز ده كتبت بعدنا؟ ناخد اللي كتبته الأول — عشان ما نرفعش بيانات قديمة
+  if(!_instCatchUp()){ clearTimeout(pushTimer); pushTimer = setTimeout(pushToCloud, 3000); return; }
   const base = getSyncBase();
   if(!base){ return; }   // لسه ماعملناش أول تواصل مع السحابة بالرمز ده — المستمع هو اللي بيتعامل معاه
   const json = JSON.stringify(DATA);
   if(json === base.json){ setSyncStatus('synced'); return; }
+  if(Date.now() > _bigPushOkUntil){
+    const del = _countRemovedRecords(base.json, DATA);
+    if(del.sales >= 3 || del.total >= 10){
+      _bigPushAsking = true; let go = false;
+      try{
+        go = await uiConfirm(`⚠️ الجهاز ده هيمسح من السحابة ${del.sales ? del.sales + ' بيعة' : ''}${del.sales && del.total > del.sales ? ' و' : ''}${del.total > del.sales ? (del.total - del.sales) + ' عملية تانية' : ''} مرة واحدة\n` +
+          'لو إنت اللي مسحتهم فعلاً دوس «ارفع». لو مش فاكر إنك مسحت حاجة، فغالباً الجهاز ده عليه نسخة قديمة — دوس «خد السحابة» (نسخة الجهاز ده هتتحفظ في سجل النسخ الاحتياطية).',
+          { okText:'ارفع — أنا اللي مسحت', cancelText:'خد السحابة', danger:true });
+      } finally { _bigPushAsking = false; }
+      if(!go){
+        snapshotLocal('قبل ما ناخد السحابة بدل مسح جماعي', JSON.stringify(DATA));
+        isApplyingRemoteUpdate = true;
+        try{ DATA = migrate(JSON.parse(base.json)); saveLocalOnly(); }finally{ isApplyingRemoteUpdate = false; }
+        refreshActiveTab(); setSyncStatus('synced');
+        try{ uiToast('رجعت بيانات السحابة ✓ — ولو احتجت نسخة الجهاز هتلاقيها في سجل النسخ الاحتياطية', 'ok'); }catch(e){}
+        return;
+      }
+      _allowBigPush();
+      return pushToCloud();
+    }
+  }
   _syncPushing = true;
   let payload;
   try{ payload = await cloudPayload(json); }catch(e){ payload = { json }; }
@@ -15099,6 +15216,7 @@ function applyRemoteState(remoteJSON, remoteRev, meta){
   if(!remoteJSON) return;
   if(meta) _lastRemoteMeta = { rev: remoteRev, deviceName: meta.deviceName||'', updatedAtStr: meta.updatedAtStr||'' };
   if(_syncPushing || _uiBusy){ _pendingRemote = { json:remoteJSON, rev:remoteRev, meta }; return; }   // نافذة مفتوحة → يستنى لحد ما تتقفل
+  _instCatchUp();   // 📱 v55: لو نافذة تانية على الجهاز ده كتبت بعدنا، نبدأ من بياناتها
   const base = getSyncBase();
   const localJSON = JSON.stringify(DATA);
 
@@ -15171,6 +15289,7 @@ function firstContactWithCloud(remoteJSON, remoteRev, meta){
   try{
     snapshotLocal('قبل أول مزامنة بالرمز ' + syncCode, localJSON);
     if(choice === '2'){
+      _allowBigPush();
       setSyncBase(remoteJSON, remoteRev);   // القاعدة = السحابة → الرفع هيكتب نسخة الجهاز (لأن السحابة متغيرتش من ساعتها)
       saveCloudHistory(syncDocRef(), remoteJSON, remoteRev, 'قبل ما يترفع فوقها نسخة ' + getDeviceName());
     } else if(choice === '3'){
@@ -15297,6 +15416,7 @@ function disconnectSync(){
 async function forcePushLocalToCloud(){
   const ref = syncDocRef(); if(!ref){ alert('المزامنة مش شغالة.'); return; }
   if(!await uiConfirm('⬆ اعتماد بيانات الجهاز ده للسحابة؟\nكل الأجهزة التانية هتاخد نسخة الجهاز ده.\nهيتاخد نسخة احتياطية من السحابة الأول (في سجل السحابة).')) return;
+  _instCatchUp(); _allowBigPush();
   try{
     const snap = await ref.get();
     if(snap.exists){ const d=snap.data(); const dj = await cloudDocJSON(d); await saveCloudHistory(ref, dj, Number(d.rev)||0, 'قبل اعتماد بيانات ' + getDeviceName(), true);
@@ -15387,6 +15507,7 @@ function restoreDataJSON(json, reason){
   try{
     snapshotLocal(reason || 'قبل الاسترجاع', JSON.stringify(DATA));
     DATA = migrate(JSON.parse(json));
+    _allowBigPush();
     saveData(DATA);         // بيترفع للسحابة بالمعاملة العادية
     populateSelects(); renderInventory(); renderSalesLog(); renderAgingTab();
     if(typeof renderDashboard==='function') renderDashboard();
@@ -15411,6 +15532,10 @@ function renderSync(){
 window.addEventListener('online', ()=>{ if(syncCode){ if(!syncUnsubscribe) startSyncListener(); schedulePush(); } });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && syncCode && hasLocalUnsyncedChanges()) schedulePush(); });
 setInterval(()=>{ if(syncCode && !_syncPushing && getSyncBase() && hasLocalUnsyncedChanges()) pushToCloud(); }, 60000);
+// 📱 v55: نافذة تانية للتطبيق على الجهاز ده حفظت حاجة → النافذة دي تاخدها على طول
+window.addEventListener('storage', e=>{ if(e.key === LOCAL_META_KEY || e.key === null) _instCatchUp(); });
+window.addEventListener('pageshow', e=>{ if(e.persisted) _instCatchUp(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') _instCatchUp(); });
 
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -15489,7 +15614,7 @@ async function authLogout(){
 const APP_LOCAL_KEYS = ['tayyib_inventory_app_v2','tayyib_inventory_app','tayyib_inventory','tayyib_app','inventory_app','tayyib_auto_backup','tayyib_backup_slots',
   'tayyib_backup_time','tayyib_last_backup','tayyib_slots_migrated','tayyib_sync_code','tayyib_sync_base','tayyib_sync_base_rev','tayyib_sync_base_code',
   'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active',
-  'tayyib_theme','tayyib_last_tab','tayyib_group_tabs','tayyib_sale_last'];
+  'tayyib_theme','tayyib_last_tab','tayyib_group_tabs','tayyib_sale_last','tayyib_local_meta'];
 async function authLogoutAndWipe(){
   let unsynced = false;
   try{ unsynced = !syncCode || !getSyncBase() || hasLocalUnsyncedChanges(); }catch(e){ unsynced = true; }
