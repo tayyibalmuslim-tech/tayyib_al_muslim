@@ -1423,6 +1423,39 @@ async def t_cancel_postponed(b):
     check('❌ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_dl_copy(b):
+    """📋 زرار «نسخ الطلبية» في كل صف في «مواعيد التسليم» بينسخ نفس نص «📋 نسخ» اللي في السجل"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""async () => {
+      DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cC', name:'عميل النسخ', phone:'01000000015' });
+      const c = DATA.customers[0], t = todayLocal();
+      const mk = (id, ord, extra) => Object.assign({ id, date: t, customer: c.name, customerId: c.id, mode:'ready', oil:'زيت النسخ', bottle:'30 مل', qty:1,
+        cost:60, salePrice:300, profit:240, status:'تجهيز', source:'واتساب', orderStatus: ord, history:[], items:null }, extra || {});
+      DATA.sales.push(mk('kConf', 'تم التأكيد', { deliveryDays: 4 }));
+      DATA.sales.push(mk('kNoDl', 'تم التأكيد'));
+      DATA.sales.push(mk('kNew', 'لم يتم التأكيد'));
+      DATA.sales.push(mk('kPost', 'طلب التأجيل', { followUpDate: t }));
+      saveData(DATA); showTab('dashboard'); renderDeliveryDeadlines();
+      const box = document.getElementById('dashDeliveryBox'), out = {};
+      const rows = Array.from(box.querySelectorAll('.dl-row'));
+      out.rows = rows.length;
+      out.withCopy = rows.filter(r => r.querySelector('[onclick^="copyOrderInfo"]')).length;
+      window.__copied = '';
+      try{ navigator.clipboard.writeText = async (x) => { window.__copied = x; }; }catch(e){}
+      document.execCommand = () => { window.__copied = document.activeElement && document.activeElement.value || ''; return true; };
+      box.querySelector('#dlPostBox [onclick^="copyOrderInfo"]').click();
+      await new Promise(r => setTimeout(r, 100));
+      out.text = window.__copied;
+      out.same = window.__copied === buildOrderInfoText(DATA.sales.find(s => s.id === 'kPost'));
+      out.maxH = Math.max(...rows.map(r => r.getBoundingClientRect().height));
+      return out; }""")
+    check('📋 زرار النسخ موجود في كل صف في «مواعيد التسليم» (العدّاد، من غير مدة، غير المؤكد، المؤجل)', r['rows'] >= 4 and r['withCopy'] == r['rows'], r)
+    check('📋 الزرار بينسخ نفس نص «معلومات الطلبية» بتاع السجل', r['same'] and 'زيت النسخ' in r['text'], r['text'][:120])
+    check('📋 الصف ما كبرش (أقل من 140px على الموبايل)', r['maxH'] < 140, r['maxH'])
+    check('📋 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_customer_followup(b):
     """📞 متابعة العملاء: بيظهروا في الرئيسية بعد آخر بيعة بعدد أيام (التلقائي 45)، و✓ و✕ و🗑 والمربع بيعدّل المدة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1829,7 +1862,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
