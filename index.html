@@ -1006,6 +1006,7 @@
   .dl-ib.ok{background:var(--good); color:var(--surface); border-color:var(--good);}
   .dl-ib.bad{background:var(--danger-soft); border-color:var(--danger-line);}
   .dl-post{border-color:var(--warn-line, var(--line));}
+  .dl-grp-sum{margin-top:8px;} .dl-grp-sum .dl-prep{margin-bottom:0;}
   a.dl-ib{text-decoration:none; color:inherit;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
@@ -5844,7 +5845,7 @@ const AR_WEEKDAYS = ['أحد','اتنين','تلات','أربع','خميس','ج�
 
 function getDaySalesSummary(dateStr){
   // ── المبيعات الدفترية: كل بيعة بتاريخ تسجيلها هي ──
-  const sales = DATA.sales.filter(s=> s.date===dateStr && saleCountsInProfit(s) && !s.isShareholder);   // 📊 v56: من غير المؤجل والملغي
+  const sales = DATA.sales.filter(s=> s.date===dateStr && saleCountsInProfit(s) && !s.isShareholder);   // 📊 v56 · v58: المؤكد بس
   let totalRevenue=0, totalProfit=0;
   sales.forEach(s=>{
     totalRevenue += Number(s.salePrice)||0;
@@ -6045,8 +6046,8 @@ function renderDashboard(){
 
   // 🏠 أهم 3 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
   const monthKey = today.slice(0, 7);
-  const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleCountsInProfit(s));   // 📊 v56: من غير المؤجل والملغي
-  const monthPostponed = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && s.orderStatus==='طلب التأجيل').length;
+  const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleCountsInProfit(s));   // 📊 v56 · v58: المؤكد بس
+  const monthPostponed = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleIsPendingOrder(s)).length;   // v58: غير المؤكد + المؤجل
   const monthProfit = monthSales.reduce((t,s)=> t + (Number(s.profit)||0), 0);
   const hero = (icon, label, value, tone, sub)=>`<div class="kpi ${tone||''}"><div class="kpi-l">${icon} ${label}</div><div class="kpi-v">${sfmt(value)} <small>جنيه</small></div>${sub ? `<div class="kpi-s">${sub}</div>` : ''}</div>`;
   const mini = (label, value)=>`<div class="kpi-mini"><span>${label}</span><b class="${value < 0 ? 'neg' : ''}">${sfmt(value)}</b> <small class="muted">جنيه</small></div>`;
@@ -6059,7 +6060,7 @@ function renderDashboard(){
           (_street.orders.length || _street.debts.length)
             ? [_street.orders.length ? `${_street.orders.length} طلب مفتوح` : '', collectSales.length ? `${collectSales.length} مستني تحصيل (${sfmt(collectMoney)})` : '', _street.debts.length ? `${_street.debts.length} دين` : '', _street.oldCount ? `⚠️ ${_street.oldCount} عدّى ${STREET_AGE_WARN_DAYS} يوم` : ''].filter(Boolean).join(' · ')
             : 'مفيش فلوس برّه') +
-        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر` + (monthPostponed ? ` · 🔁 ${monthPostponed} مؤجل مش محسوب` : '')) +
+        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر` + (monthPostponed ? ` · ⏳ ${monthPostponed} غير مؤكد/مؤجل مش محسوب` : '')) +
       `</div>` +
       `<div class="quick-acts">` +
         `<button class="btn" onclick="dashQuick('sale')">＋ بيعة</button>` +
@@ -6164,7 +6165,9 @@ function _dlInt(v){ const n = parseInt(_uiDigits(v), 10); return (n >= 0 && n <=
 // ⏱ v45: الطلب اللي لسه ما اتأكدش مالوش مدة تسليم — العدّاد بيبدأ لما يتأكد
 function saleIsConfirmed(s){ return !!s && (s.orderStatus || 'تم التأكيد') === 'تم التأكيد'; }
 // 📊 v56: الطلب «طلب التأجيل» أو «ملغي» مش بيدخل في الربح ولا في أي حسبة (اليوم / الأسبوع / الشهر / التقويم / التحليل / إجماليات السجل)
-function saleCountsInProfit(s){ return !!s && s.orderStatus !== 'ملغي' && s.orderStatus !== 'طلب التأجيل'; }
+// 📊 v58: ولا «لم يتم التأكيد» كمان — اللي بيتحسب = «تم التأكيد» بس (الكاش والمخزون والمساهمين ما اتلمسوش)
+function saleCountsInProfit(s){ return !!s && s.orderStatus !== 'ملغي' && saleIsConfirmed(s); }
+function saleIsPendingOrder(s){ return !!s && s.orderStatus !== 'ملغي' && !saleIsConfirmed(s); }   // غير مؤكد أو مؤجل
 function saleNeedsDelivery(s){ return !!s && saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status); }
 // العدّ من يوم التأكيد (لو الطلب اتأكد بعد ما اتسجل) — وإلا من تاريخ الطلب
 function saleDeliveryBase(s){ return (s && s.deliveryFrom) || (s && s.date) || ''; }
@@ -6372,6 +6375,24 @@ function _dlUcRow(s, today, opts){
       </div>
     </div>`;
 }
+// 📊 v58: ملخص المجموعة فوق القايمة — المبيعات والربح والمتبقي والعربون المعلّق + الخامات (البلي وغيره) للي في «تجهيز»
+// عرض بس — مفيش أي حسبة في التطبيق بتتغيّر من هنا
+function dlGroupSummaryHtml(list, kind){
+  const sum = f => list.reduce((a, s) => a + (Number(f(s)) || 0), 0);
+  const rev = sum(s => s.salePrice), prof = sum(s => s.profit), rem = sum(s => dlSaleMoney(s).remaining), dep = sum(s => pendingDepositAmount(s));
+  const prep = list.filter(s => s.status === 'تجهيز');
+  const cell = (cls, icon, val, label) => `<div class="dl-prep-c dl-st ${cls}"><b>${icon} ${val}</b><span>${label}</span></div>`;
+  let st = cell('', '🧾', list.length, list.length === 1 ? 'طلب' : 'طلبات')
+    + cell('dl-ship', '💰', fmt(rev), 'إجمالي المبيعات')
+    + cell(prof < 0 ? 'dl-red' : 'dl-green', '📈', fmt(prof), 'الربح المتوقع')
+    + cell('dl-yellow', '⏳', fmt(rem), 'المتبقي على العملاء');
+  if(dep > 0.01) st += cell('', '💵', fmt(dep), 'عربون معلّق');
+  const what = kind === 'post' ? 'المؤجلة' : 'غير المؤكدة';
+  return `<div class="dl-grp-sum">${dlPrepNeedsHtml(prep, st, {
+    statTitle: `📊 أرقام الطلبات ${what} <small>(مش داخلة في ربح ومبيعات الشهر)</small>`,
+    needsTitle: `محتاج إيه لو ${prep.length === 1 ? 'الطلب اللي' : `الـ${prep.length} طلبات اللي`} في «التجهيز» اتأكد${prep.length === 1 ? '' : 'ت'}`
+  })}</div>`;
+}
 function dlUnconfirmedHtml(today){
   const list = dlUnconfirmedSales();
   if(!list.length) return '';
@@ -6382,6 +6403,7 @@ function dlUnconfirmedHtml(today){
   return `<details class="dl-unconf" id="dlUnconfBox" ${closed ? '' : 'open'} ontoggle="dlUnconfToggle(this)">
     <summary>⏳ ${list.length === 1 ? 'طلب لسه ما اتأكدش' : `${list.length} طلبات لسه ما اتأكدتش`}
       <small>${list.length} مستني تأكيد · 💰 ${fmt(total)} جنيه</small></summary>
+    ${dlGroupSummaryHtml(list, 'new')}
     <div class="dl-list" style="margin-top:8px;">${list.map(s => _dlUcRow(s, today)).join('')}</div>
   </details>`;
 }
@@ -6401,6 +6423,7 @@ function dlPostponedHtml(today){
   return `<details class="dl-unconf dl-post" id="dlPostBox" ${closed ? '' : 'open'} ontoggle="dlPostToggle(this)">
     <summary>🔁 ${list.length === 1 ? 'طلب مؤجل' : `${list.length} طلبات مؤجلة`}
       <small>${[nDue ? `📞 ${nDue} لازم تكلّمه` : '', `💰 ${fmt(total)} جنيه`, 'مش محسوبة في الربح'].filter(Boolean).join(' · ')}</small></summary>
+    ${dlGroupSummaryHtml(list, 'post')}
     <div class="dl-list" style="margin-top:8px;">${list.map(s => _dlUcRow(s, today, { post: true })).join('')}</div>
   </details>`;
 }
@@ -6444,8 +6467,10 @@ function dlBaliMix(bali){
   const grams = ml * BALI_G_PER_ML, oil = grams / (1 + BALI_FIX_RATIO);
   return { ml, grams, oil, fix: oil * BALI_FIX_RATIO, unknown: Object.keys(bali).filter(k => !dlMlOf(k)) };
 }
-function dlPrepNeedsHtml(sales, statHtml){
-  if(!sales.length) return statHtml ? `<div class="dl-prep"><div class="dl-prep-sec">📊 حالات التسليم</div><div class="dl-prep-g dl-stats">${statHtml}</div></div>` : '';
+function dlPrepNeedsHtml(sales, statHtml, opts){
+  opts = opts || {};
+  const statTitle = opts.statTitle || '📊 حالات التسليم';
+  if(!sales.length) return statHtml ? `<div class="dl-prep"><div class="dl-prep-sec">${statTitle}</div><div class="dl-prep-g dl-stats">${statHtml}</div></div>` : '';
   const N = dlPrepNeeds(sales);
   const g = v => fmt(Math.round(v * 10) / 10);
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -6459,8 +6484,8 @@ function dlPrepNeedsHtml(sales, statHtml){
   const tag = (kind, k, txt) => neg(kind, k) ? `<span class="dl-neg" title="المخزون بالسالب — لازم تشتري">${txt} ⚠️</span>` : `<span>${txt}</span>`;
   const fixNeg = DATA.materials && DATA.materials.fixative && Number(DATA.materials.fixative.remaining) < 0;
   let h = '<div class="dl-prep">';
-  if(statHtml) h += `<div class="dl-prep-sec">📊 حالات التسليم</div><div class="dl-prep-g dl-stats">${statHtml}</div>`;
-  h += `<div class="dl-prep-h">🧪 محتاج إيه عشان تخلّص ${N.orders === 1 ? 'الطلب اللي' : `الـ${N.orders} طلبات اللي`} في «التجهيز»</div>`;
+  if(statHtml) h += `<div class="dl-prep-sec">${statTitle}</div><div class="dl-prep-g dl-stats">${statHtml}</div>`;
+  h += `<div class="dl-prep-h">🧪 ${opts.needsTitle || `محتاج إيه عشان تخلّص ${N.orders === 1 ? 'الطلب اللي' : `الـ${N.orders} طلبات اللي`} في «التجهيز»`}</div>`;
   // 🍶 البلي
   const baliN = sum(N.bali);
   if(baliN){
@@ -12628,11 +12653,11 @@ function renderSalesLog(){
   let totalSales=0, totalProfit=0;
   // 📊 v56: الطلب المؤجل بيظهر في السجل بس مش بيتحسب في الإجماليات
   let _nPost = 0;
-  filtered.forEach(s=>{ if(s.orderStatus==='طلب التأجيل'){ _nPost++; return; } totalSales += Number(s.salePrice)||0; totalProfit += Number(s.profit)||0; });
+  filtered.forEach(s=>{ if(saleIsPendingOrder(s)){ _nPost++; return; } totalSales += Number(s.salePrice)||0; totalProfit += Number(s.profit)||0; });   // v58: غير المؤكد كمان
   document.getElementById('totalSales').textContent = sfmt(totalSales);
   document.getElementById('totalProfit').textContent = sfmt(totalProfit);
   document.getElementById('totalCount').textContent = filtered.length;
-  { const _pn = document.getElementById('totalPostNote'); if(_pn) _pn.textContent = _nPost ? ` (منهم ${_nPost} مؤجل مش داخل في الإجمالي)` : ''; }
+  { const _pn = document.getElementById('totalPostNote'); if(_pn) _pn.textContent = _nPost ? ` (منهم ${_nPost} غير مؤكد/مؤجل مش داخل في الإجمالي)` : ''; }
 
   // group by date
   const byDate = {};
@@ -12656,7 +12681,7 @@ function renderSalesLog(){
     const rows = byDate[date];
     let daySales=0, dayProfit=0, dayOil=0, dayAlcohol=0;
     rows.forEach(s=>{
-      if(s.orderStatus!=='طلب التأجيل'){ daySales += Number(s.salePrice)||0; dayProfit += Number(s.profit)||0; }   // 📊 v56
+      if(!saleIsPendingOrder(s)){ daySales += Number(s.salePrice)||0; dayProfit += Number(s.profit)||0; }   // 📊 v56 · v58
       if(s.mode==='multi' && Array.isArray(s.items)){      // v33.5
         s.items.forEach(i=>{ const r=i.rev||{}; dayOil += (Number(r.oilGrams)||0)*(Number(i.qty)||1); dayAlcohol += (Number(r.alcoholMl)||0)*(Number(i.qty)||1); });
       } else {
@@ -13412,7 +13437,7 @@ function runAnalysis(){
   const from = document.getElementById('analysisFrom').value;
   const to = document.getElementById('analysisTo').value;
 
-  const sales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to) && saleCountsInProfit(s));   // 📊 v56: من غير المؤجل والملغي
+  const sales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to) && saleCountsInProfit(s));   // 📊 v56 · v58: المؤكد بس
   const expenses = DATA.expenses.filter(e=> inAnalysisRange(e.date, from, to));
 
   const totalRevenue = sales.reduce((s,x)=>s+(Number(x.salePrice)||0),0);
