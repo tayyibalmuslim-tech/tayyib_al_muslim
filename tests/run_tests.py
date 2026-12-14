@@ -1337,11 +1337,13 @@ async def t_dash_unconfirmed(b):
       DATA.sales.push(mk('uCan', 'ملغي'));
       DATA.sales.push(mk('uConf', 'تم التأكيد', { deliveryDays: 5 }));
       saveData(DATA); showTab('dashboard'); renderDeliveryDeadlines();
-      const box = document.getElementById('dlUnconfBox'), out = {};
+      const box = document.getElementById('dlUnconfBox'), pbox = document.getElementById('dlPostBox'), out = {};
       out.box = !!box && box.open;
       out.n = box ? box.querySelectorAll('.dl-row').length : 0;
       out.sum = box ? box.querySelector('summary').textContent : '';
-      out.firstDue = box ? box.querySelector('.dl-row').classList.contains('dl-fu-due') : false;
+      out.pn = pbox ? pbox.querySelectorAll('.dl-row').length : 0;
+      out.psum = pbox ? pbox.querySelector('summary').textContent : '';
+      out.firstDue = pbox ? pbox.querySelector('.dl-row').classList.contains('dl-fu-due') : false;
       out.notInMain = !Array.from(document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-cust')).some(() => false) && document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row').length === 1;
       // الطي بيتفتكر
       box.open = false; dlUnconfToggle(box); renderDeliveryDeadlines();
@@ -1351,13 +1353,74 @@ async def t_dash_unconfirmed(b):
       const s = DATA.sales.find(x => x.id === 'uNew');
       out.conf = s.orderStatus === 'تم التأكيد' && s.deliveryDays === 3;
       out.left = document.getElementById('dlUnconfBox') ? document.getElementById('dlUnconfBox').querySelectorAll('.dl-row').length : 0;
+      out.postLeft = document.getElementById('dlPostBox') ? document.getElementById('dlPostBox').querySelectorAll('.dl-row').length : 0;
       out.mainNow = document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row').length;
       return out; }""")
-    check('⏳ مجموعة «طلبات لسه ما اتأكدتش» ظاهرة ومفتوحة فيها غير المؤكد والتأجيل (من غير الملغي)', r['box'] and r['n'] == 2 and '2 طلبات' in r['sum'] and 'تأجيل' in r['sum'], r)
-    check('⏳ التأجيل اللي متابعته النهارده فوق ومتعلّم، والطلبات دي مش جوه قايمة العدّاد', r['firstDue'] and r['notInMain'], r)
+    check('⏳ مجموعة «طلبات لسه ما اتأكدتش» ظاهرة ومفتوحة فيها غير المؤكد بس (من غير التأجيل والملغي)', r['box'] and r['n'] == 1 and 'طلب لسه ما اتأكدش' in r['sum'], r)
+    check('🔁 التأجيل في قسم لوحده «طلب مؤجل» ومتابعته النهارده متعلّمة، والطلبات دي مش جوه قايمة العدّاد', r['pn'] == 1 and 'مؤجل' in r['psum'] and r['firstDue'] and r['notInMain'], r)
     check('⏳ لو قفلت المجموعة بتفضل مقفولة', r['keptClosed'], r)
-    check('⏳ ✅ من الرئيسية بيأكد الطلب ويسأل على المدة وينقله لقايمة العدّاد', r['conf'] and r['left'] == 1 and r['mainNow'] == 2, r)
+    check('⏳ ✅ من الرئيسية بيأكد الطلب ويسأل على المدة وينقله لقايمة العدّاد', r['conf'] and r['left'] == 0 and r['postLeft'] == 1 and r['mainNow'] == 2, r)
     check('⏳ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_cancel_postponed(b):
+    """❌ زرار «إلغاء الطلب» في مواعيد التسليم + 🔁 المؤجل والملغي مش بيتحسبوا في الربح ولا الحسبة الشهرية"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""async () => {
+      window.__uiAuto = { answer: 'العميل غيّر رأيه' };
+      DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cU', name:'عميل الإلغاء', phone:'01000000014' });
+      const c = DATA.customers[0], t = todayLocal();
+      const mk = (id, ord, extra) => Object.assign({ id, date: t, customer: c.name, customerId: c.id, mode:'ready', oil:'زيت تجربة', bottle:'30 مل', qty:1,
+        cost:60, salePrice:300, profit:240, status:'تجهيز', source:'واتساب', orderStatus: ord, history:[], items:null, rev:{ mode:'ready', qty:1 } }, extra || {});
+      const out = {};
+      const base = { day: getDaySalesSummary(t).totalProfit, dayRev: getDaySalesSummary(t).totalRevenue };
+      DATA.sales.push(mk('cConf', 'تم التأكيد', { deliveryDays: 5 }));
+      DATA.sales.push(mk('cPost', 'طلب التأجيل', { followUpDate: dlAddDays(t, 3), salePrice: 500, profit: 400 }));
+      saveData(DATA); showTab('dashboard'); renderDashboard();
+      // 📊 المؤجل مش في ربح اليوم / الشهر / التحليل / إجماليات السجل
+      const d1 = getDaySalesSummary(t);
+      out.dayProfit = d1.totalProfit - base.day; out.dayRev = d1.totalRevenue - base.dayRev;
+      out.dayHasPost = d1.sales.some(s => s.id === 'cPost');
+      out.kpiNote = (document.getElementById('dashCards') || {}).textContent || '';
+      out.counts = saleCountsInProfit(DATA.sales.find(s => s.id === 'cConf')) && !saleCountsInProfit(DATA.sales.find(s => s.id === 'cPost'));
+      showTab('sales'); renderSalesLog();
+      out.logProfit = document.getElementById('totalProfit').textContent;
+      out.logNote = (document.getElementById('totalPostNote') || {}).textContent || '';
+      showTab('dashboard'); renderDeliveryDeadlines();
+      // ❌ موجود في صف العدّاد وفي صف المؤجل
+      const main = document.querySelector('#dashDeliveryBox > .dl-list .dl-row');
+      out.mainBtn = !!(main && main.querySelector('.dl-ib.bad'));
+      const pbox = document.getElementById('dlPostBox');
+      out.postBtn = !!(pbox && pbox.querySelector('.dl-ib.bad'));
+      out.postFu = !!(pbox && pbox.querySelector('[onclick^="dlPostponeFollowUp"]'));
+      // 📅 تغيير ميعاد المتابعة
+      window.__uiAuto = { answer: dlAddDays(t, 7) };
+      await dlPostponeFollowUp('cPost');
+      out.fu = DATA.sales.find(s => s.id === 'cPost').followUpDate === dlAddDays(t, 7);
+      // ❌ إلغاء من الرئيسية
+      window.__uiAuto = { answer: 'العميل غيّر رأيه' };
+      await dlCancelFromDash('cConf');
+      const sc = DATA.sales.find(s => s.id === 'cConf');
+      out.cancelled = sc.orderStatus === 'ملغي' && sc.profit === 0 && sc.salePrice === 0 && sc.cancelReason === 'العميل غيّر رأيه';
+      out.goneFromMain = !document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row').length;
+      await dlCancelFromDash('cPost');
+      out.postCancelled = DATA.sales.find(s => s.id === 'cPost').orderStatus === 'ملغي' && !document.getElementById('dlPostBox');
+      const d2 = getDaySalesSummary(t);
+      out.dayAfter = d2.totalProfit - base.day;
+      // «لأ» في التأكيد = مفيش إلغاء
+      DATA.sales.push(mk('cKeep', 'تم التأكيد', { deliveryDays: 2 })); saveData(DATA);
+      window.__uiAuto = { answer: 'x', cancel: true };
+      await dlCancelFromDash('cKeep');
+      out.kept = DATA.sales.find(s => s.id === 'cKeep').orderStatus === 'تم التأكيد';
+      window.__uiAuto = { answer: '3' };
+      return out; }""")
+    check('📊 الطلب المؤجل مش داخل في ربح/مبيعات اليوم (التقويم) والمؤكد داخل', abs(r['dayProfit'] - 240) < 1e-6 and abs(r['dayRev'] - 300) < 1e-6 and not r['dayHasPost'] and r['counts'], r)
+    check('📊 كارت «ربح مبيعات الشهر» بيقول إن فيه مؤجل مش محسوب، وإجمالي السجل من غير المؤجل', 'مؤجل مش محسوب' in r['kpiNote'] and 'مؤجل' in r['logNote'], {k: r[k] for k in ('logProfit', 'logNote')})
+    check('❌ زرار الإلغاء موجود في صف العدّاد وفي صف المؤجل، و📅 ميعاد المتابعة بيتغيّر', r['mainBtn'] and r['postBtn'] and r['postFu'] and r['fu'], r)
+    check('❌ الإلغاء من الرئيسية: الطلب بقى «ملغي» بسعر وربح صفر وسبب، واختفى من القايمة (والمؤجل كمان)', r['cancelled'] and r['goneFromMain'] and r['postCancelled'] and abs(r['dayAfter']) < 1e-6, r)
+    check('❌ «لأ، سيبه» = الطلب فضل زي ما هو', r['kept'], r)
+    check('❌ من غير أخطاء', not errs, errs)
     await ctx.close()
 
 async def t_customer_followup(b):
@@ -1766,7 +1829,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

@@ -956,7 +956,7 @@
   .dl-money .dl-tot{color:var(--danger);} .dl-money .dl-rem{color:var(--ok);}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .dl-ship2 b{color:var(--danger);}
-  .dl-ibs{flex:0 0 auto; display:flex; flex-direction:column; gap:3px; justify-content:center;}
+  .dl-ibs{flex:0 0 auto; display:grid; grid-auto-flow:column; grid-template-rows:repeat(3, 28px); grid-auto-columns:34px; gap:3px; align-content:center;}   /* v56: 3 زراير في العمود، والزيادة في عمود جنبه */
   .dl-ib{width:34px; height:28px; min-height:0; padding:0; border-radius:8px; border:1px solid var(--line); background:var(--surface); font-size:16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;}
   .dl-ib.on{background:var(--info-soft); border-color:var(--info, #2a5d8f);}
   .dl-ib:focus-visible{outline:2px solid var(--accent, #8a5a2b); outline-offset:1px;}
@@ -1004,6 +1004,8 @@
   .dl-uc-tag{display:inline-block; font-size:12px; padding:1px 7px; border-radius:999px; background:var(--surface-3); color:var(--ink-2); white-space:nowrap;}
   .dl-uc-tag.due{background:var(--warn-soft); color:var(--warn); font-weight:700;}
   .dl-ib.ok{background:var(--good); color:var(--surface); border-color:var(--good);}
+  .dl-ib.bad{background:var(--danger-soft); border-color:var(--danger-line);}
+  .dl-post{border-color:var(--warn-line, var(--line));}
   a.dl-ib{text-decoration:none; color:inherit;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
@@ -2534,7 +2536,7 @@
       <h2>سجل المبيعات</h2>
       <div id="shipFixBanner" class="ship-fix" hidden></div>
       <div class="toolbar">
-        <span class="muted">إجمالي المبيعات: <b id="totalSales">0</b> جنيه — إجمالي الأرباح: <b id="totalProfit">0</b> جنيه — عدد العمليات: <b id="totalCount">0</b></span>
+        <span class="muted">إجمالي المبيعات: <b id="totalSales">0</b> جنيه — إجمالي الأرباح: <b id="totalProfit">0</b> جنيه — عدد العمليات: <b id="totalCount">0</b><span id="totalPostNote"></span></span>
       </div>
       <div class="toolbar" id="srcWipeBar">
         <button type="button" class="btn secondary small" onclick="wipeOldSaleSources()" title="مؤقت — بيمسح مصدر البيعات اللي قبل ديسمبر لأنها مش دقيقة">🧹 مسح مصادر البيعات قبل ديسمبر</button>
@@ -5842,7 +5844,7 @@ const AR_WEEKDAYS = ['أحد','اتنين','تلات','أربع','خميس','ج�
 
 function getDaySalesSummary(dateStr){
   // ── المبيعات الدفترية: كل بيعة بتاريخ تسجيلها هي ──
-  const sales = DATA.sales.filter(s=> s.date===dateStr && s.orderStatus!=='ملغي' && !s.isShareholder);
+  const sales = DATA.sales.filter(s=> s.date===dateStr && saleCountsInProfit(s) && !s.isShareholder);   // 📊 v56: من غير المؤجل والملغي
   let totalRevenue=0, totalProfit=0;
   sales.forEach(s=>{
     totalRevenue += Number(s.salePrice)||0;
@@ -6032,7 +6034,7 @@ function renderDashboard(){
   const _street = computeStreetMoney();                 // كل الطلبات المفتوحة (تجهيز/تسليم/تحصيل) + الديون
   const streetMoney = _street.street;
 
-  const weekSales = DATA.sales.filter(s=> s.date >= weekAgo && s.orderStatus!=='ملغي');
+  const weekSales = DATA.sales.filter(s=> s.date >= weekAgo && saleCountsInProfit(s));   // 📊 v56
   const weekRevenue = weekSales.reduce((t,s)=> t + (Number(s.salePrice)||0), 0);
   const weekProfit = weekSales.reduce((t,s)=> t + (Number(s.profit)||0), 0);
 
@@ -6043,7 +6045,8 @@ function renderDashboard(){
 
   // 🏠 أهم 3 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
   const monthKey = today.slice(0, 7);
-  const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && s.orderStatus!=='ملغي');
+  const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleCountsInProfit(s));   // 📊 v56: من غير المؤجل والملغي
+  const monthPostponed = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && s.orderStatus==='طلب التأجيل').length;
   const monthProfit = monthSales.reduce((t,s)=> t + (Number(s.profit)||0), 0);
   const hero = (icon, label, value, tone, sub)=>`<div class="kpi ${tone||''}"><div class="kpi-l">${icon} ${label}</div><div class="kpi-v">${sfmt(value)} <small>جنيه</small></div>${sub ? `<div class="kpi-s">${sub}</div>` : ''}</div>`;
   const mini = (label, value)=>`<div class="kpi-mini"><span>${label}</span><b class="${value < 0 ? 'neg' : ''}">${sfmt(value)}</b> <small class="muted">جنيه</small></div>`;
@@ -6056,7 +6059,7 @@ function renderDashboard(){
           (_street.orders.length || _street.debts.length)
             ? [_street.orders.length ? `${_street.orders.length} طلب مفتوح` : '', collectSales.length ? `${collectSales.length} مستني تحصيل (${sfmt(collectMoney)})` : '', _street.debts.length ? `${_street.debts.length} دين` : '', _street.oldCount ? `⚠️ ${_street.oldCount} عدّى ${STREET_AGE_WARN_DAYS} يوم` : ''].filter(Boolean).join(' · ')
             : 'مفيش فلوس برّه') +
-        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر`) +
+        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر` + (monthPostponed ? ` · 🔁 ${monthPostponed} مؤجل مش محسوب` : '')) +
       `</div>` +
       `<div class="quick-acts">` +
         `<button class="btn" onclick="dashQuick('sale')">＋ بيعة</button>` +
@@ -6160,6 +6163,8 @@ function dlSubWorkDays(dateStr, n){ let d = dateStr; let k = Number(n) || 0; whi
 function _dlInt(v){ const n = parseInt(_uiDigits(v), 10); return (n >= 0 && n <= 365) ? n : null; }
 // ⏱ v45: الطلب اللي لسه ما اتأكدش مالوش مدة تسليم — العدّاد بيبدأ لما يتأكد
 function saleIsConfirmed(s){ return !!s && (s.orderStatus || 'تم التأكيد') === 'تم التأكيد'; }
+// 📊 v56: الطلب «طلب التأجيل» أو «ملغي» مش بيدخل في الربح ولا في أي حسبة (اليوم / الأسبوع / الشهر / التقويم / التحليل / إجماليات السجل)
+function saleCountsInProfit(s){ return !!s && s.orderStatus !== 'ملغي' && s.orderStatus !== 'طلب التأجيل'; }
 function saleNeedsDelivery(s){ return !!s && saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status); }
 // العدّ من يوم التأكيد (لو الطلب اتأكد بعد ما اتسجل) — وإلا من تاريخ الطلب
 function saleDeliveryBase(s){ return (s && s.deliveryFrom) || (s && s.date) || ''; }
@@ -6217,6 +6222,7 @@ function _dlIconBtns(s, hasDl){
     <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
     <button type="button" class="dl-ib${shipped ? ' on' : ''}" onclick="saleShipDialog('${s.id}')" title="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}" aria-label="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}">🚚</button>
     <button type="button" class="dl-ib" onclick="saleSetDeliveryDays('${s.id}')" title="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}" aria-label="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}">⏱</button>
+    ${_dlCancelBtn(s)}
   </div>`;
 }
 // 💰 إجمالي الأوردر (أحمر) والمتبقي على العميل (أخضر) — نفس حساب «📋 نسخ الطلب»
@@ -6292,6 +6298,7 @@ function renderDeliveryDeadlines(){
     </div>`;
   }).join('') + '</div>';
   h += dlUnconfirmedHtml(today);   // ⏳ v48
+  h += dlPostponedHtml(today);      // 🔁 v56
   if(noDl.length){
     h += `<details class="dl-nodl"><summary>${noDl.length === 1 ? 'طلب مفتوح' : `${noDl.length} طلبات مفتوحة`} من غير مدة تسليم</summary><div class="dl-list" style="margin-top:6px;">` +
       noDl.map(s => `<div class="dl-row">
@@ -6303,37 +6310,49 @@ function renderDeliveryDeadlines(){
   }
   box.innerHTML = h;
 }
-// ⏳ v48: الطلبات اللي لسه ما اتأكدتش («لم يتم التأكيد» + «طلب التأجيل») — مجموعة مع بعض تحت مواعيد التسليم
+// ⏳ v48: الطلبات اللي لسه ما اتأكدتش — مجموعة لوحدها تحت مواعيد التسليم
 // مالهاش عدّاد ولا بتدخل في حساب الخامات — ولما تدوس ✅ بتتأكد وتسألك على مدة التسليم
+// 🔁 v56: «طلب التأجيل» اتنقل لقسم لوحده «الطلبات المؤجلة» — ومش بيتحسب في الربح ولا أي حسبة شهرية
 const DL_UNCONF_KEY = 'tayyib_dl_unconf_closed';
-function dlUnconfirmedSales(){
-  return (DATA.sales || []).filter(s => s && !s.isShareholder && s.orderStatus !== 'ملغي' && !saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status));
-}
+const DL_POST_KEY = 'tayyib_dl_post_closed';
+function _dlOpenNotConfirmed(s){ return s && !s.isShareholder && s.orderStatus !== 'ملغي' && !saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status); }
+function dlUnconfirmedSales(){ return (DATA.sales || []).filter(s => _dlOpenNotConfirmed(s) && s.orderStatus !== 'طلب التأجيل'); }
+function dlPostponedSales(){ return (DATA.sales || []).filter(s => _dlOpenNotConfirmed(s) && s.orderStatus === 'طلب التأجيل'); }
 function dlUnconfToggle(el){ try{ localStorage.setItem(DL_UNCONF_KEY, el.open ? '0' : '1'); }catch(e){} }
+function dlPostToggle(el){ try{ localStorage.setItem(DL_POST_KEY, el.open ? '0' : '1'); }catch(e){} }
 async function dlConfirmFromDash(id){ await updateOrderStatus(id, 'تم التأكيد'); try{ renderDeliveryDeadlines(); }catch(e){} }
-function dlUnconfirmedHtml(today){
-  const list = dlUnconfirmedSales();
-  if(!list.length) return '';
-  today = today || todayLocal();
-  const fuOf = s => s.orderStatus === 'طلب التأجيل' && s.followUpDate ? s.followUpDate : '';
-  // المتابعة اللي ميعادها جه الأول، وبعدين الأقدم
-  list.sort((a, b) => {
-    const fa = fuOf(a), fb = fuOf(b), da = fa && fa <= today, db = fb && fb <= today;
-    if(da !== db) return da ? -1 : 1;
-    return String(a.date || '').localeCompare(String(b.date || ''));
-  });
-  const nNew = list.filter(s => s.orderStatus !== 'طلب التأجيل').length, nPost = list.length - nNew;
-  const nDue = list.filter(s => { const f = fuOf(s); return f && f <= today; }).length;
-  const total = list.reduce((a, s) => a + (Number(s.salePrice) || 0), 0);
-  let closed = false; try{ closed = localStorage.getItem(DL_UNCONF_KEY) === '1'; }catch(e){}
-  const rows = list.map(s => {
-    const fu = fuOf(s), due = fu && fu <= today;
-    const age = dlDiff(s.date, today);
-    const tag = s.orderStatus === 'طلب التأجيل'
-      ? `<span class="dl-uc-tag${due ? ' due' : ''}">🔁 تأجيل${fu ? ` · 📞 ${fu < today ? 'المتابعة فاتت ' : fu === today ? 'كلّمه النهارده ' : 'متابعة '}${dlPretty(fu)}` : ''}</span>`
-      : `<span class="dl-uc-tag">⏳ لم يتم التأكيد</span>`;
-    const c = saleCustomerOf(s), phone = c ? String(c.phone || '').trim() : '';
-    return `<div class="dl-row${due ? ' dl-fu-due' : ''}">
+// ❌ v56: إلغاء الطلب من «مواعيد التسليم» — نفس منطق الإلغاء الكامل (المكونات ترجع، الربح والسعر يبقوا صفر، العربون بيسأل عليه)
+async function dlCancelFromDash(id){
+  const s = (DATA.sales || []).find(x => x.id === id); if(!s) return;
+  if(s.orderStatus === 'ملغي'){ uiToast('الطلب ده ملغي بالفعل', 'info'); return; }
+  const ok = await uiConfirm(`الطلب بتاع «${s.customer || '—'}» (${dlProductLabel(s)}) هيتحوّل «ملغي»:\n• قيمته وربحه يبقوا صفر ومش هيدخل في أي حسبة\n• المكونات بترجع للمخزون حسب حالته\n• لو عليه عربون هتسألك هيترد ولا لأ\n\n⚠️ الإلغاء مش بيترجع — لو العميل رجع سجّل بيعة جديدة.`,
+    { title: '❌ إلغاء الطلب؟', okText: 'أيوه، الغي الطلب', cancelText: 'لأ، سيبه', danger: true });
+  if(!ok) return;
+  await cancelOrReturnSale(id);
+  try{ renderDeliveryDeadlines(); }catch(e){}
+}
+// 📅 v56: تغيير ميعاد المتابعة للطلب المؤجل من غير ما تفتح التعديل
+async function dlPostponeFollowUp(id){
+  const s = (DATA.sales || []).find(x => x.id === id); if(!s) return;
+  const r = await uiDialog({ title: '📅 ميعاد المتابعة', message: `${s.customer || ''} — هتكلّمه إمتى عشان يأكد؟`, okText: 'حفظ',
+    fields: [{ key: 'd', type: 'date', label: 'ميعاد التواصل الجاي', value: s.followUpDate || todayLocal() }] });
+  if(!r) return;
+  s.followUpDate = r.d || todayLocal();
+  (s.history = s.history || []).push({ status: 'متابعة التأجيل', date: todayLocal(), detail: `ميعاد التواصل: ${s.followUpDate}` });
+  saveData(DATA);
+  _dlRefresh();
+  uiToast(`📅 هتكلّمه ${dlPretty(s.followUpDate)}`, 'ok');
+}
+function _dlCancelBtn(s){ return `<button type="button" class="dl-ib bad" onclick="dlCancelFromDash('${s.id}')" title="إلغاء الطلب" aria-label="إلغاء الطلب">❌</button>`; }
+function _dlUcRow(s, today, opts){
+  opts = opts || {};
+  const fu = opts.post && s.followUpDate ? s.followUpDate : '', due = fu && fu <= today;
+  const age = dlDiff(s.date, today);
+  const tag = opts.post
+    ? `<span class="dl-uc-tag${due ? ' due' : ''}">🔁 ${fu ? `📞 ${fu < today ? 'المتابعة فاتت ' : fu === today ? 'كلّمه النهارده ' : 'متابعة '}${dlPretty(fu)}` : 'من غير ميعاد متابعة'}</span>`
+    : `<span class="dl-uc-tag">⏳ لم يتم التأكيد</span>`;
+  const c = saleCustomerOf(s), phone = c ? String(c.phone || '').trim() : '';
+  return `<div class="dl-row${due ? ' dl-fu-due' : ''}">
       <div class="dl-body">
         <div class="dl-head"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${tag}</div>
         ${_dlMoneyLine(s)}
@@ -6342,15 +6361,43 @@ function dlUnconfirmedHtml(today){
       </div>
       <div class="dl-ibs">
         <button type="button" class="dl-ib ok" onclick="dlConfirmFromDash('${s.id}')" title="تأكيد الطلب" aria-label="تأكيد الطلب">✅</button>
+        ${opts.post ? `<button type="button" class="dl-ib" onclick="dlPostponeFollowUp('${s.id}')" title="ميعاد المتابعة" aria-label="ميعاد المتابعة">📅</button>` : ''}
         <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
         ${phone ? `<a class="dl-ib" href="tel:${_uiEsc(phone)}" title="اتصال" aria-label="اتصال">📞</a>` : ''}
+        ${_dlCancelBtn(s)}
       </div>
     </div>`;
-  }).join('');
+}
+function dlUnconfirmedHtml(today){
+  const list = dlUnconfirmedSales();
+  if(!list.length) return '';
+  today = today || todayLocal();
+  list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));   // الأقدم الأول
+  const total = list.reduce((a, s) => a + (Number(s.salePrice) || 0), 0);
+  let closed = false; try{ closed = localStorage.getItem(DL_UNCONF_KEY) === '1'; }catch(e){}
   return `<details class="dl-unconf" id="dlUnconfBox" ${closed ? '' : 'open'} ontoggle="dlUnconfToggle(this)">
     <summary>⏳ ${list.length === 1 ? 'طلب لسه ما اتأكدش' : `${list.length} طلبات لسه ما اتأكدتش`}
-      <small>${[nNew ? `${nNew} مستني تأكيد` : '', nPost ? `${nPost} تأجيل` : '', nDue ? `📞 ${nDue} لازم تكلّمه` : '', `💰 ${fmt(total)} جنيه`].filter(Boolean).join(' · ')}</small></summary>
-    <div class="dl-list" style="margin-top:8px;">${rows}</div>
+      <small>${list.length} مستني تأكيد · 💰 ${fmt(total)} جنيه</small></summary>
+    <div class="dl-list" style="margin-top:8px;">${list.map(s => _dlUcRow(s, today)).join('')}</div>
+  </details>`;
+}
+// 🔁 v56: قسم «الطلبات المؤجلة» — المتابعة اللي ميعادها جه فوق، وبعدين الأقرب ميعاداً، واللي من غير ميعاد في الآخر
+function dlPostponedHtml(today){
+  const list = dlPostponedSales();
+  if(!list.length) return '';
+  today = today || todayLocal();
+  list.sort((a, b) => {
+    const fa = a.followUpDate || '', fb = b.followUpDate || '';
+    if(!!fa !== !!fb) return fa ? -1 : 1;
+    return fa.localeCompare(fb) || String(a.date || '').localeCompare(String(b.date || ''));
+  });
+  const nDue = list.filter(s => s.followUpDate && s.followUpDate <= today).length;
+  const total = list.reduce((a, s) => a + (Number(s.salePrice) || 0), 0);
+  let closed = false; try{ closed = localStorage.getItem(DL_POST_KEY) === '1'; }catch(e){}
+  return `<details class="dl-unconf dl-post" id="dlPostBox" ${closed ? '' : 'open'} ontoggle="dlPostToggle(this)">
+    <summary>🔁 ${list.length === 1 ? 'طلب مؤجل' : `${list.length} طلبات مؤجلة`}
+      <small>${[nDue ? `📞 ${nDue} لازم تكلّمه` : '', `💰 ${fmt(total)} جنيه`, 'مش محسوبة في الربح'].filter(Boolean).join(' · ')}</small></summary>
+    <div class="dl-list" style="margin-top:8px;">${list.map(s => _dlUcRow(s, today, { post: true })).join('')}</div>
   </details>`;
 }
 // 🧪 الخامات اللي محتاجها عشان تخلّص الطلبات اللي لسه «تجهيز» (v38)
@@ -12575,10 +12622,13 @@ function renderSalesLog(){
 
   // totals (تعكس الفلتر الحالي)
   let totalSales=0, totalProfit=0;
-  filtered.forEach(s=>{ totalSales += s.salePrice; totalProfit += s.profit; });
+  // 📊 v56: الطلب المؤجل بيظهر في السجل بس مش بيتحسب في الإجماليات
+  let _nPost = 0;
+  filtered.forEach(s=>{ if(s.orderStatus==='طلب التأجيل'){ _nPost++; return; } totalSales += Number(s.salePrice)||0; totalProfit += Number(s.profit)||0; });
   document.getElementById('totalSales').textContent = sfmt(totalSales);
   document.getElementById('totalProfit').textContent = sfmt(totalProfit);
   document.getElementById('totalCount').textContent = filtered.length;
+  { const _pn = document.getElementById('totalPostNote'); if(_pn) _pn.textContent = _nPost ? ` (منهم ${_nPost} مؤجل مش داخل في الإجمالي)` : ''; }
 
   // group by date
   const byDate = {};
@@ -12602,7 +12652,7 @@ function renderSalesLog(){
     const rows = byDate[date];
     let daySales=0, dayProfit=0, dayOil=0, dayAlcohol=0;
     rows.forEach(s=>{
-      daySales += s.salePrice; dayProfit += s.profit;
+      if(s.orderStatus!=='طلب التأجيل'){ daySales += Number(s.salePrice)||0; dayProfit += Number(s.profit)||0; }   // 📊 v56
       if(s.mode==='multi' && Array.isArray(s.items)){      // v33.5
         s.items.forEach(i=>{ const r=i.rev||{}; dayOil += (Number(r.oilGrams)||0)*(Number(i.qty)||1); dayAlcohol += (Number(r.alcoholMl)||0)*(Number(i.qty)||1); });
       } else {
@@ -13358,7 +13408,7 @@ function runAnalysis(){
   const from = document.getElementById('analysisFrom').value;
   const to = document.getElementById('analysisTo').value;
 
-  const sales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to));
+  const sales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to) && saleCountsInProfit(s));   // 📊 v56: من غير المؤجل والملغي
   const expenses = DATA.expenses.filter(e=> inAnalysisRange(e.date, from, to));
 
   const totalRevenue = sales.reduce((s,x)=>s+(Number(x.salePrice)||0),0);
