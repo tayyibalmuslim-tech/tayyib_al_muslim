@@ -6220,6 +6220,7 @@ function _dlIconBtns(s, hasDl){
   const shipped = !!(s.courier && s.courier.date);
   return `<div class="dl-ibs">
     <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
+    ${_dlCopyBtn(s)}
     <button type="button" class="dl-ib${shipped ? ' on' : ''}" onclick="saleShipDialog('${s.id}')" title="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}" aria-label="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}">🚚</button>
     <button type="button" class="dl-ib" onclick="saleSetDeliveryDays('${s.id}')" title="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}" aria-label="${hasDl ? 'تعديل مدة التسليم' : 'حدّد مدة التسليم'}">⏱</button>
     ${_dlCancelBtn(s)}
@@ -6343,6 +6344,8 @@ async function dlPostponeFollowUp(id){
   _dlRefresh();
   uiToast(`📅 هتكلّمه ${dlPretty(s.followUpDate)}`, 'ok');
 }
+// 📋 v57: نسخ معلومات الطلبية (نفس «📋 نسخ» اللي في سجل المبيعات) من «مواعيد التسليم»
+function _dlCopyBtn(s){ return `<button type="button" class="dl-ib" onclick="copyOrderInfo('${s.id}')" title="نسخ معلومات الطلبية" aria-label="نسخ معلومات الطلبية">📋</button>`; }
 function _dlCancelBtn(s){ return `<button type="button" class="dl-ib bad" onclick="dlCancelFromDash('${s.id}')" title="إلغاء الطلب" aria-label="إلغاء الطلب">❌</button>`; }
 function _dlUcRow(s, today, opts){
   opts = opts || {};
@@ -6363,6 +6366,7 @@ function _dlUcRow(s, today, opts){
         <button type="button" class="dl-ib ok" onclick="dlConfirmFromDash('${s.id}')" title="تأكيد الطلب" aria-label="تأكيد الطلب">✅</button>
         ${opts.post ? `<button type="button" class="dl-ib" onclick="dlPostponeFollowUp('${s.id}')" title="ميعاد المتابعة" aria-label="ميعاد المتابعة">📅</button>` : ''}
         <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
+        ${_dlCopyBtn(s)}
         ${phone ? `<a class="dl-ib" href="tel:${_uiEsc(phone)}" title="اتصال" aria-label="اتصال">📞</a>` : ''}
         ${_dlCancelBtn(s)}
       </div>
