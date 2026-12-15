@@ -954,6 +954,8 @@
 
   .dl-money{display:flex; gap:10px; font-size:11.5px; font-weight:700; line-height:1.4;}
   .dl-money .dl-tot{color:var(--danger);} .dl-money .dl-rem{color:var(--ok);}
+  .dl-money{flex-wrap:wrap; column-gap:10px; row-gap:0;} .dl-money .dl-prof{color:var(--info);} .dl-money .dl-prof.neg{color:var(--danger); text-decoration:underline dotted;}   /* v59 */
+  .dl-grp-sum .dl-st, .dl-money-st .dl-st{align-items:center;} .dl-grp-sum .dl-st b, .dl-money-st .dl-st b{line-height:1.3;}
   .dl-ship2{font-size:12.5px; color:var(--info, #2a5d8f); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .dl-ship2 b{color:var(--danger);}
   .dl-ibs{flex:0 0 auto; display:grid; grid-auto-flow:column; grid-template-rows:repeat(3, 28px); grid-auto-columns:34px; gap:3px; align-content:center;}   /* v56: 3 زراير في العمود، والزيادة في عمود جنبه */
@@ -6236,9 +6238,11 @@ function dlSaleMoney(s){
   paid = Math.min(Math.max(paid, 0), total);
   return { total, paid, remaining: Math.max(total - paid, 0) };
 }
+// 📈 v59: صافي ربح الطلب (نفس «الربح» المتسجل في البيعة — بعد التكلفة والشحن، قبل الإعلانات) — عرض بس
+function dlSaleProfit(s){ return Number(s && s.profit) || 0; }
 function _dlMoneyLine(s){
-  const m = dlSaleMoney(s);
-  return `<div class="dl-money"><span class="dl-tot">الإجمالي ${fmt(m.total)}</span><span class="dl-rem">المتبقي ${fmt(m.remaining)}</span></div>`;
+  const m = dlSaleMoney(s), p = dlSaleProfit(s), conf = saleIsConfirmed(s);
+  return `<div class="dl-money"><span class="dl-tot">الإجمالي ${fmt(m.total)}</span><span class="dl-rem">المتبقي ${fmt(m.remaining)}</span><span class="dl-prof${p < 0 ? ' neg' : ''}" title="${conf ? 'صافي ربح الطلب بعد التكلفة والشحن (قبل الإعلانات)' : 'ربح متوقع — مش محسوب لحد ما الطلب يتأكد'}">${conf ? 'صافي الربح' : 'ربح متوقع'} ${fmt(p)}</span></div>`;
 }
 function _dlAddrLine(s){
   const a = dlCustAddr(s);
@@ -6278,7 +6282,9 @@ function renderDeliveryDeadlines(){
     stat += cell('green', '🟢', 'الباقي', cnt('green'), '4 أيام +');
     if(shipped) stat += cell('ship', '🚚', 'مع الشحن', shipped, '');
   }
-  h += dlPrepNeedsHtml(open.filter(s => s.status === 'تجهيز'), stat);   // 🧪 v38
+  // 📊 v59: أرقام الطلبات المؤكدة (زي ملخص غير المؤكد والمؤجل اللي تحت) — عرض بس
+  const money = open.length ? { title: `📊 أرقام الطلبات المؤكدة <small>(داخلة في ربح ومبيعات الشهر)</small>`, html: dlMoneyCellsHtml(open, { profitLabel: 'صافي الربح', paid: true }) } : null;
+  h += dlPrepNeedsHtml(open.filter(s => s.status === 'تجهيز'), stat, { preStats: money });   // 🧪 v38
   h += '<div class="dl-list">' + rows.map(({ s, i }) => {
     const small = i.left < 0 ? 'تأخير' : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم' : 'أيام');
     const z = shipZoneOfSale(s), shipped = !!(s.courier && s.courier.date);
@@ -6377,16 +6383,23 @@ function _dlUcRow(s, today, opts){
 }
 // 📊 v58: ملخص المجموعة فوق القايمة — المبيعات والربح والمتبقي والعربون المعلّق + الخامات (البلي وغيره) للي في «تجهيز»
 // عرض بس — مفيش أي حسبة في التطبيق بتتغيّر من هنا
-function dlGroupSummaryHtml(list, kind){
+// 📊 v59: خانات الأرقام (طلبات · مبيعات · ربح · متبقي · عربون/اتدفع) — نفس الشكل للمؤكد وغير المؤكد والمؤجل
+function dlMoneyCellsHtml(list, opts){
+  opts = opts || {};
   const sum = f => list.reduce((a, s) => a + (Number(f(s)) || 0), 0);
-  const rev = sum(s => s.salePrice), prof = sum(s => s.profit), rem = sum(s => dlSaleMoney(s).remaining), dep = sum(s => pendingDepositAmount(s));
-  const prep = list.filter(s => s.status === 'تجهيز');
+  const rev = sum(s => s.salePrice), prof = sum(dlSaleProfit), rem = sum(s => dlSaleMoney(s).remaining);
   const cell = (cls, icon, val, label) => `<div class="dl-prep-c dl-st ${cls}"><b>${icon} ${val}</b><span>${label}</span></div>`;
   let st = cell('', '🧾', list.length, list.length === 1 ? 'طلب' : 'طلبات')
     + cell('dl-ship', '💰', fmt(rev), 'إجمالي المبيعات')
-    + cell(prof < 0 ? 'dl-red' : 'dl-green', '📈', fmt(prof), 'الربح المتوقع')
+    + cell(prof < 0 ? 'dl-red' : 'dl-green', '📈', fmt(prof), opts.profitLabel || 'الربح المتوقع')
     + cell('dl-yellow', '⏳', fmt(rem), 'المتبقي على العملاء');
-  if(dep > 0.01) st += cell('', '💵', fmt(dep), 'عربون معلّق');
+  if(opts.paid){ const paid = sum(s => dlSaleMoney(s).paid); if(paid > 0.01) st += cell('', '💵', fmt(paid), 'اتدفع (عربون/تحصيل)'); }
+  else { const dep = sum(s => pendingDepositAmount(s)); if(dep > 0.01) st += cell('', '💵', fmt(dep), 'عربون معلّق'); }
+  return st;
+}
+function dlGroupSummaryHtml(list, kind){
+  const prep = list.filter(s => s.status === 'تجهيز');
+  const st = dlMoneyCellsHtml(list);
   const what = kind === 'post' ? 'المؤجلة' : 'غير المؤكدة';
   return `<div class="dl-grp-sum">${dlPrepNeedsHtml(prep, st, {
     statTitle: `📊 أرقام الطلبات ${what} <small>(مش داخلة في ربح ومبيعات الشهر)</small>`,
@@ -6470,7 +6483,8 @@ function dlBaliMix(bali){
 function dlPrepNeedsHtml(sales, statHtml, opts){
   opts = opts || {};
   const statTitle = opts.statTitle || '📊 حالات التسليم';
-  if(!sales.length) return statHtml ? `<div class="dl-prep"><div class="dl-prep-sec">${statTitle}</div><div class="dl-prep-g dl-stats">${statHtml}</div></div>` : '';
+  const pre = opts.preStats ? `<div class="dl-prep-sec">${opts.preStats.title}</div><div class="dl-prep-g dl-stats dl-money-st">${opts.preStats.html}</div>` : '';   // v59
+  if(!sales.length) return (statHtml || pre) ? `<div class="dl-prep">${pre}${statHtml ? `<div class="dl-prep-sec">${statTitle}</div><div class="dl-prep-g dl-stats">${statHtml}</div>` : ''}</div>` : '';
   const N = dlPrepNeeds(sales);
   const g = v => fmt(Math.round(v * 10) / 10);
   const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -6483,7 +6497,7 @@ function dlPrepNeedsHtml(sales, statHtml, opts){
   };
   const tag = (kind, k, txt) => neg(kind, k) ? `<span class="dl-neg" title="المخزون بالسالب — لازم تشتري">${txt} ⚠️</span>` : `<span>${txt}</span>`;
   const fixNeg = DATA.materials && DATA.materials.fixative && Number(DATA.materials.fixative.remaining) < 0;
-  let h = '<div class="dl-prep">';
+  let h = '<div class="dl-prep">' + pre;
   if(statHtml) h += `<div class="dl-prep-sec">${statTitle}</div><div class="dl-prep-g dl-stats">${statHtml}</div>`;
   h += `<div class="dl-prep-h">🧪 ${opts.needsTitle || `محتاج إيه عشان تخلّص ${N.orders === 1 ? 'الطلب اللي' : `الـ${N.orders} طلبات اللي`} في «التجهيز»`}</div>`;
   // 🍶 البلي
