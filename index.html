@@ -6274,13 +6274,14 @@ function renderDeliveryDeadlines(){
   let stat = '';
   if(rows.length){
     const cnt = t => rows.filter(x => x.i.tone === t).length;
-    const shipped = open.filter(s => s.courier && s.courier.date).length;
+    const shippedList = open.filter(s => s.courier && s.courier.date), shipped = shippedList.length;
+    const shipRem = shippedList.reduce((a, s) => a + dlSaleMoney(s).remaining, 0);   // 🚚 v60: إجمالي المتبقي على الطلبات اللي مع الشحن
     const cell = (k, icon, label, n, sub) => `<div class="dl-prep-c dl-st dl-${k}"><b>${icon} ${n}</b><span>${label}${sub ? ` <small>${sub}</small>` : ''}</span></div>`;
     if(cnt('over')) stat += cell('over', '⛔', 'متأخر', cnt('over'), 'عدّى الميعاد');
     stat += cell('red', '🔴', 'أحمر', cnt('red'), 'يوم / النهارده');
     stat += cell('yellow', '🟡', 'أصفر', cnt('yellow'), '2-3 أيام');
     stat += cell('green', '🟢', 'الباقي', cnt('green'), '4 أيام +');
-    if(shipped) stat += cell('ship', '🚚', 'مع الشحن', shipped, '');
+    if(shipped) stat += cell('ship', '🚚', 'مع الشحن', shipped, `<span class="dl-ship-rem" title="إجمالي المتبقي على العملاء في الطلبات اللي مع شركة الشحن">· متبقي ${fmt(shipRem)}</span>`);
   }
   // 📊 v59: أرقام الطلبات المؤكدة (زي ملخص غير المؤكد والمؤجل اللي تحت) — عرض بس
   const money = open.length ? { title: `📊 أرقام الطلبات المؤكدة <small>(داخلة في ربح ومبيعات الشهر)</small>`, html: dlMoneyCellsHtml(open, { profitLabel: 'صافي الربح', paid: true }) } : null;

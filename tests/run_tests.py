@@ -1486,6 +1486,18 @@ async def t_dl_profit(b):
     check('📊 فوق المؤكد «أرقام الطلبات المؤكدة»: 3 طلبات، مبيعات 650، صافي ربح 320 (وغير المؤكد مش داخل)',
           r['moneyFirst'] and '650' in r['mainTxt'] and '320' in r['mainTxt'] and 'صافي الربح' in r['mainTxt'] and 'المتبقي على العملاء' in r['mainTxt'], r['mainTxt'][:250])
     check('📈 الكاش ما اتحركش، والصف ما كبرش (أقل من 140px على الموبايل)', r['cashSame'] and r['maxH'] < 140, r)
+    sr = await page.evaluate("""() => {
+      const t = todayLocal(), cash0 = computeCash().balance;
+      DATA.paymentEvents = DATA.paymentEvents || [];
+      DATA.sales.find(s => s.id === 'pr1').courier = { date: t, days: 2, company: 'بوسطة' };
+      DATA.sales.find(s => s.id === 'pr2').courier = { date: t, days: 1, company: 'بوسطة' };
+      DATA.paymentEvents.push({ id: 'pe1', saleId: 'pr2', amount: 50, date: t });
+      showTab('dashboard'); renderDeliveryDeadlines();
+      const c = document.querySelector('#dashDeliveryBox .dl-st.dl-ship .dl-ship-rem');
+      const out = { txt: c ? c.textContent : '', cell: c ? c.closest('.dl-st').textContent : '' };
+      DATA.paymentEvents = DATA.paymentEvents.filter(e => e.id !== 'pe1');
+      return out; }""")
+    check('🚚 خانة «مع الشحن» فيها إجمالي المتبقي (300 + 200 − 50 = 450) وعدد الطلبات 2', '450' in sr['txt'] and '2' in sr['cell'], sr)
     check('📈 من غير أخطاء', not errs, errs)
     await ctx.close()
 
