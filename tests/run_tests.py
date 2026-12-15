@@ -1010,7 +1010,7 @@ async def t_delivery(b):
     check('🫙 البلي لوحده: العبوات بالتفصيل، والزيت والمثبت من الحجم (12 مل × 0.95 = 11.4 جم → زيت 7.6 + مثبت 3.8)',
           'عبوات بلي 3 مل: 4' in prep['html'] and 'زيت 7.6 جم' in prep['html'] and 'مثبت 3.8 جم' in prep['html'] and '🧴 عطور الكحول' in prep['html'], prep['html'][prep['html'].find('🧪'):prep['html'].find('🧪')+700])
     st = await page.evaluate("""() => { showTab('dashboard'); renderDashboard(); const box = document.querySelector('#dashDeliveryBox .dl-prep');
-      const cells = box ? [...box.querySelectorAll('.dl-st')] : [];
+      const cells = box ? [...box.querySelectorAll('.dl-stats:not(.dl-money-st) .dl-st')] : [];   // v59: خانات الحالات بس (مش أرقام المؤكد)
       return { inBox: cells.length >= 3, red: !!box.querySelector('.dl-st.dl-red'), yel: !!box.querySelector('.dl-st.dl-yellow'), rest: !!box.querySelector('.dl-st.dl-green'),
                noChips: !document.querySelector('#dashDeliveryBox .dl-sum'), h: Math.max(...cells.map(c => c.getBoundingClientRect().height)) }; }""")
     check('📊 إجمالي الأحمر والأصفر والباقي بقوا خانات صغيرة جوه مربع الكميات', st['inBox'] and st['red'] and st['yel'] and st['rest'] and st['noChips'] and st['h'] < 40, st)
@@ -1018,7 +1018,7 @@ async def t_delivery(b):
     check('🫙 مقاسات بكسور (4.5 و2.5): 20 مل → زيت 12.667 + مثبت 6.333 (المثبت = نص الزيت)', bm['k'] == 4.5 and bm['ml'] == 20 and bm['oil'] == 12.667 and bm['fix'] == 6.333, bm)
     check('🚚 مدة الشحن («48 ساعة») جنب الوقت المتبقي + «اشحن لحد»', '48 ساعة' in s1['text'] and 'اشحن' in s1['text'], s1['text'][:300])
     hgt = await page.evaluate("() => document.querySelector('#dashDeliveryBox .dl-row').getBoundingClientRect().height")
-    check('📐 كارت الطلب صغير (أقل من 110px على الموبايل)', hgt < 110, hgt)
+    check('📐 كارت الطلب صغير (أقل من 130px على الموبايل — v59: سطر «صافي الربح» ممكن ينزل تحت)', hgt < 130, hgt)
     async def shift(d):   # تاريخ الطلب يرجع لورا d يوم
         await page.evaluate("([sid, d]) => { const s = DATA.sales.find(x => x.id === sid); s.date = dlAddDays(todayLocal(), -d); }", [sid, d])
         return await page.evaluate(STATE, sid)
@@ -1454,6 +1454,39 @@ async def t_dl_copy(b):
     check('📋 الزرار بينسخ نفس نص «معلومات الطلبية» بتاع السجل', r['same'] and 'زيت النسخ' in r['text'], r['text'][:120])
     check('📋 الصف ما كبرش (أقل من 140px على الموبايل)', r['maxH'] < 140, r['maxH'])
     check('📋 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_dl_profit(b):
+    """📈 صافي ربح كل طلب جوه صفه في «مواعيد التسليم»، وفوق المؤكد ملخص أرقام زي غير المؤكد — عرض بس من غير ما الكاش يتحرك"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""async () => {
+      DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cP', name:'عميل الربح', phone:'01000000017' });
+      const c = DATA.customers[0], t = todayLocal(), out = {}, cash0 = computeCash().balance;
+      const mk = (id, ord, extra) => Object.assign({ id, date: t, customer: c.name, customerId: c.id, mode:'ready', oil:'زيت الربح', bottle:'30 مل', qty:1,
+        cost:60, salePrice:300, profit:240, status:'تجهيز', source:'واتساب', orderStatus: ord, history:[], items:null }, extra || {});
+      DATA.sales.push(mk('pr1', 'تم التأكيد', { deliveryDays: 4 }));
+      DATA.sales.push(mk('pr2', 'تم التأكيد', { deliveryDays: 2, salePrice: 200, profit: -15, status: 'تسليم' }));
+      DATA.sales.push(mk('pr3', 'تم التأكيد', { salePrice: 150, profit: 95 }));
+      DATA.sales.push(mk('pr4', 'لم يتم التأكيد', { profit: 77 }));
+      saveData(DATA); showTab('dashboard'); renderDeliveryDeadlines();
+      const box = document.getElementById('dashDeliveryBox');
+      const rowOf = id => Array.from(box.querySelectorAll('.dl-row')).find(r => r.innerHTML.includes("'" + id + "'"));
+      const pt = id => { const e = rowOf(id) && rowOf(id).querySelector('.dl-prof'); return e ? e.textContent : ''; };
+      out.p1 = pt('pr1'); out.p2 = pt('pr2'); out.p3 = pt('pr3'); out.p4 = pt('pr4');
+      out.negCls = !!(rowOf('pr2') && rowOf('pr2').querySelector('.dl-prof.neg'));
+      const main = box.querySelector(':scope > .dl-prep');
+      out.mainTxt = main ? main.textContent : '';
+      out.moneyFirst = !!(main && main.querySelector('.dl-prep-sec') && main.querySelector('.dl-prep-sec').textContent.includes('أرقام الطلبات المؤكدة'));
+      out.cashSame = Math.abs(computeCash().balance - cash0) < 1e-6;
+      out.maxH = Math.max(...Array.from(box.querySelectorAll('.dl-row')).map(r => r.getBoundingClientRect().height));
+      return out; }""")
+    check('📈 صافي الربح جوه كل صف مؤكد (240 / −15 / 95)، والسالب متعلّم', 'صافي الربح' in r['p1'] and '240' in r['p1'] and '15' in r['p2'] and r['negCls'] and '95' in r['p3'], r)
+    check('📈 غير المؤكد مكتوب «ربح متوقع» مش «صافي الربح»', 'ربح متوقع' in r['p4'] and '77' in r['p4'], r['p4'])
+    check('📊 فوق المؤكد «أرقام الطلبات المؤكدة»: 3 طلبات، مبيعات 650، صافي ربح 320 (وغير المؤكد مش داخل)',
+          r['moneyFirst'] and '650' in r['mainTxt'] and '320' in r['mainTxt'] and 'صافي الربح' in r['mainTxt'] and 'المتبقي على العملاء' in r['mainTxt'], r['mainTxt'][:250])
+    check('📈 الكاش ما اتحركش، والصف ما كبرش (أقل من 140px على الموبايل)', r['cashSame'] and r['maxH'] < 140, r)
+    check('📈 من غير أخطاء', not errs, errs)
     await ctx.close()
 
 async def t_unconfirmed_out(b):
@@ -1896,7 +1929,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_unconfirmed_out, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
