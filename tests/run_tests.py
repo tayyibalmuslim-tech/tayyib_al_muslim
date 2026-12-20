@@ -1535,6 +1535,53 @@ async def t_unconfirmed_out(b):
     check('⏳ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_dl_finish(b):
+    """✔ «الطلب خلص» من مواعيد التسليم + سعر الشحن الفعلي لو الطلب مع شركة شحن"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""async () => {
+      DATA.sales.forEach(s => { if(s.status === 'تجهيز' || s.status === 'تسليم') s.status = 'منتهي'; });
+      if(!DATA.customers.length) DATA.customers.push({ id:'cF', name:'عميل الإنهاء', phone:'01000000017' });
+      const c = DATA.customers[0], t = todayLocal(), out = {};
+      const mk = (id, extra) => Object.assign({ id, date: t, customer: c.name, customerId: c.id, mode:'ready', oil:'زيت الإنهاء', bottle:'30 مل', qty:1,
+        cost:160, salePrice:400, profit:240, shippingTotal:60, shippingPaid:0, shippingNet:60, status:'تجهيز', source:'واتساب', orderStatus:'تم التأكيد', deliveryDays:3, history:[], items:null }, extra || {});
+      DATA.sales.push(mk('fShip', { status:'تسليم', courier:{ date: t, days: 2, company:'بوسطة' } }));
+      DATA.sales.push(mk('fHand', { shippingTotal:0, shippingNet:0, cost:100, profit:300 }));
+      DATA.sales.push(mk('fKeep'));
+      DATA.sales.push(mk('fSame', { status:'تسليم', courier:{ date: t, days: 2 } }));
+      saveData(DATA); showTab('dashboard'); renderDeliveryDeadlines();
+      const rows = Array.from(document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row'));
+      out.rows = rows.length; out.withFinish = rows.filter(r => r.querySelector('[onclick^="dlFinishFromDash"]')).length;
+      out.maxH = Math.max(...rows.map(r => r.getBoundingClientRect().height));
+      const cash0 = computeCash().balance;
+      window.__uiAuto = { fields: { ship: '75' } };
+      await dlFinishFromDash('fShip');
+      const a = DATA.sales.find(s => s.id === 'fShip');
+      out.ship = { st: a.status, ship: a.shippingTotal, net: a.shippingNet, cost: a.cost, profit: a.profit, dist: !!a.profitDistributed, act: a.courier.actualCost,
+        hist: (a.history || []).some(h => h.status === 'سعر الشحن الفعلي'), fin: (a.history || []).some(h => h.newStatus === 'منتهي') };
+      out.cashIn = computeCash().balance - cash0;
+      window.__uiAuto = { fields: { ship: '60' } };
+      await dlFinishFromDash('fSame');
+      const sm = DATA.sales.find(s => s.id === 'fSame');
+      out.same = sm.status === 'منتهي' && sm.profit === 240 && sm.cost === 160 && !(sm.history || []).some(h => h.status === 'سعر الشحن الفعلي');
+      window.__uiAuto = {};
+      await dlFinishFromDash('fHand');
+      const h = DATA.sales.find(s => s.id === 'fHand');
+      out.hand = h.status === 'منتهي' && h.profit === 300 && h.shippingTotal === 0;
+      window.__uiAuto = { cancel: true };
+      await dlFinishFromDash('fKeep');
+      out.kept = DATA.sales.find(s => s.id === 'fKeep').status === 'تجهيز';
+      out.left = document.querySelectorAll('#dashDeliveryBox > .dl-list .dl-row').length;
+      window.__uiAuto = { answer: '3' };
+      return out; }""")
+    check('✔ زرار «الطلب خلص» موجود في صفوف الطلبات المؤكدة، والصف ما كبرش', r['rows'] == 4 and r['withFinish'] == 4 and r['maxH'] < 140, r)
+    s = r['ship']
+    check('🚚 مع شركة شحن: سعر الشحن الفعلي 75 بدل 60 → التكلفة 175 والربح 225 والطلب منتهي واتوزّع', s['st'] == 'منتهي' and s['ship'] == 75 and s['net'] == 75 and abs(s['cost'] - 175) < 1e-6 and abs(s['profit'] - 225) < 1e-6 and s['dist'] and s['act'] == 75 and s['hist'] and s['fin'], s)
+    check('💵 الخزنة دخلها سعر البيع زي «منتهي» العادي (400)', abs(r['cashIn'] - 400) < 1e-6, r['cashIn'])
+    check('✔ نفس سعر الشحن = الربح ما اتغيّرش، ومن غير شحن = مفيش خانة شحن والربح زي ما هو', r['same'] and r['hand'], r)
+    check('✔ «لأ» = الطلب فضل «تجهيز» وهو لوحده اللي فاضل في القايمة', r['kept'] and r['left'] == 1, r)
+    check('✔ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_customer_followup(b):
     """📞 متابعة العملاء: بيظهروا في الرئيسية بعد آخر بيعة بعدد أيام (التلقائي 45)، و✓ و✕ و🗑 والمربع بيعدّل المدة"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -1941,7 +1988,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

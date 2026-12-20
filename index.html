@@ -4738,6 +4738,7 @@ function uiDialog(o){
     const outA = {};
     (o.fields || []).forEach((f, i) => {
       let v = (i === 0 && window.__uiAuto.answer != null) ? String(window.__uiAuto.answer) : (f.value == null ? '' : String(f.value));
+      if(window.__uiAuto.fields && f.key in window.__uiAuto.fields) v = String(window.__uiAuto.fields[f.key]);   // v59: قيمة لخانة معيّنة
       if(f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = /^\d{4}-\d{2}-\d{2}$/.test(String(f.value || '')) ? String(f.value) : todayLocal();
       outA[f.key] = v;
     });
@@ -6224,6 +6225,7 @@ function dlShipShort(s, today){
 function _dlIconBtns(s, hasDl){
   const shipped = !!(s.courier && s.courier.date);
   return `<div class="dl-ibs">
+    <button type="button" class="dl-ib ok" onclick="dlFinishFromDash('${s.id}')" title="الطلب خلص (منتهي)" aria-label="الطلب خلص (منتهي)">✔</button>
     <button type="button" class="dl-ib" onclick="openSaleEdit('${s.id}')" title="تعديل البيعة" aria-label="تعديل البيعة">✏️</button>
     ${_dlCopyBtn(s)}
     <button type="button" class="dl-ib${shipped ? ' on' : ''}" onclick="saleShipDialog('${s.id}')" title="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}" aria-label="${shipped ? 'مع الشحن — تعديل' : 'سلّمته للشحن؟'}">🚚</button>
@@ -6355,6 +6357,50 @@ async function dlPostponeFollowUp(id){
   uiToast(`📅 هتكلّمه ${dlPretty(s.followUpDate)}`, 'ok');
 }
 // 📋 v57: نسخ معلومات الطلبية (نفس «📋 نسخ» اللي في سجل المبيعات) من «مواعيد التسليم»
+// ✔ v59: «الطلب خلص» من مواعيد التسليم — لو الطلب مع شركة شحن بيسأل على سعر الشحن الفعلي قبل ما يقفله
+async function dlFinishFromDash(id){
+  const s = (DATA.sales || []).find(x => x.id === id); if(!s) return;
+  if(s.status === 'منتهي'){ uiToast('الطلب ده منتهي بالفعل', 'info'); return; }
+  if(s.orderStatus === 'ملغي'){ uiToast('الطلب ده ملغي', 'info'); return; }
+  const viaCourier = !!(s.courier && s.courier.date);
+  const oldShip = Number(s.shippingTotal) || 0;
+  const { remaining } = dlSaleMoney(s);
+  const fields = [{ key: 'date', type: 'date', label: '📅 خلص يوم', value: todayLocal() }];
+  if(viaCourier) fields.push({ key: 'ship', type: 'amount', label: `🚚 سعر الشحن الفعلي${s.courier.company ? ` (${s.courier.company})` : ''} — جنيه`, value: oldShip, min: 0, required: true,
+    hint: `المتسجل في البيعة: ${fmt(oldShip)} جنيه — لو مختلف اكتب اللي اتدفع فعلاً والربح هيتظبط` });
+  const r = await uiDialog({ title: '✔ الطلب خلص؟', okText: '✔ خلص', cancelText: 'لأ',
+    message: `${s.customer || '—'} — ${dlProductLabel(s)}\nهيتحوّل «منتهي»${remaining > 0.01 && !s.isPartialPayment ? ` وهيدخل الخزنة ${fmt(remaining)} جنيه المتبقيين` : ''}.`,
+    fields });
+  if(!r) return;
+  let shipNote = '';
+  if(viaCourier){
+    const act = Number(_uiDigits(String(r.ship == null ? '' : r.ship)));
+    if(isFinite(act) && act >= 0 && Math.abs(act - oldShip) > 0.004){
+      const d = saleSetActualShipping(s, act, r.date || todayLocal());
+      shipNote = ` · 🚚 الشحن ${fmt(oldShip)}←${fmt(act)} (الربح ${d > 0 ? '−' : '+'}${fmt(Math.abs(d))})`;
+    } else if(isFinite(act) && act >= 0){ s.courier.actualCost = act; }
+  }
+  _applySaleStatus(s, 'منتهي', r.date || todayLocal());
+  _dlRefresh();
+  uiToast(`✔ الطلب خلص — ربحه ${fmt(Number(s.profit) || 0)} جنيه${shipNote}`, 'ok');
+}
+// 🚚 v59: تعديل تكلفة الشحن على البيعة للسعر الفعلي — التكلفة والربح بيتحركوا بالفرق بالظبط (زي ما الشحن داخل في التكلفة وقت البيع)
+// بيرجّع الفرق (موجب = الشحن زاد = الربح قل)
+function saleSetActualShipping(s, actual, dateStr){
+  actual = Math.max(Number(actual) || 0, 0);
+  const oldTotal = Number(s.shippingTotal) || 0, paid = Number(s.shippingPaid) || 0;
+  const delta = actual - oldTotal;
+  if(Math.abs(delta) < 0.005){ if(s.courier) s.courier.actualCost = actual; return 0; }
+  const oldProfit = Number(s.profit) || 0;
+  s.cost = Math.round(((Number(s.cost) || 0) + delta) * 100) / 100;
+  s.profit = Math.round((oldProfit - delta) * 100) / 100;
+  s.shippingTotal = actual;
+  s.shippingNet = Math.max(actual - paid, 0);
+  if(s.courier){ s.courier.actualCost = actual; if(s.courier.estCost == null) s.courier.estCost = oldTotal; }
+  (s.history = s.history || []).push({ status: 'سعر الشحن الفعلي', date: dateStr || todayLocal(),
+    detail: `الشحن: ${+oldTotal.toFixed(2)}←${+actual.toFixed(2)} | الربح: ${+oldProfit.toFixed(2)}←${+s.profit.toFixed(2)}` });
+  return delta;
+}
 function _dlCopyBtn(s){ return `<button type="button" class="dl-ib" onclick="copyOrderInfo('${s.id}')" title="نسخ معلومات الطلبية" aria-label="نسخ معلومات الطلبية">📋</button>`; }
 function _dlCancelBtn(s){ return `<button type="button" class="dl-ib bad" onclick="dlCancelFromDash('${s.id}')" title="إلغاء الطلب" aria-label="إلغاء الطلب">❌</button>`; }
 function _dlUcRow(s, today, opts){
@@ -11360,6 +11406,11 @@ async function updateSaleStatus(id, value){
   const today = todayLocal();
   const dateStr = await uiPrompt(`في أي تاريخ تم الوصول لحالة "${value}"؟`, today);
   if(dateStr===null){ renderSalesLog(); return; } // المستخدم ألغى — رجوع بدون تغيير
+  _applySaleStatus(s, value, dateStr);
+}
+// ✔ v59: نفس منطق تغيير الحالة (الخزنة + السجل + توزيع الربح) من غير سؤال — بيستخدمه زرار «خلص» في مواعيد التسليم
+function _applySaleStatus(s, value, dateStr){
+  const today = todayLocal();
   const wasFinished = s.status === 'منتهي';
   const oldStatus = s.status;
   s.status = value;
