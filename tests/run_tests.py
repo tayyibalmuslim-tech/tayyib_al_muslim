@@ -1983,12 +1983,58 @@ def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
 
+async def t_wa_inbox(b):
+    """📥 v60: طلبات واتساب — الصندوق، التأكيد، تجهيز البيعة، وشيت الشحن (سيرفر البوت وهمي)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = [];
+      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK');
+      showTab('wa'); out.empty = document.getElementById('waBox').textContent.includes('اربط البوت') && document.querySelector('[data-badge="wa"]').hidden;
+      const T = 'استند 25 بلية وسط (2.5 مل)', d = DATA.standTypes[T];
+      DATA.saleSources = ['إعلانات فيسبوك', 'صديق', 'أخرى'];
+      DATA.baliBatches = DATA.baliBatches.filter(x => x.type !== '2.5 مل'); DATA.baliBatches.push({ id:'w25', type:'2.5 مل', oilName:'زيت تجربة', remaining:100, costPerUnit:6, dateMade:'2026-01-01' });
+      [d.frameSupply, d.packingSupply].forEach(n => { DATA.supplies[n] = { count:50, price:3 }; });
+      const mk = (id, st, x) => ({ id, phone:'+201512345670', status:st, total:900, deposit:225, received:null, flags:[], ad_id:'A1', ad_title:'إعلان <b>x</b>', created_at:Date.now(), receipt_at:Date.now(), tracking:null, ship_note:null, receipt:{ amount:225, app:'فودافون كاش', date:'2026-12-24', reference:'99' },
+        data:{ name:'أحمد <img src=x onerror=window.__xss=1>', phone:'01512345670', governorate:'الجيزة', address:'فيصل "شارع" 5', lines:[{ product:'S25M', qty:2, label:'استند 25 بلية وسط', app:T, sum:900 }] }, ...x });
+      const srv = { orders:[mk(7, 'review', { flags:['رقم المستلم مش رقمك'] }), mk(8, 'awaiting', {})], humans:[{ phone:'+201099999999', name:'سعيد', needs_human:'شكوى', last_at:Date.now() }], usage:{ today:3, monthReplies:40, monthUsd:0.1 }, categories:[{ category:'عايز يطلب', n:2 }], ads:[{ ad:'x', people:5, paid:1, sales:900 }], settings:{ mode:'test', testNumbers:[], depositPct:25, maxRepliesPerDay:500 }, shipping:false };
+      window.fetch = async (u, o) => { calls.push([String(u), o.method, o.headers.Authorization, o.body]); const p = String(u).replace('https://bot.example.dev', '');
+        let j = {}; if(p === '/api/inbox') j = JSON.parse(JSON.stringify(srv)); else if(p === '/api/orders/7/confirm'){ Object.assign(srv.orders[0], { status:'confirmed', received:JSON.parse(o.body).received }); j = { ok:true, ship:{ note:'x' }, msgErr:null }; } else if(p === '/api/receipt/7') j = { mime:'image/png', b64:'iVBORw0KGgo=' };
+        return { ok:true, status:200, json: async () => j }; };
+      window.__uiAuto = { answer:'http://bad.com' }; await waSetup(); out.badUrl = !DATA.waBotUrl;
+      window.__uiAuto = { answer:'https://bot.example.dev/' }; await waSetup(); await wait(200);
+      const box = document.getElementById('waBox'); out.url = DATA.waBotUrl; out.auth = calls[0][2];
+      out.shown = box.textContent.includes('+201512345670') && box.textContent.includes('🕒') && box.textContent.includes('رقم المستلم مش رقمك') && box.textContent.includes('شكوى');
+      out.badge = !document.querySelector('#tabNav [data-badge="wa"]').hidden; out.xss = !window.__xss && !box.querySelector('.wa-card img');
+      out.overflow = document.documentElement.scrollWidth <= innerWidth + 1;
+      waImage(7); await wait(100); out.img = !!box.querySelector('.wa-img img');
+      const before = { n:DATA.sales.length, cust:DATA.customers.length, bali:getBaliGrouped()['2.5 مل'].totalCount };
+      window.__uiAuto = { answer:'225' }; await waConfirm(7); await wait(500);
+      out.sent = JSON.parse(calls.find(c => c[0].endsWith('/confirm'))[3]).received;
+      out.tab = currentTab(); out.price = document.getElementById('salePrice').value; out.dep = document.getElementById('depositAmount').value; out.notYet = DATA.sales.length === before.n && getBaliGrouped()['2.5 مل'].totalCount === before.bali;
+      out.cust = DATA.customers.length - before.cust; out.ship = document.getElementById('shippingCostTotal').value;
+      saleLiveUpdate(); saleConfirmNow(); await wait(400);
+      const s = DATA.sales[DATA.sales.length - 1]; out.sale = { n:DATA.sales.length - before.n, price:s.salePrice, dep:s.deposit, notes:s.notes, src:s.source, st:s.orderStatus, bali:before.bali - getBaliGrouped()['2.5 مل'].totalCount };
+      showTab('wa'); await wait(200); out.linked = !!waSaleOf(7) && !waSaleOf(70) && box.textContent.includes('اتسجلت بيعة'); waToSale(7); out.noDup = currentTab() === 'wa';
+      out.csv = waSheetCsv(waToShip()); const c2 = DATA.customers.length; srv.orders.push(mk(9, 'confirmed', { received:225 })); await waLoad(true); waToSale(9); out.reuse = DATA.customers.length === c2;
+      return out; }""")
+    check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
+    check('📥 الرابط لازم https، والطلب بيروح بتوكن الدخول', r['badUrl'] and r['url'] == 'https://bot.example.dev' and r['auth'] == 'Bearer TOK', r)
+    check('📥 الكارت فيه رقم واتساب والوقت وتحذيرات الصورة، والعملاء المحتاجين رد، والعلامة ظاهرة', r['shown'] and r['badge'], r)
+    check('📥 كلام العميل ما بيتنفذش كود، والصفحة مش بتعدّي عرض الموبايل', r['xss'] and r['overflow'], r)
+    check('📥 صورة التحويل بتظهر', r['img'], r)
+    check('📥 «الفلوس وصلت» بيجهّز البيعة من غير ما يلمس المخزون', r['sent'] == 225 and r['tab'] == 'sale' and r['price'] == '900' and r['dep'] == '225' and r['notYet'] and r['cust'] == 1 and r['ship'] == '75', r)
+    check('📥 «تأكيد البيع» سجّل البيعة بالعربون والمصدر ورقم الطلب، والبلي اتخصم 50', r['sale'] == {'n': 1, 'price': 900, 'dep': 225, 'notes': r['sale']['notes'], 'src': 'إعلانات فيسبوك', 'st': 'تم التأكيد', 'bali': 50} and 'واتساب #7' in (r['sale']['notes'] or ''), r['sale'])
+    check('📥 الطلب اتربط بالبيعة ومينفعش يتسجل مرتين، والعميل القديم ما بيتكررش', r['linked'] and r['noDup'] and r['reuse'], r)
+    check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
+    check('📥 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

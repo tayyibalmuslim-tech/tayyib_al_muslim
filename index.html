@@ -1010,6 +1010,16 @@
   .dl-post{border-color:var(--warn-line, var(--line));}
   .dl-grp-sum{margin-top:8px;} .dl-grp-sum .dl-prep{margin-bottom:0;}
   a.dl-ib{text-decoration:none; color:inherit;}
+  /* 📥 v60: طلبات واتساب */
+  .wa-card{border:1px solid var(--line); border-radius:var(--r-md); padding:12px 14px; margin-top:10px; background:var(--surface-2);}
+  .wa-card.review{border-color:var(--warn-line);}
+  .wa-top{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
+  .wa-line{font-size:14px; line-height:1.9; overflow-wrap:anywhere;}
+  .wa-rec{margin-top:8px; padding:10px 12px; border-radius:var(--r-sm); background:var(--warn-soft); font-size:14px; line-height:1.8; overflow-wrap:anywhere;}
+  .wa-rec ul{margin:4px 0 0; padding-inline-start:4px; list-style:none; color:var(--bad);}
+  .wa-img img{display:block; max-width:100%; max-height:70vh; margin-top:8px; border-radius:var(--r-sm);}
+  .wa-btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center;}
+  .wa-btns a.btn{text-decoration:none;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
     #salesTable .day-group > .dayHeader{position:sticky; top:calc(var(--header-h) + 61px); z-index:5; margin:14px 0 6px; box-shadow:0 2px 6px rgba(31,23,18,.06);}
@@ -1426,7 +1436,7 @@
 </head>
 <body>
 <script>document.documentElement.classList.add('auth-locked');</script>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-sale" viewBox="0 0 24 24"><path d="M6 7.5h12l1 12.5H5L6 7.5z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></symbol><symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol><symbol id="i-debt" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol><symbol id="i-aging" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4 3 5.5 4 9-1 3.5-4 5-4 9M16 3c0 4-3 5.5-4 9 1 3.5 4 5 4 9"/></symbol><symbol id="i-bali" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="1.8"/><path d="M10 7.5h4v2l1 1.2V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8.3l1-1.2v-2z"/></symbol><symbol id="i-bottle" viewBox="0 0 24 24"><rect x="5.5" y="9" width="13" height="12" rx="3"/><path d="M9.5 9V6.5h5V9M10.5 6.5V3.5h3v3"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.4a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5" stroke-width="2.4"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol><symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1 1 8.5 3.7"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20.5h18"/><path d="M6.5 20.5V14M11 20.5V8.5M15.5 20.5V11.5M20 20.5V5.5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2l-5.5 9a2 2 0 0 0 1.7 2.8h11.6a2 2 0 0 0 1.7-2.8L14 9.2V3"/><path d="M7.5 15h9"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="17" height="12" rx="2"/><path d="M16 14h2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H9"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-sale" viewBox="0 0 24 24"><path d="M6 7.5h12l1 12.5H5L6 7.5z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></symbol><symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/><path d="M12 7v4M10 9.5l2 2 2-2"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol><symbol id="i-debt" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol><symbol id="i-aging" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4 3 5.5 4 9-1 3.5-4 5-4 9M16 3c0 4-3 5.5-4 9 1 3.5 4 5 4 9"/></symbol><symbol id="i-bali" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="1.8"/><path d="M10 7.5h4v2l1 1.2V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8.3l1-1.2v-2z"/></symbol><symbol id="i-bottle" viewBox="0 0 24 24"><rect x="5.5" y="9" width="13" height="12" rx="3"/><path d="M9.5 9V6.5h5V9M10.5 6.5V3.5h3v3"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.4a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5" stroke-width="2.4"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol><symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1 1 8.5 3.7"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20.5h18"/><path d="M6.5 20.5V14M11 20.5V8.5M15.5 20.5V11.5M20 20.5V5.5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2l-5.5 9a2 2 0 0 0 1.7 2.8h11.6a2 2 0 0 0 1.7-2.8L14 9.2V3"/><path d="M7.5 15h9"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="17" height="12" rx="2"/><path d="M16 14h2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H9"/></symbol></defs></svg>
 <!-- 🔐 بوابة تسجيل الدخول: البيانات في السحابة مقفولة على حساب صاحب التطبيق بقواعد Firestore -->
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-card">
@@ -1507,6 +1517,7 @@
   <button class="tabBtn active" data-tab="dashboard" data-group="home"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span><span class="nav-badge bad" data-badge="delivery" hidden></span></button>
   <div class="navGroupTitle" data-group="sales">البيع</div>
   <button class="tabBtn" data-tab="sale" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-sale"/></svg><span>تسجيل بيع</span></button>
+  <button class="tabBtn" data-tab="wa" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>طلبات واتساب</span><span class="nav-badge bad" data-badge="wa" hidden></span></button>
   <button class="tabBtn" data-tab="log" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>سجل المبيعات</span></button>
   <button class="tabBtn" data-tab="customers" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>العملاء</span></button>
   <button class="tabBtn" data-tab="debts" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-debt"/></svg><span>الديون</span></button>
@@ -1526,7 +1537,7 @@
 </nav>
 <nav id="groupBar" aria-label="المجموعات">
   <button type="button" data-group="home" onclick="openGroup('home')"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span><span class="nav-badge bad" data-badge="delivery" hidden></span></button>
-  <button type="button" data-group="sales" onclick="openGroup('sales')"><svg class="ico" aria-hidden="true"><use href="#i-sale"/></svg><span>البيع</span></button>
+  <button type="button" data-group="sales" onclick="openGroup('sales')"><svg class="ico" aria-hidden="true"><use href="#i-sale"/></svg><span>البيع</span><span class="nav-badge bad" data-badge="wa" hidden></span></button>
   <button type="button" data-group="prod" onclick="openGroup('prod')"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg><span>الإنتاج</span></button>
   <button type="button" data-group="money" onclick="openGroup('money')"><svg class="ico" aria-hidden="true"><use href="#i-money"/></svg><span>الفلوس</span></button>
   <button type="button" data-group="settings" onclick="openGroup('settings')"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>الإعدادات</span><span class="nav-badge" data-badge="backup" hidden></span></button>
@@ -2534,6 +2545,8 @@
   </div>
 
   <!-- ===== SALES LOG TAB ===== -->
+  <div class="tab" id="tab-wa"><div id="waBox"></div></div>
+
   <div class="tab" id="tab-log">
     <div class="card">
       <h2>سجل المبيعات</h2>
@@ -4548,7 +4561,7 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
 // ═══════════════════════════════════════════════════════════════════════
 const NAV_GROUPS = {
   home:     { label:'الرئيسية',  tabs:['dashboard'] },
-  sales:    { label:'البيع',     tabs:['sale','log','customers','debts'] },
+  sales:    { label:'البيع',     tabs:['sale','wa','log','customers','debts'] },
   prod:     { label:'الإنتاج',   tabs:['inventory','aging','baliMaking','readyPerfumes','purchases','calc'] },
   money:    { label:'الفلوس',    tabs:['cash','shareholders','analysis'] },
   settings: { label:'الإعدادات', tabs:['sync'] },
@@ -17407,6 +17420,143 @@ renderTierRows();
 renderAll();
 window.addEventListener('tayyib-auth', syncWithAuth);
 syncWithAuth();
+</script>
+<script>
+// ════════ 📥 v60: طلبات واتساب — صندوق منفصل بيجي من البوت ════════
+// • البوت ما بيشوفش بيانات التطبيق ولا بيكتب فيها. الصندوق بيتقري من السيرفر بتاعه بنفس حساب الدخول.
+// • المخزون والخزنة والربح ما بيتحركوش غير لما تضغط «✔ تأكيد البيع» في «تسجيل بيع» زي العادي.
+let _wa = null, _waBusy = false, _waErr = '';
+const WA_MODES = [['off', '⛔ مقفول'], ['test', '🧪 أرقام التجربة بس'], ['ads', '📣 اللي جاي من إعلان بس'], ['all', '🌍 كل اللي يبعت']];
+const _waInt = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+const _waTag = id => `واتساب #${id}`;
+function waUrl(){ return String(DATA.waBotUrl || '').replace(/\/+$/, ''); }
+function waTime(t){ return t ? new Date(t).toLocaleString('ar-EG-u-nu-latn', { weekday:'short', day:'numeric', month:'numeric', hour:'numeric', minute:'2-digit' }) : '—'; }
+function waSaleOf(id){ const re = new RegExp('واتساب #' + Number(id) + '(?!\\d)'); return (DATA.sales || []).find(s => s.orderStatus !== 'ملغي' && re.test(s.notes || '')) || null; }
+async function waCall(path, body){
+  const u = firebase.auth().currentUser; if(!u) throw new Error('سجّل دخول الأول');
+  const r = await fetch(waUrl() + path, { method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined, headers: { Authorization: 'Bearer ' + await u.getIdToken(), ...(body ? { 'Content-Type':'application/json' } : {}) } });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.error || ('السيرفر رد بـ' + r.status));
+  return j;
+}
+async function waLoad(quiet){
+  if(!waUrl()){ _wa = null; renderWa(); return; }
+  try{ _wa = await waCall('/api/inbox'); _waErr = ''; }
+  catch(e){ _waErr = e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message; if(!quiet) uiToast(_waErr, 'err'); }
+  renderWa();
+}
+function _waCard(o){
+  const d = o.data, sale = waSaleOf(o.id), left = o.total - (o.received == null ? o.deposit : o.received), r = o.receipt, b = (a, t, c) => `<button type="button" class="btn small ${c || 'secondary'}" onclick="${a}">${t}</button>`;
+  const cairo = _govNorm(d.governorate) === _govNorm('القاهرة');
+  let h = `<div class="wa-card ${o.status}" data-wa="${o.id}"><div class="wa-top"><b>#${o.id} · ${_uiEsc(d.name)}</b><span class="muted">🕒 ${_uiEsc(waTime(o.receipt_at || o.created_at))}</span></div>
+    <div class="wa-line">📱 بعت من: <b dir="ltr">${_uiEsc(o.phone)}</b>${'+2' + d.phone !== o.phone ? ` · للتواصل: <b dir="ltr">${_uiEsc(d.phone)}</b>` : ''}</div>
+    <div class="wa-line">📍 ${_uiEsc(d.governorate)} — ${_uiEsc(d.address)}</div>
+    <div class="wa-line">🛍 ${d.lines.map(l => `${_waInt(l.qty)} × ${_uiEsc(l.label)}`).join(' + ')}</div>
+    <div class="wa-line">💰 الإجمالي <b>${_waInt(o.total)}</b> · العربون <b>${_waInt(o.received == null ? o.deposit : o.received)}</b>${o.received == null ? ' (مطلوب)' : ' ✓'} · الباقي <b>${_waInt(left)}</b></div>${o.ad_title || o.ad_id ? `<div class="wa-line muted">📣 ${_uiEsc(o.ad_title || o.ad_id)}</div>` : ''}`;
+  if(o.status === 'review' && r) h += `<div class="wa-rec"><b>🧾 اللي في الصورة:</b> ${r.amount ? _waInt(r.amount) + ' جنيه' : 'المبلغ مش واضح'} · ${_uiEsc(r.app || '—')} · ${_uiEsc(r.date || 'من غير تاريخ')} · عملية ${_uiEsc(r.reference || '—')}
+      ${o.flags.length ? `<ul>${o.flags.map(f => `<li>⚠️ ${_uiEsc(f)}</li>`).join('')}</ul>` : '<div style="color:var(--good)">البيانات متطابقة. برضه افتح المحفظة وتأكد إن المبلغ دخل.</div>'}<div class="wa-img"></div></div>`;
+  if(o.tracking) h += `<div class="wa-line">🚚 رقم التتبع: <b dir="ltr">${_uiEsc(o.tracking)}</b></div>`;
+  else if(o.ship_note) h += `<div class="wa-line" style="color:var(--bad)">🚚 ${_uiEsc(o.ship_note)}</div>`;
+  h += '<div class="wa-btns">';
+  if(o.status === 'review') h += b(`waConfirm(${o.id})`, '✅ الفلوس وصلت', ' ') + b(`waImage(${o.id})`, '🖼 الصورة') + b(`waAct(${o.id},'reject')`, 'الفلوس ما وصلتش');
+  if(o.status === 'awaiting') h += b(`waConfirm(${o.id})`, '✅ دفع بطريقة تانية');
+  if(o.status === 'awaiting' || o.status === 'review') h += b(`waAct(${o.id},'cancel')`, '❌ إلغاء');
+  if(o.status === 'confirmed'){
+    h += sale ? '<span class="pill">✓ اتسجلت بيعة</span>' : b(`waToSale(${o.id})`, '🧾 سجّل البيعة', ' ');
+    if(!o.tracking && !cairo) h += (_wa.shipping ? b(`waShip(${o.id})`, '🚚 ابعت لشركة الشحن') : '') + b(`waTrack(${o.id})`, '✍️ رقم تتبع');
+    h += b(`waCopyShip(${o.id})`, '📋 بيانات الشحن');
+  }
+  return h + b(`waChat('${/^\+?\d+$/.test(o.phone) ? o.phone : ''}')`, '💬 المحادثة') + '</div></div>';
+}
+function waToShip(){ return !_wa ? [] : _wa.orders.filter(o => o.status === 'confirmed' && !o.tracking && _govNorm(o.data.governorate) !== _govNorm('القاهرة')); }
+function renderWa(){
+  const box = document.getElementById('waBox'); if(!box) return;
+  const rev = _wa ? _wa.orders.filter(o => o.status === 'review') : [], hum = _wa ? _wa.humans : [];
+  document.querySelectorAll('[data-badge="wa"]').forEach(x => { x.hidden = !(rev.length || hum.length); });
+  if(!waUrl()){ box.innerHTML = `<div class="card"><h2>📥 طلبات واتساب</h2><p>الصندوق ده بيستقبل الطلبات اللي البوت جمعها من واتساب. لسه مش متوصل بالبوت.</p><button type="button" class="btn" onclick="waSetup()">🔗 اربط البوت</button></div>`; return; }
+  const err = _waErr ? `<p style="color:var(--bad)">⚠️ ${_uiEsc(_waErr)}</p>` : '';
+  if(!_wa){ box.innerHTML = `<div class="card"><h2>📥 طلبات واتساب</h2>${err || '<p class="muted">بيحمّل…</p>'}<div class="wa-btns"><button type="button" class="btn secondary" onclick="waLoad()">🔄 حاول تاني</button><button type="button" class="btn secondary" onclick="waSetup()">🔗 رابط البوت</button></div></div>`; return; }
+  const s = _wa.settings, u = _wa.usage, aw = _wa.orders.filter(o => o.status === 'awaiting'), conf = _wa.orders.filter(o => o.status === 'confirmed'), todo = conf.filter(o => !waSaleOf(o.id) || waToShip().includes(o)), done = conf.filter(o => !todo.includes(o)).slice(0, 20), ship = waToShip();
+  const sec = (t, l, e) => `<div class="card"><h2>${t} (${l.length})</h2>${l.length ? l.map(_waCard).join('') : `<p class="muted">${e}</p>`}</div>`;
+  box.innerHTML = `<div class="card"><div class="wa-top"><h2>📥 طلبات واتساب</h2><button type="button" class="btn small secondary" onclick="waLoad()">🔄 تحديث</button></div>${err}
+      <div class="wa-line">🤖 البوت: <b>${(WA_MODES.find(m => m[0] === s.mode) || ['', '؟'])[1]}</b> · ردود النهارده <b>${_waInt(u.today)}</b> من ${_waInt(s.maxRepliesPerDay)}</div>
+      <div class="wa-line muted">الشهر ده: ${_waInt(u.monthReplies)} رد · كلود ≈ ${u.monthUsd.toFixed(2)} دولار (واتساب بيتحسب لوحده)</div>
+      <div class="wa-btns"><button type="button" class="btn small secondary" onclick="waSettings()">⚙️ إعدادات البوت</button>${ship.length ? `<button type="button" class="btn small secondary" onclick="waSheet()">📄 شيت الشحن (${ship.length})</button>` : ''}</div></div>`
+    + sec('🧾 راجع التحويل', rev, 'مفيش تحويلات مستنية مراجعة ✅')
+    + `<div class="card"><h2>🙋 عملاء محتاجينك (${hum.length})</h2>${hum.length ? hum.filter(x => /^\+?\d+$/.test(x.phone)).map(x => `<div class="wa-card"><div class="wa-top"><b>${_uiEsc(x.name || 'عميل')}</b><span class="muted">${_uiEsc(waTime(x.last_at))}</span></div><div class="wa-line">📱 <b dir="ltr">${x.phone}</b> · ${_uiEsc(x.needs_human)}</div><div class="wa-btns"><a class="btn small" href="https://wa.me/${x.phone.replace('+', '')}" target="_blank" rel="noopener">رد عليه</a><button type="button" class="btn small secondary" onclick="waChat('${x.phone}')">💬 المحادثة</button><button type="button" class="btn small secondary" onclick="waResume('${x.phone}')">🤖 رجّعه للبوت</button></div></div>`).join('') : '<p class="muted">مفيش حد مستنيك ✅</p>'}</div>`
+    + sec('📦 اتأكدت ومحتاجة شغل', todo, 'مفيش') + sec('⏳ مستنيين العربون', aw, 'مفيش') + (done.length ? sec('✔ خلصت', done, '') : '')
+    + `<div class="card"><h2>📊 آخر 30 يوم</h2><div class="table-wrap"><table><tr><th>الإعلان</th><th>عملاء</th><th>طلبات متأكدة</th><th>مبيعات</th></tr>${_wa.ads.map(a => `<tr><td>${_uiEsc(a.ad)}</td><td>${_waInt(a.people)}</td><td>${_waInt(a.paid)}</td><td>${_waInt(a.sales)}</td></tr>`).join('')}</table></div><p>${_wa.categories.map(c => `<span class="pill" style="margin:2px">${_uiEsc(c.category)}: ${_waInt(c.n)}</span>`).join('')}</p></div>`;
+}
+async function _waDo(fn){ if(_waBusy) return; _waBusy = true; try{ return await fn(); }catch(e){ uiToast(e.message, 'err'); }finally{ _waBusy = false; } }
+const _waOrder = id => _wa && _wa.orders.find(o => o.id === id);
+async function waSetup(){
+  const r = await uiDialog({ title:'🔗 رابط البوت', fields:[{ key:'u', type:'text', label:'رابط السيرفر من Cloudflare', value: waUrl(), placeholder:'https://….workers.dev', hint:'سيبه فاضي لو عايز تفصل البوت' }] }); if(!r) return;
+  const v = String(r.u || '').trim().replace(/\/+$/, '');
+  if(v && !/^https:\/\/[a-z0-9.-]+$/i.test(v)){ uiToast('الرابط لازم يبدأ بـ https:// ومن غير حاجة بعد الدومين', 'err'); return; }
+  DATA.waBotUrl = v; saveData(DATA); _wa = null; waLoad();
+}
+async function waSettings(){
+  const s = _wa.settings;
+  const r = await uiDialog({ title:'⚙️ إعدادات البوت', okText:'حفظ', fields:[
+    { key:'mode', type:'choice', label:'البوت يرد على مين؟', value:s.mode, options: WA_MODES.map(m => ({ value:m[0], label:m[1] })) },
+    { key:'nums', type:'text', label:'أرقام التجربة (بينهم مسافة)', value:s.testNumbers.join(' '), optional:true },
+    { key:'pct', type:'int', label:'نسبة العربون %', value:s.depositPct, min:5, max:100 },
+    { key:'max', type:'int', label:'أقصى ردود في اليوم', value:s.maxRepliesPerDay, min:10, max:5000 }] }); if(!r) return;
+  _waDo(async () => { await waCall('/api/settings', { mode:r.mode, testNumbers: String(r.nums || '').split(/[\s,،]+/).filter(Boolean), depositPct:Number(r.pct), maxRepliesPerDay:Number(r.max) }); uiToast('اتحفظ ✓', 'ok'); await waLoad(true); });
+}
+async function waConfirm(id){
+  const o = _waOrder(id); if(!o) return;
+  const r = await uiDialog({ title:`✅ عربون طلب #${id}`, message:'افتح المحفظة أو إنستاباي وتأكد إن المبلغ دخل فعلاً. بعد التأكيد العميل هتوصله رسالة' + (_wa.shipping && _govNorm(o.data.governorate) !== _govNorm('القاهرة') ? '، والشحنة هتتبعت لشركة الشحن على طول.' : '.'), okText:'أيوه، الفلوس وصلت',
+    fields:[{ key:'a', type:'amount', label:'المبلغ اللي وصلك', value: (o.receipt && o.receipt.amount) || o.deposit, min:0, max:o.total }] }); if(!r) return;
+  await _waDo(async () => {
+    const x = await waCall(`/api/orders/${id}/confirm`, { received: Number(r.a) });
+    if(x.msgErr) uiToast('الطلب اتأكد، بس الرسالة ما وصلتش للعميل. كلّمه بنفسك.', 'warn');
+    if(x.ship && x.ship.error) uiToast('🚚 ' + x.ship.error, 'err'); else if(x.ship && x.ship.tracking) uiToast('🚚 الشحنة اتبعتت: ' + x.ship.tracking, 'ok');
+    await waLoad(true); if(_waOrder(id)) waToSale(id);
+  });
+}
+async function waAct(id, act){
+  if(!await uiConfirm(act === 'reject' ? 'الفلوس ما وصلتش؟\nالعميل هتوصله رسالة تطلب منه يتأكد ويبعت الصورة تاني.' : `إلغاء طلب #${id}؟`)) return;
+  _waDo(async () => { const x = await waCall(`/api/orders/${id}/${act}`, {}); if(x.msgErr) uiToast('الرسالة ما وصلتش للعميل، كلّمه بنفسك.', 'warn'); await waLoad(true); });
+}
+async function waShip(id){ if(!await uiConfirm(`نبعت طلب #${id} لشركة الشحن؟`)) return; _waDo(async () => { try{ const x = await waCall(`/api/orders/${id}/ship`, {}); uiToast(x.tracking ? '🚚 ' + x.tracking : x.note, 'ok'); } finally { await waLoad(true); } }); }
+async function waTrack(id){ const r = await uiDialog({ title:'✍️ رقم التتبع', fields:[{ key:'t', type:'text', label:'الرقم من شركة الشحن أو اسم المندوب', required:true }] }); if(!r || !String(r.t).trim()) return; _waDo(async () => { await waCall(`/api/orders/${id}/ship`, { manual:String(r.t).trim() }); await waLoad(true); }); }
+function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
+function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
+function waChat(p){ _waDo(async () => { const l = await waCall('/api/chat/' + p); uiDialog({ alertOnly:true, title:'💬 المحادثة', message: l.map(m => `${m.dir === 'in' ? '👤' : '🤖'} ${m.body}`).join('\n\n') || 'مفيش رسايل', okText:'قفل' }); }); }
+function _waShipRow(o){ const d = o.data; return { 'رقم الطلب': 'TM-' + o.id, 'الاسم': d.name, 'الموبايل': d.phone, 'المحافظة': d.governorate, 'العنوان': d.address, 'المحتوى': d.lines.map(l => `${l.qty} × ${l.label}`).join(' + '), 'التحصيل': o.total - (o.received || 0) }; }
+function waCopyShip(id){ const o = _waOrder(id); if(o) uiCopy(Object.entries(_waShipRow(o)).map(([k, v]) => `${k}: ${v}`).join('\n'), '📋 بيانات الشحن'); }
+function waSheetCsv(list){
+  const rows = list.map(_waShipRow), keys = Object.keys(rows[0] || {});
+  const cell = (v, k) => { v = String(v); if(k === 'الموبايل') return `"=""${v.replace(/\D/g, '')}"""`; if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };   // الصفر اللي في أول الموبايل ما يضيعش في إكسل
+  return '\ufeff' + [keys.map(k => `"${k}"`).join(','), ...rows.map(r => keys.map(k => cell(r[k], k)).join(','))].join('\r\n');
+}
+function waSheet(){ const l = waToShip(); if(!l.length) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([waSheetCsv(l)], { type:'text/csv;charset=utf-8' })); a.download = `شحن_${todayLocal()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+// بيجهّز «تسجيل بيع» من الطلب — ومازن هو اللي بيضغط «✔ تأكيد البيع»
+function waToSale(id){
+  const o = _waOrder(id); if(!o) return; if(waSaleOf(id)){ uiToast('الطلب ده متسجل بيعة قبل كده', 'info'); return; }
+  if(typeof SALE_CART !== 'undefined' && SALE_CART.length){ uiToast('في سلة مفتوحة في «تسجيل بيع». خلّصها أو فضّيها، وبعدها اضغط «🧾 سجّل البيعة».', 'warn'); return; }
+  const d = o.data, dg = p => _uiDigits(p).replace(/\D/g, '').replace(/^0?20(?=1\d{9}$)/, '0');
+  let c = (DATA.customers || []).find(x => x.phone && dg(x.phone) === d.phone);
+  if(!c){ c = { id: uid(), name:d.name, phone:d.phone, contactMethod:'واتساب', storeType:'عميل فردي', governorate:d.governorate, address:d.address, status:'كاش', notes:'', dateAdded: todayLocal() }; DATA.customers.push(c); saveData(DATA); }
+  else if(!c.governorate || !custAddress(c)){ c.governorate = c.governorate || d.governorate; if(!custAddress(c)) setCustAddress(c, d.address); saveData(DATA); }
+  populateSelects(); saleAgainFor(c.id); setSaleMode('bali');
+  const stands = d.lines.filter(l => !l.ball), fire = e => { e.dispatchEvent(new Event('input', { bubbles:true })); e.dispatchEvent(new Event('change', { bubbles:true })); };
+  let ok = stands.length === d.lines.length;
+  if(stands.length){
+    setBaliEntry('grid');
+    stands.forEach(l => { const r = _bsgRows().find(x => x.type === l.app); if(!r){ ok = false; return; } r.el.querySelector('.bsg-p').value = l.sum / l.qty; const q = r.el.querySelector('.bsg-q'); q.value = l.qty; fire(q); });
+  } else { setBaliEntry('normal'); const p = document.getElementById('salePrice'); p.value = o.total; fire(p); }
+  const src = document.getElementById('saleSource'); if(o.ad_id && Array.from(src.options).some(x => x.value === 'إعلانات فيسبوك')){ src.value = 'إعلانات فيسبوك'; fire(src); }
+  const os = document.getElementById('orderStatus'); os.value = 'تم التأكيد'; fire(os);
+  setFancyCheck('depositToggle', 'depositWrap', o.received > 0); toggleDepositField();
+  document.getElementById('depositAmount').value = o.received > 0 ? o.received : ''; updateDepositDisplay();
+  const n = document.getElementById('saleNotes'); n.value = _waTag(id) + (o.tracking ? ` — تتبع ${o.tracking}` : '') + (d.address && custAddress(c) !== d.address ? ` — التوصيل: ${d.governorate}، ${d.address}` : ''); fire(n); if(typeof window._saleNotesSync === 'function') window._saleNotesSync();
+  saleLiveSchedule();
+  uiToast(ok ? 'البيعة جاهزة. راجعها واضغط «✔ تأكيد البيع».' : 'كمّل الأصناف بإيدك: ' + d.lines.map(l => `${l.qty} × ${l.label}`).join(' + '), { type: ok ? 'ok' : 'warn', ms:7000 });
+}
+document.querySelector('.tabBtn[data-tab="wa"]').addEventListener('click', () => { renderWa(); if(waUrl()) waLoad(true); });
+setInterval(() => { try{ if(!document.hidden && waUrl() && !_waBusy && firebase.auth().currentUser) waLoad(true); }catch(e){} }, 60000);
 </script>
 </body>
 </html>
