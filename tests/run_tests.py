@@ -2015,7 +2015,7 @@ async def t_wa_inbox(b):
       saleLiveUpdate(); saleConfirmNow(); await wait(400);
       const s = DATA.sales[DATA.sales.length - 1]; out.sale = { n:DATA.sales.length - before.n, price:s.salePrice, dep:s.deposit, notes:s.notes, src:s.source, st:s.orderStatus, bali:before.bali - getBaliGrouped()['2.5 مل'].totalCount };
       showTab('wa'); await wait(200); out.linked = !!waSaleOf(7) && !waSaleOf(70) && box.textContent.includes('اتسجلت بيعة'); waToSale(7); out.noDup = currentTab() === 'wa';
-      out.csv = waSheetCsv(waToShip()); const c2 = DATA.customers.length; srv.orders.push(mk(9, 'confirmed', { received:225 })); await waLoad(true); waToSale(9); out.reuse = DATA.customers.length === c2;
+      out.csv = waSheetCsv(waToShip()); srv.orders.push(mk(11, 'review', { no_deposit:1, deposit:0, receipt:null, total:530, shipping:80, data:{ name:'سيد', phone:'01512345671', governorate:'القاهرة', address:'مدينة نصر شارع 9', mix:'رجالي', lines:[{ product:'S25M', qty:1, label:'استند 25 بلية وسط', app:T, sum:450 }] } })); await waLoad(true); out.nodep = box.textContent.includes('من غير عربون') && box.textContent.includes('كلّمته وأكد') && box.textContent.includes('منهم 80 شحن') && box.textContent.includes('رجالي'); Object.assign(srv.orders.find(o => o.id === 11), { status:'confirmed', received:0 }); await waLoad(true); waToSale(11); saleLiveUpdate(); out.shipIn = [document.getElementById('salePrice').value, document.getElementById('shippingPaidByCustomer').value, isDepositOn()]; saleConfirmNow(); await wait(400); { const z = DATA.sales[DATA.sales.length - 1]; out.nodepSale = [z.salePrice, z.shippingPaid, Number(z.deposit) || 0]; } showTab('wa'); await wait(100); const c2 = DATA.customers.length; srv.orders.push(mk(9, 'confirmed', { received:225 })); await waLoad(true); waToSale(9); out.reuse = DATA.customers.length === c2;
       return out; }""")
     check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
     check('📥 الرابط لازم https، والطلب بيروح بتوكن الدخول', r['badUrl'] and r['url'] == 'https://bot.example.dev' and r['auth'] == 'Bearer TOK', r)
@@ -2025,6 +2025,7 @@ async def t_wa_inbox(b):
     check('📥 «الفلوس وصلت» بيجهّز البيعة من غير ما يلمس المخزون', r['sent'] == 225 and r['tab'] == 'sale' and r['price'] == '900' and r['dep'] == '225' and r['notYet'] and r['cust'] == 1 and r['ship'] == '75', r)
     check('📥 «تأكيد البيع» سجّل البيعة بالعربون والمصدر ورقم الطلب، والبلي اتخصم 50', r['sale'] == {'n': 1, 'price': 900, 'dep': 225, 'notes': r['sale']['notes'], 'src': 'إعلانات فيسبوك', 'st': 'تم التأكيد', 'bali': 50} and 'واتساب #7' in (r['sale']['notes'] or ''), r['sale'])
     check('📥 الطلب اتربط بالبيعة ومينفعش يتسجل مرتين، والعميل القديم ما بيتكررش', r['linked'] and r['noDup'] and r['reuse'], r)
+    check('📥 طلب من غير عربون: التحذير والشحن والتشكيلة ظاهرين، والبيعة 530 منهم 80 شحن دفعهم العميل', r['nodep'] and r['shipIn'][1:] == ['80', False] and r['nodepSale'] == [530, 80, 0], [r['nodep'], r['shipIn'], r['nodepSale']])
     check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
     check('📥 من غير أخطاء', not errs, errs)
     await ctx.close()

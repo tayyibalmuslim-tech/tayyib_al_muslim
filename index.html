@@ -17451,20 +17451,22 @@ function _waCard(o){
   let h = `<div class="wa-card ${o.status}" data-wa="${o.id}"><div class="wa-top"><b>#${o.id} · ${_uiEsc(d.name)}</b><span class="muted">🕒 ${_uiEsc(waTime(o.receipt_at || o.created_at))}</span></div>
     <div class="wa-line">📱 بعت من: <b dir="ltr">${_uiEsc(o.phone)}</b>${'+2' + d.phone !== o.phone ? ` · للتواصل: <b dir="ltr">${_uiEsc(d.phone)}</b>` : ''}</div>
     <div class="wa-line">📍 ${_uiEsc(d.governorate)} — ${_uiEsc(d.address)}</div>
-    <div class="wa-line">🛍 ${d.lines.map(l => `${_waInt(l.qty)} × ${_uiEsc(l.label)}`).join(' + ')}</div>
-    <div class="wa-line">💰 الإجمالي <b>${_waInt(o.total)}</b> · العربون <b>${_waInt(o.received == null ? o.deposit : o.received)}</b>${o.received == null ? ' (مطلوب)' : ' ✓'} · الباقي <b>${_waInt(left)}</b></div>${o.ad_title || o.ad_id ? `<div class="wa-line muted">📣 ${_uiEsc(o.ad_title || o.ad_id)}</div>` : ''}`;
+    <div class="wa-line">🛍 ${d.lines.map(l => `${_waInt(l.qty)} × ${_uiEsc(l.label)}`).join(' + ')}${d.mix ? ` · 🌸 <b>${_uiEsc(d.mix)}</b>` : ''}</div>${d.note ? `<div class="wa-line">📝 طالب: ${_uiEsc(d.note)}</div>` : ''}
+    <div class="wa-line">💰 الإجمالي <b>${_waInt(o.total)}</b>${o.shipping ? ` (منهم ${_waInt(o.shipping)} شحن)` : ''} · العربون <b>${_waInt(o.received == null ? o.deposit : o.received)}</b>${o.received == null ? ' (مطلوب)' : ' ✓'} · الباقي <b>${_waInt(left)}</b></div>${o.ad_title || o.ad_id ? `<div class="wa-line muted">📣 ${_uiEsc(o.ad_title || o.ad_id)}</div>` : ''}`;
   if(o.status === 'review' && r) h += `<div class="wa-rec"><b>🧾 اللي في الصورة:</b> ${r.amount ? _waInt(r.amount) + ' جنيه' : 'المبلغ مش واضح'} · ${_uiEsc(r.app || '—')} · ${_uiEsc(r.date || 'من غير تاريخ')} · عملية ${_uiEsc(r.reference || '—')}
       ${o.flags.length ? `<ul>${o.flags.map(f => `<li>⚠️ ${_uiEsc(f)}</li>`).join('')}</ul>` : '<div style="color:var(--good)">البيانات متطابقة. برضه افتح المحفظة وتأكد إن المبلغ دخل.</div>'}<div class="wa-img"></div></div>`;
+  if(o.no_deposit) h += `<div class="wa-rec"><b>⚠️ من غير عربون</b><div>${o.status === 'review' ? 'كلّم العميل واتأكد إنه هيستلم قبل ما تأكد. بعد التأكيد الطلب بيتشحن.' : 'لو رفض الاستلام اضغط «↩ رفض الاستلام».'}</div></div>`;
   if(o.tracking) h += `<div class="wa-line">🚚 رقم التتبع: <b dir="ltr">${_uiEsc(o.tracking)}</b></div>`;
   else if(o.ship_note) h += `<div class="wa-line" style="color:var(--bad)">🚚 ${_uiEsc(o.ship_note)}</div>`;
   h += '<div class="wa-btns">';
-  if(o.status === 'review') h += b(`waConfirm(${o.id})`, '✅ الفلوس وصلت', ' ') + b(`waImage(${o.id})`, '🖼 الصورة') + b(`waAct(${o.id},'reject')`, 'الفلوس ما وصلتش');
+  if(o.status === 'review' && o.no_deposit) h += `<a class="btn small" href="tel:${String(d.phone).replace(/\D/g, '')}">📞 كلّمه</a>` + b(`waConfirm(${o.id})`, '✅ كلّمته وأكد');
+  else if(o.status === 'review') h += b(`waConfirm(${o.id})`, '✅ الفلوس وصلت', ' ') + b(`waImage(${o.id})`, '🖼 الصورة') + b(`waAct(${o.id},'reject')`, 'الفلوس ما وصلتش');
   if(o.status === 'awaiting') h += b(`waConfirm(${o.id})`, '✅ دفع بطريقة تانية');
   if(o.status === 'awaiting' || o.status === 'review') h += b(`waAct(${o.id},'cancel')`, '❌ إلغاء');
   if(o.status === 'confirmed'){
     h += sale ? '<span class="pill">✓ اتسجلت بيعة</span>' : b(`waToSale(${o.id})`, '🧾 سجّل البيعة', ' ');
     if(!o.tracking && !cairo) h += (_wa.shipping ? b(`waShip(${o.id})`, '🚚 ابعت لشركة الشحن') : '') + b(`waTrack(${o.id})`, '✍️ رقم تتبع');
-    h += b(`waCopyShip(${o.id})`, '📋 بيانات الشحن');
+    h += b(`waCopyShip(${o.id})`, '📋 بيانات الشحن') + b(`waAct(${o.id},'returned')`, '↩ رفض الاستلام');
   }
   return h + b(`waChat('${/^\+?\d+$/.test(o.phone) ? o.phone : ''}')`, '💬 المحادثة') + '</div></div>';
 }
@@ -17485,7 +17487,7 @@ function renderWa(){
     + sec('🧾 راجع التحويل', rev, 'مفيش تحويلات مستنية مراجعة ✅')
     + `<div class="card"><h2>🙋 عملاء محتاجينك (${hum.length})</h2>${hum.length ? hum.filter(x => /^\+?\d+$/.test(x.phone)).map(x => `<div class="wa-card"><div class="wa-top"><b>${_uiEsc(x.name || 'عميل')}</b><span class="muted">${_uiEsc(waTime(x.last_at))}</span></div><div class="wa-line">📱 <b dir="ltr">${x.phone}</b> · ${_uiEsc(x.needs_human)}</div><div class="wa-btns"><a class="btn small" href="https://wa.me/${x.phone.replace('+', '')}" target="_blank" rel="noopener">رد عليه</a><button type="button" class="btn small secondary" onclick="waChat('${x.phone}')">💬 المحادثة</button><button type="button" class="btn small secondary" onclick="waResume('${x.phone}')">🤖 رجّعه للبوت</button></div></div>`).join('') : '<p class="muted">مفيش حد مستنيك ✅</p>'}</div>`
     + sec('📦 اتأكدت ومحتاجة شغل', todo, 'مفيش') + sec('⏳ مستنيين العربون', aw, 'مفيش') + (done.length ? sec('✔ خلصت', done, '') : '')
-    + `<div class="card"><h2>📊 آخر 30 يوم</h2><div class="table-wrap"><table><tr><th>الإعلان</th><th>عملاء</th><th>طلبات متأكدة</th><th>مبيعات</th></tr>${_wa.ads.map(a => `<tr><td>${_uiEsc(a.ad)}</td><td>${_waInt(a.people)}</td><td>${_waInt(a.paid)}</td><td>${_waInt(a.sales)}</td></tr>`).join('')}</table></div><p>${_wa.categories.map(c => `<span class="pill" style="margin:2px">${_uiEsc(c.category)}: ${_waInt(c.n)}</span>`).join('')}</p></div>`;
+    + `<div class="card"><h2>📊 آخر 30 يوم</h2><div class="table-wrap"><table><tr><th>الإعلان</th><th>عملاء</th><th>طلبات متأكدة</th><th>مبيعات</th></tr>${_wa.ads.map(a => `<tr><td>${_uiEsc(a.ad)}</td><td>${_waInt(a.people)}</td><td>${_waInt(a.paid)}</td><td>${_waInt(a.sales)}</td></tr>`).join('')}</table></div><p>${_wa.categories.map(c => `<span class="pill" style="margin:2px">${_uiEsc(c.category)}: ${_waInt(c.n)}</span>`).join('')}</p>${(_wa.reasons || []).length ? `<p><b>ليه مترددين:</b> ${_wa.reasons.map(c => `<span class="pill" style="margin:2px">${_uiEsc(c.reason)}: ${_waInt(c.n)}</span>`).join('')}</p>` : ''}</div>`;
 }
 async function _waDo(fn){ if(_waBusy) return; _waBusy = true; try{ return await fn(); }catch(e){ uiToast(e.message, 'err'); }finally{ _waBusy = false; } }
 const _waOrder = id => _wa && _wa.orders.find(o => o.id === id);
@@ -17500,14 +17502,14 @@ async function waSettings(){
   const r = await uiDialog({ title:'⚙️ إعدادات البوت', okText:'حفظ', fields:[
     { key:'mode', type:'choice', label:'البوت يرد على مين؟', value:s.mode, options: WA_MODES.map(m => ({ value:m[0], label:m[1] })) },
     { key:'nums', type:'text', label:'أرقام التجربة (بينهم مسافة)', value:s.testNumbers.join(' '), optional:true },
-    { key:'pct', type:'int', label:'نسبة العربون %', value:s.depositPct, min:5, max:100 },
+    { key:'pct', type:'int', label:'نسبة العربون % (للطلبات الأكبر من 500 ج)', value:s.depositPct, min:5, max:100 },
     { key:'max', type:'int', label:'أقصى ردود في اليوم', value:s.maxRepliesPerDay, min:10, max:5000 }] }); if(!r) return;
   _waDo(async () => { await waCall('/api/settings', { mode:r.mode, testNumbers: String(r.nums || '').split(/[\s,،]+/).filter(Boolean), depositPct:Number(r.pct), maxRepliesPerDay:Number(r.max) }); uiToast('اتحفظ ✓', 'ok'); await waLoad(true); });
 }
 async function waConfirm(id){
   const o = _waOrder(id); if(!o) return;
-  const r = await uiDialog({ title:`✅ عربون طلب #${id}`, message:'افتح المحفظة أو إنستاباي وتأكد إن المبلغ دخل فعلاً. بعد التأكيد العميل هتوصله رسالة' + (_wa.shipping && _govNorm(o.data.governorate) !== _govNorm('القاهرة') ? '، والشحنة هتتبعت لشركة الشحن على طول.' : '.'), okText:'أيوه، الفلوس وصلت',
-    fields:[{ key:'a', type:'amount', label:'المبلغ اللي وصلك', value: (o.receipt && o.receipt.amount) || o.deposit, min:0, max:o.total }] }); if(!r) return;
+  const r = await uiDialog({ title: o.no_deposit ? `✅ طلب #${id} من غير عربون` : `✅ عربون طلب #${id}`, message:(o.no_deposit ? 'متأكدش غير لو كلّمت العميل وقالك إنه هيستلم. بعد' : 'افتح فودافون كاش وتأكد إن المبلغ دخل فعلاً. بعد التأكيد العميل هتوصله رسالة') + (_wa.shipping && _govNorm(o.data.governorate) !== _govNorm('القاهرة') ? '، والشحنة هتتبعت لشركة الشحن على طول.' : '.'), okText: o.no_deposit ? 'كلّمته وأكد' : 'أيوه، الفلوس وصلت',
+    fields:[{ key:'a', type:'amount', label:'المبلغ اللي وصلك', value: o.no_deposit ? 0 : (o.receipt && o.receipt.amount) || o.deposit, min:0, max:o.total }] }); if(!r) return;
   await _waDo(async () => {
     const x = await waCall(`/api/orders/${id}/confirm`, { received: Number(r.a) });
     if(x.msgErr) uiToast('الطلب اتأكد، بس الرسالة ما وصلتش للعميل. كلّمه بنفسك.', 'warn');
@@ -17516,7 +17518,7 @@ async function waConfirm(id){
   });
 }
 async function waAct(id, act){
-  if(!await uiConfirm(act === 'reject' ? 'الفلوس ما وصلتش؟\nالعميل هتوصله رسالة تطلب منه يتأكد ويبعت الصورة تاني.' : `إلغاء طلب #${id}؟`)) return;
+  if(!await uiConfirm(act === 'returned' ? `العميل رفض استلام طلب #${id}؟\nالبوت مش هيشحنله من غير عربون تاني. ولو البيعة اتسجلت، إلغيها من سجل المبيعات.` : act === 'reject' ? 'الفلوس ما وصلتش؟\nالعميل هتوصله رسالة تطلب منه يتأكد ويبعت الصورة تاني.' : `إلغاء طلب #${id}؟`)) return;
   _waDo(async () => { const x = await waCall(`/api/orders/${id}/${act}`, {}); if(x.msgErr) uiToast('الرسالة ما وصلتش للعميل، كلّمه بنفسك.', 'warn'); await waLoad(true); });
 }
 async function waShip(id){ if(!await uiConfirm(`نبعت طلب #${id} لشركة الشحن؟`)) return; _waDo(async () => { try{ const x = await waCall(`/api/orders/${id}/ship`, {}); uiToast(x.tracking ? '🚚 ' + x.tracking : x.note, 'ok'); } finally { await waLoad(true); } }); }
@@ -17524,7 +17526,7 @@ async function waTrack(id){ const r = await uiDialog({ title:'✍️ رقم ال
 function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
 function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
 function waChat(p){ _waDo(async () => { const l = await waCall('/api/chat/' + p); uiDialog({ alertOnly:true, title:'💬 المحادثة', message: l.map(m => `${m.dir === 'in' ? '👤' : '🤖'} ${m.body}`).join('\n\n') || 'مفيش رسايل', okText:'قفل' }); }); }
-function _waShipRow(o){ const d = o.data; return { 'رقم الطلب': 'TM-' + o.id, 'الاسم': d.name, 'الموبايل': d.phone, 'المحافظة': d.governorate, 'العنوان': d.address, 'المحتوى': d.lines.map(l => `${l.qty} × ${l.label}`).join(' + '), 'التحصيل': o.total - (o.received || 0) }; }
+function _waShipRow(o){ const d = o.data; return { 'رقم الطلب': 'TM-' + o.id, 'الاسم': d.name, 'الموبايل': d.phone, 'المحافظة': d.governorate, 'العنوان': d.address, 'المحتوى': d.lines.map(l => `${l.qty} × ${l.label}`).join(' + ') + (d.mix ? ` (${d.mix})` : ''), 'التحصيل': o.total - (o.received || 0) }; }
 function waCopyShip(id){ const o = _waOrder(id); if(o) uiCopy(Object.entries(_waShipRow(o)).map(([k, v]) => `${k}: ${v}`).join('\n'), '📋 بيانات الشحن'); }
 function waSheetCsv(list){
   const rows = list.map(_waShipRow), keys = Object.keys(rows[0] || {});
@@ -17546,12 +17548,13 @@ function waToSale(id){
   if(stands.length){
     setBaliEntry('grid');
     stands.forEach(l => { const r = _bsgRows().find(x => x.type === l.app); if(!r){ ok = false; return; } r.el.querySelector('.bsg-p').value = l.sum / l.qty; const q = r.el.querySelector('.bsg-q'); q.value = l.qty; fire(q); });
-  } else { setBaliEntry('normal'); const p = document.getElementById('salePrice'); p.value = o.total; fire(p); }
+  } else { setBaliEntry('normal'); const p = document.getElementById('salePrice'); p.value = o.total - (o.shipping || 0); fire(p); }
+  document.getElementById('shippingPaidByCustomer').value = o.shipping || 0;   // 🚚 الشحن اللي دفعه العميل
   const src = document.getElementById('saleSource'); if(o.ad_id && Array.from(src.options).some(x => x.value === 'إعلانات فيسبوك')){ src.value = 'إعلانات فيسبوك'; fire(src); }
   const os = document.getElementById('orderStatus'); os.value = 'تم التأكيد'; fire(os);
   setFancyCheck('depositToggle', 'depositWrap', o.received > 0); toggleDepositField();
   document.getElementById('depositAmount').value = o.received > 0 ? o.received : ''; updateDepositDisplay();
-  const n = document.getElementById('saleNotes'); n.value = _waTag(id) + (o.tracking ? ` — تتبع ${o.tracking}` : '') + (d.address && custAddress(c) !== d.address ? ` — التوصيل: ${d.governorate}، ${d.address}` : ''); fire(n); if(typeof window._saleNotesSync === 'function') window._saleNotesSync();
+  const n = document.getElementById('saleNotes'); n.value = _waTag(id) + (d.mix ? ` — ${d.mix}` : '') + (d.note ? ` — طالب: ${d.note}` : '') + (o.tracking ? ` — تتبع ${o.tracking}` : '') + (d.address && custAddress(c) !== d.address ? ` — التوصيل: ${d.governorate}، ${d.address}` : ''); fire(n); if(typeof window._saleNotesSync === 'function') window._saleNotesSync();
   saleLiveSchedule();
   uiToast(ok ? 'البيعة جاهزة. راجعها واضغط «✔ تأكيد البيع».' : 'كمّل الأصناف بإيدك: ' + d.lines.map(l => `${l.qty} × ${l.label}`).join(' + '), { type: ok ? 'ok' : 'warn', ms:7000 });
 }
