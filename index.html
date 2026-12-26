@@ -6376,11 +6376,11 @@ async function dlFinishFromDash(id){
   const s = (DATA.sales || []).find(x => x.id === id); if(!s) return;
   if(s.status === 'منتهي'){ uiToast('الطلب ده منتهي بالفعل', 'info'); return; }
   if(s.orderStatus === 'ملغي'){ uiToast('الطلب ده ملغي', 'info'); return; }
-  const viaCourier = !!(s.courier && s.courier.date);
+  const viaCourier = !!(s.courier && s.courier.date) || !!s.waTrack, co = (s.courier && s.courier.company) || s.waCo || '';
   const oldShip = Number(s.shippingTotal) || 0;
   const { remaining } = dlSaleMoney(s);
   const fields = [{ key: 'date', type: 'date', label: '📅 خلص يوم', value: todayLocal() }];
-  if(viaCourier) fields.push({ key: 'ship', type: 'amount', label: `🚚 سعر الشحن الفعلي${s.courier.company ? ` (${s.courier.company})` : ''} — جنيه`, value: oldShip, min: 0, required: true,
+  if(viaCourier) fields.push({ key: 'ship', type: 'amount', label: `🚚 سعر الشحن الفعلي${co ? ` (${co})` : ''} — جنيه`, value: oldShip, min: 0, required: true,
     hint: `المتسجل في البيعة: ${fmt(oldShip)} جنيه — لو مختلف اكتب اللي اتدفع فعلاً والربح هيتظبط` });
   const r = await uiDialog({ title: '✔ الطلب خلص؟', okText: '✔ خلص', cancelText: 'لأ',
     message: `${s.customer || '—'} — ${dlProductLabel(s)}\nهيتحوّل «منتهي»${remaining > 0.01 && !s.isPartialPayment ? ` وهيدخل الخزنة ${fmt(remaining)} جنيه المتبقيين` : ''}.`,
@@ -6392,7 +6392,7 @@ async function dlFinishFromDash(id){
     if(isFinite(act) && act >= 0 && Math.abs(act - oldShip) > 0.004){
       const d = saleSetActualShipping(s, act, r.date || todayLocal());
       shipNote = ` · 🚚 الشحن ${fmt(oldShip)}←${fmt(act)} (الربح ${d > 0 ? '−' : '+'}${fmt(Math.abs(d))})`;
-    } else if(isFinite(act) && act >= 0){ s.courier.actualCost = act; }
+    } else if(isFinite(act) && act >= 0 && s.courier){ s.courier.actualCost = act; }
   }
   _applySaleStatus(s, 'منتهي', r.date || todayLocal());
   _dlRefresh();
@@ -17463,6 +17463,7 @@ function _waCard(o){
   if(o.no_deposit) h += `<div class="wa-rec"><b>⚠️ من غير عربون</b><div>${o.status === 'review' ? 'كلّم العميل واتأكد إنه هيستلم قبل ما تأكد. بعد التأكيد الطلب بيتشحن.' : 'لو رفض الاستلام اضغط «↩ رفض الاستلام».'}</div></div>`;
   if(o.tracking) h += `<div class="wa-line">🚚 رقم التتبع: <b dir="ltr">${_uiEsc(o.tracking)}</b></div>`;
   else if(o.ship_note) h += `<div class="wa-line" style="color:var(--bad)">🚚 ${_uiEsc(o.ship_note)}</div>`;
+  if(o.ship_cost != null && !_waDead(o)){ const net = o.ship_cost - (o.shipping || 0); h += `<div class="wa-line">🚚 ${o.ship_src === 'bosta' ? 'شحن بوسطة' : 'الشحن'}: <b>${fmt(o.ship_cost)}</b> جنيه${net > 0.004 ? ` · عليك <b style="color:var(--bad)">${fmt(net)}</b>` : ' · العميل دافعه'}</div>`; }
   if(sale && !_waDead(o)) h += `<div class="wa-line">🧾 متسجل بيعة: <b>${_uiEsc(sale.orderStatus || 'تم التأكيد')}</b> · <b>${_uiEsc(sale.status)}</b>${sp ? ' · <span style="color:var(--bad)">السبراي لسه ما اتخصمش، فالربح ظاهر أكبر</span>' : ''}</div>`;
   const days = o.status === 'awaiting' ? Math.floor((Date.now() - (o.receipt_at || o.created_at)) / 864e5) : 0;
   if(days >= 2) h += `<div class="wa-rec"><b>⏰ بقاله ${days === 2 ? 'يومين' : days <= 10 ? days + ' أيام' : days + ' يوم'} من غير عربون</b><div>كلّمه بنفسك. لو مش هيكمّل، «❌ إلغاء» بيرجّع البضاعة المحجوزة.</div></div>`;
@@ -17476,7 +17477,8 @@ function _waCard(o){
   if(sp) h += b(`waPickSpray(${o.id})`, '✨ اختار السبراي من المخزون');
   if(o.status === 'confirmed'){
     if(sale && !saleIsConfirmed(sale) && sale.orderStatus !== 'طلب التأجيل') h += b(`waFinish(${o.id})`, '✅ أكّد البيعة', ' ');
-    if(!o.tracking && !cairo) h += (_wa.shipping ? b(`waShip(${o.id})`, '🚚 ابعت لشركة الشحن') : '') + b(`waTrack(${o.id})`, '✍️ رقم تتبع');
+    if(!o.tracking && !cairo) h += (_wa.shipping ? b(`waShip(${o.id})`, '🚚 ابعت لشركة الشحن') : '') + b(`waTrack(${o.id})`, '✍️ التتبع والتكلفة');
+    else if(o.tracking && !(sale && sale.status === 'منتهي')) h += b(`waTrack(${o.id})`, '✏️ التتبع والتكلفة');
     h += b(`waCopyShip(${o.id})`, '📋 بيانات الشحن') + b(`waAct(${o.id},'returned')`, '↩ رفض الاستلام');
   }
   h += b(`waAct(${o.id},'cancel')`, '❌ إلغاء');
@@ -17541,14 +17543,21 @@ async function waAct(id, act){
   }
   if(!await uiConfirm(act === 'returned' ? `العميل رفض استلام طلب #${id}؟\nالبوت مش هيشحنله من غير عربون تاني.` : act === 'reject' ? 'الفلوس ما وصلتش؟\nالعميل هتوصله رسالة تطلب منه يتأكد ويبعت الصورة تاني.' : `إلغاء طلب #${id}؟${s ? '\nالبيعة هتتلغي معاه والبضاعة ترجع المخزون.' : ''}${o.status === 'review' && o.receipt ? '\nلو الفلوس كانت وصلت فعلاً، رجّعها للعميل بنفسك.' : ''}`)) return;
   await _waDo(async () => {
-    const x = await waCall(`/api/orders/${id}/${act}`, act === 'reject' ? {} : { sale:true }); if(x.msgErr) uiToast('الرسالة ما وصلتش للعميل، كلّمه بنفسك.', 'warn');
+    const x = await waCall(`/api/orders/${id}/${act}`, act === 'reject' ? {} : { sale:true }); _waCourier(o, x); if(x.msgErr) uiToast('الرسالة ما وصلتش للعميل، كلّمه بنفسك.', 'warn');
     if(act !== 'reject'){ const n = _waOrder(id); if(n) Object.assign(n, { status: act === 'returned' ? 'returned' : 'cancelled', sale_state:'cancelled' }); if(s) await cancelOrReturnSale(s.id, 'اتلغى من «طلبات واتساب»'); }
     await waLoad(true);
   });
 }
 async function waDrop(id){ const s = waSaleOf(id); if(s) await cancelOrReturnSale(s.id); renderWa(); }
-async function waShip(id){ if(!await uiConfirm(`نبعت طلب #${id} لشركة الشحن؟`)) return; _waDo(async () => { try{ const x = await waCall(`/api/orders/${id}/ship`, {}); uiToast(x.tracking ? '🚚 ' + x.tracking : x.note, 'ok'); } finally { await waLoad(true); } }); }
-async function waTrack(id){ const r = await uiDialog({ title:'✍️ رقم التتبع', fields:[{ key:'t', type:'text', label:'الرقم من شركة الشحن أو اسم المندوب', required:true }] }); if(!r || !String(r.t).trim()) return; _waDo(async () => { await waCall(`/api/orders/${id}/ship`, { manual:String(r.t).trim() }); await waLoad(true); }); }
+async function waShip(id){ if(!await uiConfirm(`نبعت طلب #${id} لشركة الشحن؟`)) return; _waDo(async () => { try{ const x = await waCall(`/api/orders/${id}/ship`, {}); uiToast(x.tracking ? `🚚 ${x.tracking}${x.cost != null ? ` · تكلفتها ${fmt(x.cost)} جنيه` : ' · بوسطة ما بعتتش التكلفة، اكتبها من «التتبع والتكلفة»'}` : x.note, 'ok'); } finally { await waLoad(true); } }); }
+async function waTrack(id){
+  const o = _waOrder(id), sl = waSaleOf(id); if(!o) return;
+  const r = await uiDialog({ title:'✍️ التتبع والتكلفة', fields:[
+    { key:'t', type:'text', label:'رقم التتبع أو اسم المندوب', value: o.tracking || '', required:true },
+    { key:'c', type:'amount', label:'🚚 تكلفة الشحن للطلب ده (جنيه)', value: o.ship_cost != null ? o.ship_cost : sl ? Number(sl.shippingTotal) || 0 : '', min:0, hint:'اللي هتدفعه لشركة الشحن فعلاً. الربح بيتظبط عليها.' }] });
+  if(!r || !String(r.t).trim()) return; const c = String(r.c == null ? '' : r.c).trim();
+  _waDo(async () => { await waCall(`/api/orders/${id}/ship`, { manual:String(r.t).trim(), cost: c === '' ? null : Number(_uiDigits(c)) }); await waLoad(true); });
+}
 function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
 function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
 function waChat(p){ _waDo(async () => { const l = await waCall('/api/chat/' + p); uiDialog({ alertOnly:true, title:'💬 المحادثة', message: l.map(m => `${m.dir === 'in' ? '👤' : '🤖'} ${m.body}`).join('\n\n') || 'مفيش رسايل', okText:'قفل' }); }); }
@@ -17627,6 +17636,22 @@ function _waUpdate(o, s){
   const note = _waNote(o); if(note !== s.waNote){ if((s.notes || '') === (s.waNote || '')) s.notes = note; s.waNote = note; ch = true; }
   return ch;
 }
+// 🚚 v62: تكلفة الشحن بتختلف من طلب للتاني: اللي بترجع من بوسطة (أو تكتبها مع رقم التتبع) بتتحط على البيعة نفسها
+function _waShipCost(o, s){
+  let ch = false; if(!s || s.orderStatus === 'ملغي' || s.status === 'منتهي') return ch;
+  if(o.tracking && s.waTrack !== o.tracking){ s.waTrack = o.tracking; s.waCo = o.ship_src === 'bosta' ? 'بوسطة' : ''; ch = true; }
+  if(o.ship_cost != null && s.waShip !== o.ship_cost){
+    saleSetActualShipping(s, o.ship_cost); s.waShip = o.ship_cost; ch = true;
+    if((Number(s.deposit) || 0) > 0.01) setSaleDepositEvent(s, s.deposit, s.depositDate);
+  }
+  return ch;
+}
+// الطلب اتلغى عند البوت ← نشوف بوسطة لغت الشحنة ولا لأ
+function _waCourier(o, x){
+  if(x && x.courier && x.courier.ok) uiToast(`🚚 شحنة بوسطة رقم ${o.tracking} اتلغت كمان.`, 'ok');
+  else if(x && x.courier) uiToast(`⚠️ الطلب اتلغى عندك، بس بوسطة ما ألغتش الشحنة ${o.tracking}. الغيها من لوحة بوسطة بسرعة.\n${_waClean(x.courier.error)}`, { type:'err', ms:15000 });
+  return !!(x && x.courier);
+}
 function _waRefresh(){ try{ renderSalesLog(); }catch(e){} if(currentTab() !== 'sale' && currentTab() !== 'wa') refreshActiveTab(); else if(currentTab() === 'wa'){ try{ populateSelects(); }catch(e){} } }
 // بتشتغل بعد كل تحديث للصندوق: بتخلّي الطلبات والبيعات زي بعض
 async function waReconcile(){
@@ -17637,10 +17662,10 @@ async function waReconcile(){
       const s = waSaleAny(o), off = !!s && s.orderStatus === 'ملغي', gone = !s && (DATA.deletedSales || []).some(x => x && _waMine(x.sale, o));
       try{
         if(_waPending(o) && !s && !gone && o.sale_state !== 'done'){ if(await waRecord(o)) added.push(o); }
-        else if(s && !off && !_waDead(o)){ if(_waUpdate(o, s)){ saveData(DATA); ch = true; } if(o.sale_state === 'taking'){ await waCall(`/api/orders/${o.id}/sale`, { step:'done', by:_waMe }); o.sale_state = 'done'; } }
+        else if(s && !off && !_waDead(o)){ if([_waUpdate(o, s), _waShipCost(o, s)].some(Boolean)){ saveData(DATA); ch = true; } if(o.sale_state === 'taking'){ await waCall(`/api/orders/${o.id}/sale`, { step:'done', by:_waMe }); o.sale_state = 'done'; } }
         else if((off || (gone && Date.now() > _waHold)) && !_waDead(o)){   // البيعة اتلغت أو اتمسحت هنا ← الطلب يتلغي هناك
           const back = o.status === 'confirmed' && s && (s.waReturned || s.status !== 'تجهيز');
-          await waCall(`/api/orders/${o.id}/${back ? 'returned' : 'cancel'}`, { sale:true }); o.status = back ? 'returned' : 'cancelled'; o.sale_state = 'cancelled'; cut.push(o);
+          const x = await waCall(`/api/orders/${o.id}/${back ? 'returned' : 'cancel'}`, { sale:true }); o.courierDone = _waCourier(o, x); o.status = back ? 'returned' : 'cancelled'; o.sale_state = 'cancelled'; cut.push(o);
         }
         else if(_waDead(o) && s && !off && o.sale_state === 'done' && !_waOdd(s)){   // العميل لغى أو عدّل الطلب ← البيعة تتلغي هنا
           await waCall(`/api/orders/${o.id}/sale`, { step:'undo', by:_waMe }); o.sale_state = 'cancelled';
@@ -17651,7 +17676,7 @@ async function waReconcile(){
   } finally { _waRec = false; }
   if(added.length || cut.length || ch) _waRefresh();
   if(added.length) uiToast(added.length === 1 ? `📥 طلب واتساب #${added[0].id} اتسجل بيعة «لم يتم التأكيد»: ${_waInt(added[0].total)} جنيه` : `📥 ${added.length} طلبات واتساب اتسجلوا بيعات «لم يتم التأكيد»`, 'ok');
-  cut.forEach(o => uiToast(`🔗 طلب واتساب #${o.id} اتلغى مع البيعة.${o.tracking ? ' الشحنة اتبعتت، الغيها من شركة الشحن كمان.' : ' العميل ما بيوصلوش رسالة، بلّغه لو محتاج.'}`, { type: o.tracking ? 'warn' : 'info', ms:7000 }));
+  cut.forEach(o => uiToast(`🔗 طلب واتساب #${o.id} اتلغى مع البيعة.${o.courierDone ? '' : o.tracking && o.status !== 'returned' ? ' الشحنة اتبعتت، الغيها من شركة الشحن كمان.' : ' العميل ما بيوصلوش رسالة، بلّغه لو محتاج.'}`, { type: o.tracking && !o.courierDone && o.status !== 'returned' ? 'warn' : 'info', ms:7000 }));
 }
 // بيعة ما ينفعش تتلغي لوحدها: متأكدة، أو عليها عربون، أو اتحركت من «تجهيز»
 function _waOdd(s){ return saleIsConfirmed(s) || (Number(s.deposit) || 0) > 0.01 || s.status !== 'تجهيز'; }

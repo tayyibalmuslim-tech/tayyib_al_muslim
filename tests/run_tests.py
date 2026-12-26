@@ -2006,7 +2006,8 @@ async def t_wa_inbox(b):
         const dead = ['cancelled', 'returned'].includes(o.status);
         if(m[2] === 'sale'){ const st = o.sale_state, ok = body.step === 'take' ? !dead && (body.force || !st) : body.step === 'done' ? st === 'taking' : dead && st !== 'cancelled'; if(!ok) return R(409, { error:'جهاز تاني' }); o.sale_state = { take:'taking', done:'done', undo:'cancelled' }[body.step]; return R(200, { ok:true }); }
         if(m[2] === 'confirm'){ if(!['awaiting', 'review'].includes(o.status)) return R(409, { error:'اتأكد قبل كده' }); Object.assign(o, { status:'confirmed', received:body.received }); return R(200, { ok:true, ship:{ note:'x' }, msgErr:null }); }
-        if(m[2] === 'cancel' || m[2] === 'returned'){ if(dead) return R(409, { error:'ملغي' }); o.status = m[2] === 'cancel' ? 'cancelled' : 'returned'; if(body.sale) o.sale_state = 'cancelled'; return R(200, { ok:true }); }
+        if(m[2] === 'cancel' || m[2] === 'returned'){ if(dead) return R(409, { error:'ملغي' }); o.status = m[2] === 'cancel' ? 'cancelled' : 'returned'; if(body.sale) o.sale_state = 'cancelled'; return R(200, { ok:true, courier: o.ship_src === 'bosta' && m[2] === 'cancel' ? { ok:!srv.stopBad, error:'out for delivery' } : undefined }); }
+        if(m[2] === 'ship'){ if(body.manual) Object.assign(o, { tracking:body.manual, ship_cost:body.cost, ship_src:o.ship_src || 'manual' }); else Object.assign(o, { tracking:'778899', ship_cost:114.5, ship_src:'bosta' }); return R(200, { tracking:o.tracking, cost:o.ship_cost }); }
         return R(200, {}); };
       window.__uiAuto = { answer:'http://bad.com' }; await waSetup(); out.badUrl = !DATA.waBotUrl;
       window.__uiAuto = { answer:'https://bot.example.dev/' }; await waSetup(); await wait(200);
@@ -2055,6 +2056,14 @@ async def t_wa_inbox(b):
       await yes(() => waConfirm(12), '0'); out.nodepSale = [S(12)[0].salePrice, S(12)[0].shippingPaid, S(12)[0].deposit, cashOf(S(12)[0].id), S(12)[0].orderStatus];
       srv.orders.push(mk(18, 'confirmed', { received:225 })); await waLoad(true); out.csv = waSheetCsv(waToShip()); out.late = S(18).length; await yes(() => waForce(18)); out.late2 = [S(18).length, S(18)[0].orderStatus, S(18)[0].deposit];
       srv.orders.push(mk(19, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 49 * 36e5 }), mk(20, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 40 * 36e5 })); await waLoad(true); { const q = id => box.querySelector(`[data-wa="${id}"]`); out.late48 = [q(19).textContent.includes('يومين من غير عربون'), !!q(19).querySelector('a[href="https://wa.me/201512345670"]'), q(20).textContent.includes('من غير عربون'), S(19)[0].orderStatus]; }
+      // 🚚 تكلفة الشحن لكل طلب
+      { const toasts = [], T0 = window.uiToast; window.uiToast = uiToast = (m, o) => { toasts.push(String(m)); return T0(m, o); };
+        srv.orders.push(mk(21, 'confirmed', { received:225, tracking:'778899', ship_cost:114.5, ship_src:'bosta', shipping:0 }), mk(22, 'confirmed', { received:225 })); await waLoad(true); await yes(() => waForce(21)); await waLoad(true); await waLoad(true); await wait(200);
+        let s = S(21)[0]; const base = s.cost - s.shippingTotal; out.ship = [s.shippingTotal, Math.round((s.salePrice - s.cost - s.profit) * 100), s.waCo, s.history.filter(h => h.status === 'سعر الشحن الفعلي').length, box.querySelector('[data-wa="21"]').textContent.includes('شحن بوسطة: 114.5')];
+        O(21).ship_cost = 130; await waLoad(true); await wait(100); s = S(21)[0]; out.ship2 = [s.shippingTotal, Math.round((s.cost - s.shippingTotal - base) * 100)];
+        await yes(() => cancelOrReturnSale(S(21)[0].id), '1'); out.stop = [O(21).status, toasts.some(x => x.includes('778899 اتلغت كمان'))];
+        await yes(() => waForce(22)); await yes(() => waShip(22), true); s = S(22)[0]; out.sent = [O(22).tracking, s.shippingTotal, toasts.some(x => x.includes('تكلفتها 114.5'))];
+        srv.stopBad = true; await yes(() => cancelOrReturnSale(S(22)[0].id), '1'); srv.stopBad = false; out.stopBad = [O(22).status, S(22)[0].orderStatus, toasts.some(x => x.includes('بوسطة ما ألغتش'))]; window.uiToast = uiToast = T0; }
       out.xss2 = !window.__xss; showTab('log'); await wait(100); out.xss2 = out.xss2 && !window.__xss && !document.querySelector('#tab-log img[src="x"]');
       return out; }""")
     check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
@@ -2083,6 +2092,11 @@ async def t_wa_inbox(b):
     check('📥 طلب من غير عربون: التحذير والشحن والتشكيلة ظاهرين، والبيعة 530 منهم 80 شحن والخزنة ما اتغيرتش', r['nodep'] and r['nodepSale'] == [530, 80, 0, 0, 'تم التأكيد'], [r['nodep'], r['nodepSale']])
     check('🔗 طلب متأكد من غير بيعة: زرار «سجّل البيعة» بيسجلها متأكدة', r['late'] == 0 and r['late2'] == [1, 'تم التأكيد', 225], [r['late'], r['late2']])
     check('⏰ بعد يومين من غير عربون: تنبيه وزرار واتساب، والبيعة ما بتتلغيش لوحدها', r['late48'] == [True, True, False, 'لم يتم التأكيد'], r['late48'])
+    check('🚚 تكلفة بوسطة بتتحط على البيعة نفسها مرة واحدة، والربح مظبوط', r['ship'] == [114.5, 0, 'بوسطة', 1, True], r['ship'])
+    check('🚚 التكلفة اتغيرت: البيعة بتتظبط بالفرق بس', r['ship2'] == [130, 0], r['ship2'])
+    check('🚚 إلغاء البيعة بيلغي شحنة بوسطة', r['stop'] == ['cancelled', True], r['stop'])
+    check('🚚 زرار «ابعت لشركة الشحن» بيجيب التكلفة', r['sent'] == ['778899', 114.5, True], r['sent'])
+    check('🚚 بوسطة رفضت الإلغاء: تحذير واضح', r['stopBad'] == ['cancelled', 'ملغي', True], r['stopBad'])
     check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
     check('📥 من غير أخطاء', not errs, errs)
     await ctx.close()
