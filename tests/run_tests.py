@@ -1983,12 +1983,116 @@ def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
 
+async def t_wa_inbox(b):
+    """📥 v60: طلبات واتساب — الصندوق، التأكيد، تجهيز البيعة، وشيت الشحن (سيرفر البوت وهمي)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = [];
+      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK');
+      showTab('wa'); out.empty = document.getElementById('waBox').textContent.includes('اربط البوت') && document.querySelector('[data-badge="wa"]').hidden;
+      const T = 'استند 25 بلية وسط (2.5 مل)', d = DATA.standTypes[T];
+      DATA.saleSources = ['إعلانات فيسبوك', 'صديق', 'أخرى'];
+      DATA.baliBatches = DATA.baliBatches.filter(x => x.type !== '2.5 مل'); DATA.baliBatches.push({ id:'w25', type:'2.5 مل', oilName:'زيت تجربة', remaining:100, costPerUnit:6, dateMade:'2026-01-01' });
+      [d.frameSupply, d.packingSupply].forEach(n => { DATA.supplies[n] = { count:50, price:3 }; });
+      const mk = (id, st, x) => ({ id, phone:'+201512345670', status:st, total:900, deposit:225, received:null, flags:[], ad_id:'A1', ad_title:'إعلان <b>x</b>', created_at:Date.now(), receipt_at:Date.now(), tracking:null, ship_note:null, receipt:{ amount:225, app:'فودافون كاش', date:'2026-12-24', reference:'99' },
+        data:{ name:'أحمد <img src=x onerror=window.__xss=1>', phone:'01512345670', governorate:'الجيزة', address:'فيصل "شارع" 5', lines:[{ product:'S25M', qty:2, label:'استند 25 بلية وسط', app:T, sum:900 }] }, ...x });
+      const n0 = DATA.sales.length, c0 = DATA.customers.length;
+      const srv = { orders:[mk(7, 'review', { flags:['رقم المستلم مش رقمك'] }), mk(8, 'awaiting', { total:520, shipping:80, deposit:80, receipt:null, data:{ name:'منى', phone:'01512345678', governorate:'الجيزة', address:'الهرم شارع 1', mix:'حريمي', lines:[{ product:'BM', qty:20, label:'بلية وسط', app:null, ball:true, sum:440 }] } })], humans:[{ phone:'+201099999999', name:'سعيد', needs_human:'شكوى', last_at:Date.now() }], usage:{ today:3, monthReplies:40, monthUsd:0.1 }, categories:[{ category:'عايز يطلب', n:2 }], ads:[{ ad:'x', people:5, paid:1, sales:900 }], settings:{ mode:'test', testNumbers:[], depositPct:25, maxRepliesPerDay:500 }, shipping:false };
+      let down = false; const O = id => srv.orders.find(x => x.id === id);
+      window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op.body ? JSON.parse(op.body) : null; calls.push([String(u), op.method, op.headers.Authorization, op.body]);
+        if(down) throw new TypeError('Failed to fetch');
+        const R = (s, j) => ({ ok:s < 400, status:s, json: async () => JSON.parse(JSON.stringify(j)) }), m = p.match('^/api/orders/([0-9]+)/([a-z]+)$'), o = m && O(+m[1]);
+        if(p === '/api/inbox') return R(200, srv); if(p === '/api/receipt/7') return R(200, { mime:'image/png', b64:'iVBORw0KGgo=' }); if(!o) return R(404, { error:'x' });
+        const dead = ['cancelled', 'returned'].includes(o.status);
+        if(m[2] === 'sale'){ const st = o.sale_state, ok = body.step === 'take' ? !dead && (body.force || !st) : body.step === 'done' ? st === 'taking' : dead && st !== 'cancelled'; if(!ok) return R(409, { error:'جهاز تاني' }); o.sale_state = { take:'taking', done:'done', undo:'cancelled' }[body.step]; return R(200, { ok:true }); }
+        if(m[2] === 'confirm'){ if(!['awaiting', 'review'].includes(o.status)) return R(409, { error:'اتأكد قبل كده' }); Object.assign(o, { status:'confirmed', received:body.received }); return R(200, { ok:true, ship:{ note:'x' }, msgErr:null }); }
+        if(m[2] === 'cancel' || m[2] === 'returned'){ if(dead) return R(409, { error:'ملغي' }); o.status = m[2] === 'cancel' ? 'cancelled' : 'returned'; if(body.sale) o.sale_state = 'cancelled'; return R(200, { ok:true }); }
+        return R(200, {}); };
+      window.__uiAuto = { answer:'http://bad.com' }; await waSetup(); out.badUrl = !DATA.waBotUrl;
+      window.__uiAuto = { answer:'https://bot.example.dev/' }; await waSetup(); await wait(200);
+      const box = document.getElementById('waBox'); out.url = DATA.waBotUrl; out.auth = calls[0][2];
+      out.shown = box.textContent.includes('+201512345670') && box.textContent.includes('🕒') && box.textContent.includes('رقم المستلم مش رقمك') && box.textContent.includes('شكوى');
+      out.badge = !document.querySelector('#tabNav [data-badge="wa"]').hidden; out.xss = !window.__xss && !box.querySelector('.wa-card img');
+      out.overflow = document.documentElement.scrollWidth <= innerWidth + 1;
+      waImage(7); await wait(100); out.img = !!box.querySelector('.wa-img img');
+      const bali = () => getBaliGrouped()['2.5 مل'].totalCount, fr = () => DATA.supplies[d.frameSupply].count, S = id => DATA.sales.filter(s => s.waId === id), hit = (id, a) => calls.filter(c => c[0].endsWith(`/orders/${id}/${a}`)).length;
+      const cashOf = id => DATA.paymentEvents.filter(e => e.saleId === id).reduce((t, e) => t + e.amount, 0), yes = async (fn, answer) => { window.__uiAuto = { answer }; await fn(); await wait(350); };
+      const s7 = S(7)[0], s8 = S(8)[0];
+      out.auto = [DATA.sales.length - n0, S(7).length, s7.orderStatus, s7.status, s7.salePrice, s7.deposit, s7.source, s7.date === todayLocal(), O(7).sale_state, bali(), fr(), cashOf(s7.id), s7.notes.includes('واتساب #7'), saleCountsInProfit(s7), Math.round(s7.cost)];
+      out.balls = [s8.salePrice, s8.shippingPaid, s8.items[0].bottle, s8.qty, s8.orderStatus]; out.clean = !/[<>"]/.test(s7.customer + s7.notes + JSON.stringify(DATA.customers.slice(-2)).replace(/"/g, ''));
+      out.card = box.textContent.includes('متسجل بيعة: لم يتم التأكيد · تجهيز');
+      await waLoad(true); await waLoad(true); out.once = [DATA.sales.length - n0, bali(), DATA.customers.length - c0];
+      out.dash = dlUnconfirmedSales().filter(x => x.waId).length;
+      // تأكيد من الصندوق
+      await yes(() => waConfirm(7), '225'); { const s = S(7)[0]; out.conf = [JSON.parse(calls.find(c => c[0].endsWith('/7/confirm'))[3]).received, s.orderStatus, s.status, s.deposit, cashOf(s.id), s.deliveryDays, s.deliveryFrom === todayLocal(), DATA.sales.length - n0, bali(), currentTab()]; }
+      // تأكيد من سجل المبيعات ← نفس شاشة التأكيد
+      await yes(() => updateOrderStatus(S(8)[0].id, 'تم التأكيد'), '80'); out.confLog = [O(8).status, S(8)[0].orderStatus, S(8)[0].deposit, hit(8, 'confirm')];
+      // إلغاء قبل التأكيد من سجل المبيعات
+      srv.orders.push(mk(9, 'awaiting', { receipt:null }), mk(10, 'awaiting', { receipt:null }), mk(11, 'awaiting', { receipt:null }), mk(13, 'awaiting', { receipt:null })); await waLoad(true); out.b4 = [bali(), fr()];
+      await yes(() => cancelOrReturnSale(S(9)[0].id), 'غيّر رأيه'); out.cLog = [S(9)[0].orderStatus, O(9).status, hit(9, 'cancel'), bali(), S(9).length];
+      // إلغاء من الصندوق
+      await yes(() => waAct(10, 'cancel'), true); out.cBox = [S(10)[0].orderStatus, S(10)[0].cancelReason, O(10).status, hit(10, 'cancel'), bali(), fr()];
+      // العميل نفسه لغى
+      Object.assign(O(11), { status:'cancelled', note:'العميل لغى' }); await waLoad(true); await wait(200); out.cCust = [S(11)[0].orderStatus, S(11)[0].cancelReason, O(11).sale_state, bali()];
+      // النت فاصل وقت الإلغاء ← بيتلغي هناك أول ما يرجع
+      down = true; await yes(() => cancelOrReturnSale(S(13)[0].id), 'x'); const mid = O(13).status; down = false; await waLoad(true); out.offline = [mid, S(13)[0].orderStatus, O(13).status, bali(), DATA.sales.filter(x => x.waId === 13).length];
+      // متأكد: إلغاء من السجل، ورفض استلام من الصندوق
+      const cash7 = cashOf(S(7)[0].id); await yes(() => cancelOrReturnSale(S(7)[0].id), '1'); out.cConf = [cash7, S(7)[0].orderStatus, O(7).status, bali()];
+      await yes(() => waAct(8, 'returned'), '1'); out.ret = [S(8)[0].orderStatus, O(8).status, bali(), fr()];
+      // جهاز تاني سجّلها ولسه ما اتزامنتش، وبيعة ممسوحة
+      srv.orders.push(mk(14, 'awaiting', { receipt:null, sale_state:'done' }), mk(15, 'awaiting', { receipt:null })); await waLoad(true); out.other = [S(14).length, S(15).length, box.textContent.includes('سجّل البيعة')];
+      await yes(() => _deleteSale_do(S(15)[0].id), true); await waLoad(true); const keep = O(15).status; _waHold = 0; await waLoad(true); out.del = [keep, O(15).status, S(15).length, bali()];
+      // سبراي: من غير خصم لحد ما يختاره، وإضافة سبراي على طلب بيتراجع
+      DATA.readyPerfumes.push({ id:'rp50', oilName:'سوفاج', percent:40, bottleName:'زجاجة 50 مل', ml:50, unitCost:60, count:5, remaining:5 });
+      const sl = { product:'SP50', qty:1, label:'سبراي 50 مل', app:null, ball:true, spray:true, sum:170 };
+      srv.orders.push(mk(16, 'review', { deposit:225 })); await waLoad(true); const c16 = S(16)[0].cost; O(16).data.lines.push(sl); O(16).total = 1070; O(16).data.note = 'سبراي 50 مل: سوفاج'; await waLoad(true); await waLoad(true);
+      { const s = S(16)[0]; out.add = [s.salePrice, s.items.length, s.cost === c16, s.notes.includes('سوفاج'), S(16).length, bali()]; }
+      window.__uiAuto = { answer:'225' }; await waConfirm(16); window.__uiAuto = { answer:'rp50' }; await waPickSpray(16); { const s = S(16)[0]; out.pick = [s.orderStatus, s.items[1].mode, s.cost - c16, Math.round(s.salePrice - s.cost - s.profit), DATA.readyPerfumes.find(x => x.id === 'rp50').remaining]; }
+      await yes(() => waAct(16, 'cancel'), '1'); out.pickBack = [DATA.readyPerfumes.find(x => x.id === 'rp50').remaining, O(16).status, bali()];
+      // بوت قديم من غير ربط
+      srv.orders.push(mk(17, 'awaiting', { receipt:null })); const f0 = window.fetch; window.fetch = async (u, op) => String(u).endsWith('/sale') ? { ok:false, status:404, json: async () => ({ error:'مش موجود' }) } : f0(u, op); await waLoad(true); out.oldBot = [S(17).length, box.textContent.includes('worker.js')]; window.fetch = f0;
+      srv.orders.push(mk(12, 'review', { no_deposit:1, deposit:0, receipt:null, total:530, shipping:80, data:{ name:'سيد', phone:'01512345671', governorate:'القاهرة', address:'مدينة نصر شارع 9', mix:'رجالي', lines:[{ product:'S25M', qty:1, label:'استند 25 بلية وسط', app:T, sum:450 }] } })); await waLoad(true); out.nodep = box.textContent.includes('من غير عربون') && box.textContent.includes('كلّمته وأكد') && box.textContent.includes('منهم 80 شحن') && box.textContent.includes('رجالي');
+      await yes(() => waConfirm(12), '0'); out.nodepSale = [S(12)[0].salePrice, S(12)[0].shippingPaid, S(12)[0].deposit, cashOf(S(12)[0].id), S(12)[0].orderStatus];
+      srv.orders.push(mk(18, 'confirmed', { received:225 })); await waLoad(true); out.csv = waSheetCsv(waToShip()); out.late = S(18).length; await yes(() => waForce(18)); out.late2 = [S(18).length, S(18)[0].orderStatus, S(18)[0].deposit];
+      srv.orders.push(mk(19, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 49 * 36e5 }), mk(20, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 40 * 36e5 })); await waLoad(true); { const q = id => box.querySelector(`[data-wa="${id}"]`); out.late48 = [q(19).textContent.includes('يومين من غير عربون'), !!q(19).querySelector('a[href="https://wa.me/201512345670"]'), q(20).textContent.includes('من غير عربون'), S(19)[0].orderStatus]; }
+      out.xss2 = !window.__xss; showTab('log'); await wait(100); out.xss2 = out.xss2 && !window.__xss && !document.querySelector('#tab-log img[src="x"]');
+      return out; }""")
+    check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
+    check('📥 الرابط لازم https، والطلب بيروح بتوكن الدخول', r['badUrl'] and r['url'] == 'https://bot.example.dev' and r['auth'] == 'Bearer TOK', r)
+    check('📥 الكارت فيه رقم واتساب والوقت وتحذيرات الصورة، والعملاء المحتاجين رد، والعلامة ظاهرة', r['shown'] and r['badge'], r)
+    check('📥 كلام العميل ما بيتنفذش كود، والصفحة مش بتعدّي عرض الموبايل', r['xss'] and r['xss2'] and r['clean'] and r['overflow'], r)
+    check('📥 صورة التحويل بتظهر', r['img'], r)
+    check('🔗 الطلب بيتسجل بيعة لوحده: لم يتم التأكيد + تجهيز، والبضاعة اتخصمت، والخزنة والربح زي ما هم', r['auto'][:14] == [2, 1, 'لم يتم التأكيد', 'تجهيز', 900, 0, 'إعلانات فيسبوك', True, 'done', 30, 48, 0, True, False], r['auto'])
+    check('🔗 بلي فرط: بيتخصم من مقاسه بالشحن اللي على العميل', r['balls'] == [520, 80, '2.5 مل', 20, 'لم يتم التأكيد'], r['balls'])
+    check('🔗 الكارت بيقول حالة البيعة، وبتظهر في «طلبات لسه ما اتأكدتش»', r['card'] and r['dash'] == 2, [r['card'], r['dash']])
+    check('🔗 التحديث المتكرر ما بيكررش البيعة ولا الخصم ولا العميل', r['once'] == [2, 30, 2], r['once'])
+    check('🔗 «الفلوس وصلت»: نفس البيعة بقت «تم التأكيد» والعربون دخل الخزنة ومدة التسليم اتحددت', r['conf'] == [225, 'تم التأكيد', 'تجهيز', 225, 225, 2, True, 2, 30, 'wa'], r['conf'])
+    check('🔗 التأكيد من سجل المبيعات بيأكد الطلب في واتساب مرة واحدة', r['confLog'] == ['confirmed', 'تم التأكيد', 80, 1], r['confLog'])
+    b = r['b4'][0]
+    check('🔗 إلغاء البيعة من السجل بيلغي طلب واتساب ويرجّع البضاعة', r['cLog'] == ['ملغي', 'cancelled', 1, b + 50, 1], [r['b4'], r['cLog']])
+    check('🔗 إلغاء الطلب من واتساب بيلغي البيعة ويرجّع البضاعة، مرة واحدة', r['cBox'][0] == 'ملغي' and r['cBox'][2:] == ['cancelled', 1, b + 100, r['b4'][1] + 4], r['cBox'])
+    check('🔗 العميل لغى بنفسه: البيعة اتلغت وسببها مكتوب', r['cCust'] == ['ملغي', 'العميل لغى', 'cancelled', b + 150], r['cCust'])
+    check('🔗 النت فاصل وقت الإلغاء: الطلب بيتلغي أول ما يرجع', r['offline'] == ['awaiting', 'ملغي', 'cancelled', b + 200, 1], r['offline'])
+    check('🔗 إلغاء بيعة متأكدة بيلغي الطلب', r['cConf'] == [225, 'ملغي', 'cancelled', b + 250], r['cConf'])
+    check('🔗 رفض الاستلام بيلغي البيعة ويتسجل «رفض استلام»', r['ret'][:3] == ['ملغي', 'returned', 100], r['ret'])
+    check('🔗 بيعة سجّلها جهاز تاني ما بتتكررش هنا', r['other'] == [0, 1, True], r['other'])
+    check('🔗 مسح البيعة بيلغي الطلب بعد مهلة «تراجع»، وما بيتسجلش تاني', r['del'] == ['awaiting', 'cancelled', 0, 100], r['del'])
+    check('🔗 سبراي اتضاف وإحنا بنراجع: البيعة بقت 1,070 من غير تكرار', r['add'] == [1070, 2, True, True, 1, 50], r['add'])
+    check('🔗 اختيار السبراي بيخصم من «العطور الجاهزة» ويظبط الربح، والإلغاء بيرجّعه', r['pick'] == ['تم التأكيد', 'ready', 60, 0, 4] and r['pickBack'] == [5, 'cancelled', 100], [r['pick'], r['pickBack']])
+    check('🔗 نسخة بوت قديمة: مفيش بيعة ناقصة، والرسالة بتقول ارفع worker.js', r['oldBot'] == [0, True], r['oldBot'])
+    check('📥 طلب من غير عربون: التحذير والشحن والتشكيلة ظاهرين، والبيعة 530 منهم 80 شحن والخزنة ما اتغيرتش', r['nodep'] and r['nodepSale'] == [530, 80, 0, 0, 'تم التأكيد'], [r['nodep'], r['nodepSale']])
+    check('🔗 طلب متأكد من غير بيعة: زرار «سجّل البيعة» بيسجلها متأكدة', r['late'] == 0 and r['late2'] == [1, 'تم التأكيد', 225], [r['late'], r['late2']])
+    check('⏰ بعد يومين من غير عربون: تنبيه وزرار واتساب، والبيعة ما بتتلغيش لوحدها', r['late48'] == [True, True, False, 'لم يتم التأكيد'], r['late48'])
+    check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
+    check('📥 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
