@@ -17542,7 +17542,8 @@ function waToSale(id){
   let c = (DATA.customers || []).find(x => x.phone && dg(x.phone) === d.phone);
   if(!c){ c = { id: uid(), name:d.name, phone:d.phone, contactMethod:'واتساب', storeType:'عميل فردي', governorate:d.governorate, address:d.address, status:'كاش', notes:'', dateAdded: todayLocal() }; DATA.customers.push(c); saveData(DATA); }
   else if(!c.governorate || !custAddress(c)){ c.governorate = c.governorate || d.governorate; if(!custAddress(c)) setCustAddress(c, d.address); saveData(DATA); }
-  populateSelects(); saleAgainFor(c.id); setSaleMode('bali');
+  const spray = d.lines.every(l => l.spray);   // ✨ السبراي بيتباع من «عطر جاهز»، مش من البلي
+  populateSelects(); saleAgainFor(c.id); setSaleMode(spray ? 'ready' : 'bali');
   // 📅 تاريخ النهارده ومدة التسليم حسب محافظة الطلب — مش اللي سايبينهم من آخر بيعة
   document.getElementById('saleDate').value = todayLocal();
   { const z = shipZoneOfGov(d.governorate); document.getElementById('saleDeliveryDays').value = z ? z.days : ''; updateSaleDeliveryHint(); }
@@ -17551,7 +17552,7 @@ function waToSale(id){
   if(stands.length){
     setBaliEntry('grid');
     stands.forEach(l => { const r = _bsgRows().find(x => x.type === l.app); if(!r){ ok = false; return; } r.el.querySelector('.bsg-p').value = l.sum / l.qty; const q = r.el.querySelector('.bsg-q'); q.value = l.qty; fire(q); });
-  } else { setBaliEntry('normal'); const p = document.getElementById('salePrice'); p.value = o.total - (o.shipping || 0); fire(p); }
+  } else { if(!spray) setBaliEntry('normal'); const p = document.getElementById('salePrice'); p.value = o.total - (o.shipping || 0); fire(p); }
   document.getElementById('shippingPaidByCustomer').value = o.shipping || 0;   // 🚚 الشحن اللي دفعه العميل
   const src = document.getElementById('saleSource'); if(o.ad_id && Array.from(src.options).some(x => x.value === 'إعلانات فيسبوك')){ src.value = 'إعلانات فيسبوك'; fire(src); }
   const os = document.getElementById('orderStatus'); os.value = 'تم التأكيد'; fire(os);
