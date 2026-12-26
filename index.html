@@ -6213,6 +6213,7 @@ function dlShipLine(s, today){
   return `<div class="dl-ship">🚚 مع ${ci.company ? _uiEsc(ci.company) : 'شركة الشحن'} من ${dlPretty(ci.date)} — متوقع يوصل ${dlPretty(ci.eta)} (${ci.days ? dlDaysTxt(ci.days) + ' عمل' : 'نفس اليوم'})${warn ? `<div class="dl-warn">${warn}</div>` : ''}</div>`;
 }
 function dlProductLabel(s){
+  if(s.waId && Array.isArray(s.items)) return '📥 ' + s.items.map(i => i.standAddon ? i.label : `${i.label} × ${i.qty}`).join(' + ');   // 🔗 طلب واتساب
   if(s.mode === 'multi' && Array.isArray(s.items)) return `🧺 ${s.items.length} أصناف`;
   return [s.oil, s.mode === 'bali' ? '' : s.bottle].filter(Boolean).join(' — ') + ((s.qty || 1) > 1 ? ` × ${s.qty}` : '');
 }
