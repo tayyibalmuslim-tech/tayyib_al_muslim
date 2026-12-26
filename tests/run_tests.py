@@ -1983,6 +1983,73 @@ def fmt_num(x):
     v = round(x * 100) / 100
     return (f'{v:,.2f}').rstrip('0').rstrip('.')
 
+async def t_ship_co(b):
+    """🚚 v63: شركة الشحن في البيعة — الاختيار، بيانات العميل على مقاس بوسطة، التسجيل مع «تم التأكيد»، والإلغاء (سيرفر وهمي)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = [], toasts = [], T0 = window.uiToast; window.uiToast = uiToast = (m, o) => { toasts.push(String(m)); return T0(m, o); };
+      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK'); window.__uiAuto = {}; const last = () => toasts.join('|');
+      const srv = { stopBad:false, down:false, bad:'' }, inbox = { orders:[], humans:[], usage:{ today:0, monthReplies:0, monthUsd:0 }, categories:[], ads:[], settings:{ mode:'test', testNumbers:[], depositPct:25, maxRepliesPerDay:500 }, shipping:true };
+      window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op && op.body ? JSON.parse(op.body) : null; if(srv.down) throw new TypeError('Failed to fetch'); const R = (s, j) => ({ ok:s < 400, status:s, json: async () => j }); if(p !== '/api/inbox') calls.push([p, body]);
+        if(p === '/api/inbox') return R(200, inbox);
+        if(p === '/api/ship/areas') return R(200, { list:[{ id:'a1', z:'z1', n:'المنصوره', a:'المنصوره' }, { id:'a2', z:'z1', n:'حي الجامعه', a:'المنصوره' }], guess: /المنصورة/.test(body.text) ? { id:'a1', z:'z1', n:'المنصوره', a:'المنصوره' } : null });
+        if(p === '/api/ship') return srv.bad ? R(502, { error:srv.bad }) : R(200, { tracking:'5550' + calls.length, cost:114.5, cod:body.cod });
+        if(p === '/api/ship/stop') return R(200, srv.stopBad ? { ok:false, error:'خرجت' } : { ok:true }); return R(404, { error:'مش موجود' }); };
+      DATA.customers.push({ id:'cs1', name:'محل النور', phone:'+20 101 234 5678', governorate:'الدقهلية', address:'المنصورة شارع الجيش' }, { id:'cs2', name:'ناقص', phone:'123', governorate:'الدقهلية', address:'أي حتة' });
+      const mk = (id, x) => { const s = { id, date:todayLocal(), customer:'محل النور', customerId:'cs1', mode:'multi', oil:'x', qty:2, cost:600, salePrice:900, profit:300, status:'تجهيز', source:'واتساب', paidNow:900, deposit:0, shippingTotal:80, shippingPaid:0, shippingNet:80, history:[], items:[{ id:id + '_0', mode:'none', label:'استند <25>', qty:2, cost:520, salePrice:900, profit:380, componentFlags:{}, rev:{ mode:'none' } }], componentFlags:{}, rev:{ mode:'multi', qty:2 }, orderStatus:'لم يتم التأكيد', shipVia:'company', ...x }; DATA.sales.push(s); return id; }, S = id => DATA.sales.find(x => x.id === id), ship = () => calls.filter(c => c[0] === '/api/ship');
+      // مش مربوط
+      DATA.waBotUrl = ''; mk('q0'); await updateOrderStatus('q0', 'تم التأكيد'); await wait(100); out.off = [S('q0').orderStatus, !!S('q0').ship, last().includes('لسه مش مربوطة'), dlLogHtml(S('q0')).includes('سجّلها في بوسطة')];
+      DATA.waBotUrl = 'https://bot.example.dev';
+      // غير مؤكد = مفيش شحنة، والتأكيد بيسجّلها
+      mk('q1', { deposit:200, depositDate:todayLocal() }); out.wait = await shipRegister('q1') === false && !ship().length;
+      await updateOrderStatus('q1', 'تم التأكيد'); await wait(300); let s = S('q1'), b = ship()[0][1];
+      out.reg = [ship().length, s.ship.cod, b.cod, b.areaId, b.phone, b.governorate, b.ref, b.desc.includes('<'), s.shippingTotal, Math.round((s.salePrice - s.cost - s.profit) * 100)];
+      const c = DATA.customers.find(x => x.id === 'cs1'); out.cust = [c.shipArea.id, c.phone, custShipMissing(c).length]; out.again = [await shipRegister('q1'), ship().length];
+      out.line = [shipLine(s).includes(s.ship.tracking), shipLine(s).includes('هتحصّل')]; s.salePrice = 1000; out.warn = shipLine(s).includes('هتحصّل'); s.salePrice = 900;
+      // من غير شركة شحن
+      mk('q2', { shipVia:'self' }); await updateOrderStatus('q2', 'تم التأكيد'); await wait(100); mk('q3', { shipVia:undefined }); await updateOrderStatus('q3', 'تم التأكيد'); await wait(100); out.self = ship().length;
+      // بيانات ناقصة
+      mk('q4', { customer:'ناقص', customerId:'cs2' }); window.__uiAuto = { cancel:true }; await shipRegister('q4'); S('q4').orderStatus = 'تم التأكيد'; await shipRegister('q4'); out.miss = [ship().length, last().includes('بيانات الشحن ناقصة')]; window.__uiAuto = {};
+      window.__uiAuto = { fields:{ phone:'01511112222', area:'a2', floor:'3' } }; await shipRegister('q4'); window.__uiAuto = {}; b = ship().at(-1)[1]; out.fix = [ship().length, b.areaId, b.phone, b.floor, custFullAddress(DATA.customers.find(x => x.id === 'cs2')).includes('الدور 3')];
+      // بوسطة رفضت
+      mk('q5', { orderStatus:'تم التأكيد' }); srv.bad = 'العنوان غلط'; await shipRegister('q5'); srv.bad = ''; out.bad = [!!S('q5').ship, last().includes('العنوان غلط')]; await shipRegister('q5'); out.retry = !!S('q5').ship;
+      // الإلغاء
+      const stops = () => calls.filter(x => x[0] === '/api/ship/stop').length; await cancelOrReturnSale('q5'); await wait(200); out.stop = [stops(), S('q5').ship.stop, S('q5').orderStatus]; await shipSweep(); out.once = stops();
+      srv.down = true; await cancelOrReturnSale('q4'); await wait(100); const n = stops(); srv.down = false; await shipSweep(); out.offline = [stops() - n, S('q4').ship.stop];
+      mk('q6', { orderStatus:'تم التأكيد' }); await shipRegister('q6'); srv.stopBad = true; await cancelOrReturnSale('q6'); await wait(200); srv.stopBad = false; out.fail = [S('q6').ship.stop, last().includes('ما اتلغتش')];
+      mk('q7', { orderStatus:'تم التأكيد' }); await shipRegister('q7'); await shipDrop('q7'); out.drop = [S('q7').ship === undefined, S('q7').shipVia, S('q7').orderStatus];
+      // نافذة التعديل: التحويل لشركة شحن بيسجّل، وبعدها الاختيار بيتقفل
+      openSaleEdit('q2'); _shipViaSet('saleEditShipVia', 'company'); saleShipHint(true); out.hint = document.getElementById('saleEditShipHint').textContent.includes('أول ما تحفظ'); let k = ship().length; await saveSaleEdit(); await wait(300); openSaleEdit('q2'); out.edit = [ship().length - k, !!S('q2').ship, document.getElementById('saleEditShipVia').disabled, document.getElementById('saleEditShipHint').textContent.includes('متسجلة')]; closeSaleEdit();
+      // فورم البيع
+      showTab('sale'); populateSelects(); document.getElementById('customerSelect').value = 'cs1'; _shipViaSet('saleShipVia', 'company'); saleShipHint(); out.form = document.getElementById('saleShipHint').textContent.includes('المنصوره');
+      DATA.readyPerfumes.push({ id:'rpX', oilName:'زيت', percent:20, bottleName:'30 مل', ml:30, unitCost:60, count:20, remaining:20, dateMade:todayLocal() }); populateSelects(); setSaleMode('ready'); await wait(300); { const q = document.getElementById('readyPerfumeSelect') || [...document.querySelectorAll('#tab-sale select')].find(x => [...x.options].some(o => o.value === 'rpX')); if(q){ q.value = 'rpX'; q.dispatchEvent(new Event('change', { bubbles:true })); } }
+      __set('salePrice', 300); await wait(400); k = ship().length; const m0 = DATA.sales.length; saleConfirmNow(); await wait(500); s = DATA.sales[DATA.sales.length - 1]; out.newSale = [DATA.sales.length - m0, s.shipVia, ship().length - k, !!s.ship, document.getElementById('saleShipVia').value === 'self'];
+      // خانة البحث في النافذة الحقيقية
+      delete window.__uiAuto; const pr = custShipDialog('cs1'); await wait(300); const inp = document.querySelector('[data-pick]'); out.pick0 = inp.value; inp.value = 'الجامعة'; inp.dispatchEvent(new Event('input')); const bs = [...inp.nextElementSibling.querySelectorAll('button')]; out.pick = bs.map(x => x.textContent);
+      document.querySelector('.ui-dialog').requestSubmit(); out.must = document.querySelectorAll(".ui-field.invalid").length; await wait(50); inp.nextElementSibling.querySelector("button").click(); document.querySelector('.ui-dialog').requestSubmit(); await Promise.race([pr, wait(3000)]); out.area = custArea(DATA.customers.find(x => x.id === 'cs1')).id;
+      { const cc = DATA.customers.find(x => x.id === 'cs1'); cc.governorate = 'الجيزة'; out.gov = custShipMissing(cc).join(); cc.governorate = 'الدقهلية'; }
+      return out; }""")
+    check('🚚 بوسطة مش مربوطة: الطلب بيتأكد والزرار مستنيك', r['off'] == ['تم التأكيد', False, True, True], r['off'])
+    check('🚚 غير مؤكد: مفيش شحنة', r['wait'] is True)
+    check('🚚 «تم التأكيد» سجّل الشحنة: التحصيل بعد العربون، والبيانات بشكل بوسطة، والربح مظبوط', r['reg'] == [1, 700, 700, 'a1', '01012345678', 'الدقهلية', 'S-q1', False, 114.5, 0], r['reg'])
+    check('🚚 بيانات الشحن اتحفظت على العميل', r['cust'] == ['a1', '01012345678', 0], r['cust'])
+    check('🚚 مفيش شحنة تانية لنفس البيعة', r['again'] == [False, 1], r['again'])
+    check('🚚 تحذير لو الباقي اتغير عن المتسجل في بوسطة', r['line'] == [True, False] and r['warn'], (r['line'], r['warn']))
+    check('🚚 من غير شركة شحن (والبيعات القديمة): مفيش شحنة', r['self'] == 1, r['self'])
+    check('🚚 بيانات ناقصة: مفيش شحنة ورسالة واضحة', r['miss'] == [1, True], r['miss'])
+    check('🚚 كمّل البيانات والشحنة اتسجلت', r['fix'] == [2, 'a2', '01511112222', '3', True], r['fix'])
+    check('🚚 بوسطة رفضت: السبب ظاهر، والمحاولة التانية تنفع', r['bad'] == [False, True] and r['retry'], (r['bad'], r['retry']))
+    check('🚚 إلغاء البيعة بيلغي الشحنة مرة واحدة', r['stop'] == [1, 'ok', 'ملغي'] and r['once'] == 1, (r['stop'], r['once']))
+    check('🚚 الإلغاء والنت قاطع: بيتجرب تاني', r['offline'] == [1, 'ok'], r['offline'])
+    check('🚚 بوسطة رفضت الإلغاء: تحذير', r['fail'] == ['fail', True], r['fail'])
+    check('🚚 إلغاء الشحنة لوحدها والبيعة فاضلة', r['drop'] == [True, 'self', 'تم التأكيد'], r['drop'])
+    check('🚚 من نافذة التعديل: الاختيار بيسجّل وبعدها بيتقفل', r['hint'] and r['edit'] == [1, True, True, True], (r['hint'], r['edit']))
+    check('🚚 فورم البيع: الاختيار بيتحفظ وبيسجّل وبيرجع لأصله', r['form'] and r['newSale'] == [1, 'company', 1, True, True], (r['form'], r['newSale']))
+    check('🚚 المنطقة بالبحث (ة/ه) وإجبارية', r['pick0'] == 'المنصوره' and r['pick'] == ['حي الجامعه — المنصوره'] and r['must'] == 1 and r['area'] == 'a2', (r['pick0'], r['pick'], r['must'], r['area']))
+    check('🚚 المحافظة اتغيرت: المنطقة القديمة ما تنفعش', 'المنطقة' in r['gov'], r['gov'])
+    check('🚚 شركة الشحن من غير أخطاء', not errs, errs[:3])
+    await ctx.close()
+
 async def t_wa_inbox(b):
     """📥 v60: طلبات واتساب — الصندوق، التأكيد، تجهيز البيعة، وشيت الشحن (سيرفر البوت وهمي)"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -2002,11 +2069,12 @@ async def t_wa_inbox(b):
       window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op.body ? JSON.parse(op.body) : null; calls.push([String(u), op.method, op.headers.Authorization, op.body]);
         if(down) throw new TypeError('Failed to fetch');
         const R = (s, j) => ({ ok:s < 400, status:s, json: async () => JSON.parse(JSON.stringify(j)) }), m = p.match('^/api/orders/([0-9]+)/([a-z]+)$'), o = m && O(+m[1]);
-        if(p === '/api/inbox') return R(200, srv); if(p === '/api/receipt/7') return R(200, { mime:'image/png', b64:'iVBORw0KGgo=' }); if(!o) return R(404, { error:'x' });
+        if(p === '/api/inbox') return R(200, srv); if(p === '/api/receipt/7') return R(200, { mime:'image/png', b64:'iVBORw0KGgo=' }); if(p === '/api/ship/areas') return R(200, { list:[{ id:'f1', z:'', n:'فيصل', a:'فيصل' }], guess:/فيصل/.test(body.text) ? { id:'f1', z:'', n:'فيصل', a:'فيصل' } : null }); if(!o) return R(404, { error:'x' });
         const dead = ['cancelled', 'returned'].includes(o.status);
         if(m[2] === 'sale'){ const st = o.sale_state, ok = body.step === 'take' ? !dead && (body.force || !st) : body.step === 'done' ? st === 'taking' : dead && st !== 'cancelled'; if(!ok) return R(409, { error:'جهاز تاني' }); o.sale_state = { take:'taking', done:'done', undo:'cancelled' }[body.step]; return R(200, { ok:true }); }
         if(m[2] === 'confirm'){ if(!['awaiting', 'review'].includes(o.status)) return R(409, { error:'اتأكد قبل كده' }); Object.assign(o, { status:'confirmed', received:body.received }); return R(200, { ok:true, ship:{ note:'x' }, msgErr:null }); }
-        if(m[2] === 'cancel' || m[2] === 'returned'){ if(dead) return R(409, { error:'ملغي' }); o.status = m[2] === 'cancel' ? 'cancelled' : 'returned'; if(body.sale) o.sale_state = 'cancelled'; return R(200, { ok:true }); }
+        if(m[2] === 'cancel' || m[2] === 'returned'){ if(dead) return R(409, { error:'ملغي' }); o.status = m[2] === 'cancel' ? 'cancelled' : 'returned'; if(body.sale) o.sale_state = 'cancelled'; return R(200, { ok:true, courier: o.ship_src === 'bosta' && m[2] === 'cancel' ? { ok:!srv.stopBad, error:'out for delivery' } : undefined }); }
+        if(m[2] === 'ship'){ if(body.manual) Object.assign(o, { tracking:body.manual, ship_cost:body.cost, ship_src:o.ship_src || 'manual' }); else Object.assign(o, { tracking:'778899', ship_cost:114.5, ship_src:'bosta' }); return R(200, { tracking:o.tracking, cost:o.ship_cost }); }
         return R(200, {}); };
       window.__uiAuto = { answer:'http://bad.com' }; await waSetup(); out.badUrl = !DATA.waBotUrl;
       window.__uiAuto = { answer:'https://bot.example.dev/' }; await waSetup(); await wait(200);
@@ -2055,6 +2123,17 @@ async def t_wa_inbox(b):
       await yes(() => waConfirm(12), '0'); out.nodepSale = [S(12)[0].salePrice, S(12)[0].shippingPaid, S(12)[0].deposit, cashOf(S(12)[0].id), S(12)[0].orderStatus];
       srv.orders.push(mk(18, 'confirmed', { received:225 })); await waLoad(true); out.csv = waSheetCsv(waToShip()); out.late = S(18).length; await yes(() => waForce(18)); out.late2 = [S(18).length, S(18)[0].orderStatus, S(18)[0].deposit];
       srv.orders.push(mk(19, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 49 * 36e5 }), mk(20, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 40 * 36e5 })); await waLoad(true); { const q = id => box.querySelector(`[data-wa="${id}"]`); out.late48 = [q(19).textContent.includes('يومين من غير عربون'), !!q(19).querySelector('a[href="https://wa.me/201512345670"]'), q(20).textContent.includes('من غير عربون'), S(19)[0].orderStatus]; }
+      // 🚚 تكلفة الشحن لكل طلب
+      { const toasts = [], T0 = window.uiToast; window.uiToast = uiToast = (m, o) => { toasts.push(String(m)); return T0(m, o); };
+        srv.orders.push(mk(21, 'confirmed', { received:225, tracking:'778899', ship_cost:114.5, ship_src:'bosta', shipping:0 }), mk(22, 'confirmed', { received:225 })); await waLoad(true); await yes(() => waForce(21)); await waLoad(true); await waLoad(true); await wait(200);
+        let s = S(21)[0]; const base = s.cost - s.shippingTotal; out.ship = [s.shippingTotal, Math.round((s.salePrice - s.cost - s.profit) * 100), s.waCo, s.history.filter(h => h.status === 'سعر الشحن الفعلي').length, box.querySelector('[data-wa="21"]').textContent.includes('شحن بوسطة: 114.5')];
+        O(21).ship_cost = 130; await waLoad(true); await wait(100); s = S(21)[0]; out.ship2 = [s.shippingTotal, Math.round((s.cost - s.shippingTotal - base) * 100)];
+        await yes(() => cancelOrReturnSale(S(21)[0].id), '1'); out.stop = [O(21).status, toasts.some(x => x.includes('778899 اتلغت كمان'))];
+        await yes(() => waForce(22)); await yes(() => waShip(22), true); s = S(22)[0]; out.sent = [O(22).tracking, s.shippingTotal, toasts.some(x => x.includes('تكلفتها 114.5'))];
+        srv.shipping = true; srv.orders.push(mk(23, 'review'), mk(24, 'review')); await waLoad(true); await waLoad(true); await wait(100);
+        await yes(() => waConfirm(23)); await wait(150); const cf = i => JSON.parse(calls.filter(c => c[0].endsWith(`/orders/${i}/confirm`)).at(-1)[3]); S(24)[0].shipVia = 'self'; await yes(() => waConfirm(24)); await wait(150); srv.shipping = false;
+        out.via = [cf(23).ship, cf(23).to && cf(23).to.areaId, cf(23).to && cf(23).to.phone, S(23)[0].shipVia, cf(24).ship, cf(24).to === undefined, waToShip().some(o => o.id === 24)];
+        srv.stopBad = true; await yes(() => cancelOrReturnSale(S(22)[0].id), '1'); srv.stopBad = false; out.stopBad = [O(22).status, S(22)[0].orderStatus, toasts.some(x => x.includes('بوسطة ما ألغتش'))]; window.uiToast = uiToast = T0; }
       out.xss2 = !window.__xss; showTab('log'); await wait(100); out.xss2 = out.xss2 && !window.__xss && !document.querySelector('#tab-log img[src="x"]');
       return out; }""")
     check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
@@ -2083,6 +2162,12 @@ async def t_wa_inbox(b):
     check('📥 طلب من غير عربون: التحذير والشحن والتشكيلة ظاهرين، والبيعة 530 منهم 80 شحن والخزنة ما اتغيرتش', r['nodep'] and r['nodepSale'] == [530, 80, 0, 0, 'تم التأكيد'], [r['nodep'], r['nodepSale']])
     check('🔗 طلب متأكد من غير بيعة: زرار «سجّل البيعة» بيسجلها متأكدة', r['late'] == 0 and r['late2'] == [1, 'تم التأكيد', 225], [r['late'], r['late2']])
     check('⏰ بعد يومين من غير عربون: تنبيه وزرار واتساب، والبيعة ما بتتلغيش لوحدها', r['late48'] == [True, True, False, 'لم يتم التأكيد'], r['late48'])
+    check('🚚 تكلفة بوسطة بتتحط على البيعة نفسها مرة واحدة، والربح مظبوط', r['ship'] == [114.5, 0, 'بوسطة', 1, True], r['ship'])
+    check('🚚 التكلفة اتغيرت: البيعة بتتظبط بالفرق بس', r['ship2'] == [130, 0], r['ship2'])
+    check('🚚 إلغاء البيعة بيلغي شحنة بوسطة', r['stop'] == ['cancelled', True], r['stop'])
+    check('🚚 زرار «ابعت لشركة الشحن» بيجيب التكلفة', r['sent'] == ['778899', 114.5, True], r['sent'])
+    check('🚚 تأكيد واتساب: الاختيار والعنوان بيروحوا للبوت', r['via'] == [True, 'f1', '01512345670', 'company', False, True, False], r['via'])
+    check('🚚 بوسطة رفضت الإلغاء: تحذير واضح', r['stopBad'] == ['cancelled', 'ملغي', True], r['stopBad'])
     check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
     check('📥 من غير أخطاء', not errs, errs)
     await ctx.close()
@@ -2092,7 +2177,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

@@ -747,6 +747,11 @@
   .ui-err{color:var(--danger); font-size:13.5px; margin-top:6px;}
   .ui-err:empty{display:none;}
   .ui-hint{color:var(--ink-3); font-size:13px; margin-top:6px; line-height:1.6;}
+  .ui-pick{margin-top:4px; max-height:210px; overflow:auto; border:1.5px solid var(--line); border-radius:var(--r-md); background:var(--surface);}
+  .ui-pick button{display:block; width:100%; min-height:44px; padding:10px 12px; border:0; border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:15px; text-align:start; cursor:pointer;}
+  .ui-pick button:hover,.ui-pick button:focus{background:var(--brand-soft);}
+  .ui-pick span{display:block; padding:12px; color:var(--ink-3);}
+  .ship-st{font-size:13px; line-height:1.7; margin-top:6px;}
   .ui-choices{display:flex; flex-direction:column; gap:8px;}
   .ui-choice{display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1.5px solid var(--line); border-radius:var(--r-md); cursor:pointer; font-size:15px; font-weight:500; line-height:1.6; color:var(--ink); margin:0;}
   .ui-choice:has(input:checked){border-color:var(--brand); background:var(--brand-soft);}
@@ -1912,6 +1917,14 @@
               <option value="طلب التأجيل">🔁 طلب التأجيل</option>
             </select>
           </div>
+          <div class="field" id="saleShipViaRow">
+            <label for="saleShipVia">🚚 هيوصل إزاي؟</label>
+            <select id="saleShipVia" onchange="saleShipHint()">
+              <option value="self">🙋 من غير شركة شحن</option>
+              <option value="company">🚚 شركة شحن (بوسطة)</option>
+            </select>
+            <div id="saleShipHint" class="ship-st"></div>
+          </div>
           <div class="field" id="saleDeliveryRow">
             <label for="saleDeliveryDays">⏱ مدة التسليم (أيام) <span class="muted" style="font-weight:normal;">(اختياري)</span></label>
             <input type="number" id="saleDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="مثال: 5" oninput="updateSaleDeliveryHint()">
@@ -2624,6 +2637,14 @@
               </select>
             </div>
             <div class="field" id="saleEditDeliveryRow"><label for="saleEditDeliveryDays" id="saleEditDeliveryLbl">⏱ مدة التسليم (أيام)</label><input type="number" id="saleEditDeliveryDays" min="0" max="365" inputmode="numeric" placeholder="فاضي = من غير عدّاد"></div>
+          </div>
+          <div class="field" id="saleEditShipRow" style="margin-top:10px;">
+            <label for="saleEditShipVia">🚚 هيوصل إزاي؟</label>
+            <select id="saleEditShipVia" onchange="saleShipHint(true)">
+              <option value="self">🙋 من غير شركة شحن</option>
+              <option value="company">🚚 شركة شحن (بوسطة)</option>
+            </select>
+            <div id="saleEditShipHint" class="ship-st"></div>
           </div>
           <div class="row" style="margin-top:10px;"><button type="button" class="btn secondary small" onclick="saleShipDialog(document.getElementById('saleEditId').value)">🚚 بيانات التسليم لشركة الشحن</button></div>
         </section>
@@ -4714,7 +4735,7 @@ function _uiFlushRemote(){
   applyRemoteState(p.json, p.rev, p.meta);
 }
 const _uiDigits = v => String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/[,،\s]/g, '');
-function _uiEsc(t){ const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+function _uiEsc(t){ const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML.replace(/"/g, '&quot;'); }
 function _uiSplit(message){
   const m = String(message == null ? '' : message).trim();
   const lines = m.split('\n');
@@ -4778,6 +4799,9 @@ function uiDialog(o){
             `<label class="ui-choice"><input type="radio" name="${id}" value="${_uiEsc(op.value)}"${String(op.value) === val ? ' checked' : ''}><span>${_uiEsc(op.label)}</span></label>`).join('') + '</div>';
         } else if(f.type === 'textarea' || f.type === 'copy'){
           h += `<textarea id="${id}" rows="${f.rows || 4}"${f.type === 'copy' ? ' readonly dir="auto"' : ''} placeholder="${_uiEsc(f.placeholder || '')}">${_uiEsc(val)}</textarea>`;
+        } else if(f.type === 'pick'){   // v63: قايمة طويلة بالبحث (f.options = [{value,label}])
+          const cur = (f.options || []).find(x => String(x.value) === val);
+          h += `<input id="${id}" type="text" autocomplete="off" data-pick="${i}" data-v="${cur ? _uiEsc(cur.value) : ''}" value="${cur ? _uiEsc(cur.label) : ''}" placeholder="${_uiEsc(f.placeholder || 'اكتب أول حروف واختار')}"><div class="ui-pick" hidden></div>`;
         } else if(f.type === 'select'){   // v39: قايمة اختيار (f.html = الـ<option> جاهزة)
           h += `<select id="${id}">${f.html || ''}</select>`;
         } else if(f.type === 'date'){
@@ -4811,6 +4835,15 @@ function uiDialog(o){
     document.addEventListener('keydown', onKey, true);
     ov.addEventListener('mousedown', e => { if(e.target === ov) close(null); });
     dlg.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => close(o.alertOnly ? {} : null)));
+    dlg.querySelectorAll('[data-pick]').forEach(inp => {   // v63
+      const all = fields[+inp.dataset.pick].options || [], box = inp.nextElementSibling, nz = x => String(x).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+      const show = () => { const w = nz(inp.value).split(/\s+/).filter(Boolean), l = (inp.dataset.v ? all : all.filter(x => w.every(k => nz(x.label).includes(k)))).slice(0, 40);
+        box.innerHTML = l.length ? l.map(x => `<button type="button" data-v="${_uiEsc(x.value)}">${_uiEsc(x.label)}</button>`).join('') : '<span>مفيش منطقة بالاسم ده. جرّب كلمة أقصر.</span>'; box.hidden = false; };
+      inp.addEventListener('input', () => { inp.dataset.v = ''; show(); }); inp.addEventListener('focus', () => { if(!inp.dataset.v) show(); });
+      box.addEventListener('mousedown', e => e.preventDefault());
+      box.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; inp.value = b.textContent; inp.dataset.v = b.dataset.v; box.hidden = true; });
+      inp.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
+    });
     dlg.addEventListener('submit', e => {
       e.preventDefault();
       const outV = {}; let ok = true;
@@ -4819,6 +4852,7 @@ function uiDialog(o){
         const wrap = wraps[i], err = wrap.querySelector('.ui-err');
         let v, msg = '';
         if(f.type === 'choice'){ const c = wrap.querySelector('input:checked'); v = c ? c.value : ''; if(!v) msg = 'اختار واحدة'; }
+        else if(f.type === 'pick'){ v = wrap.querySelector('input').dataset.v || ''; if(!v && f.required) msg = 'اختار واحدة من القايمة'; }
         else v = wrap.querySelector('input,textarea,select').value;
         if(f.type === 'amount' || f.type === 'int'){
           const n = _uiDigits(v);
@@ -4830,6 +4864,7 @@ function uiDialog(o){
         } else if(f.type === 'date'){
           if(!v && f.required !== false) msg = 'اختار التاريخ';
         } else if(f.required && !String(v).trim()) msg = 'الخانة دي مطلوبة';
+        if(!msg && f.check) msg = f.check(v) || '';
         err.textContent = msg; wrap.classList.toggle('invalid', !!msg);
         if(msg && ok){ ok = false; const inp = wrap.querySelector('input:not([type="radio"]),textarea'); if(inp) inp.focus(); }
         outV[f.key] = v;
@@ -6217,13 +6252,145 @@ function dlProductLabel(s){
   if(s.mode === 'multi' && Array.isArray(s.items)) return `🧺 ${s.items.length} أصناف`;
   return [s.oil, s.mode === 'bali' ? '' : s.bottle].filter(Boolean).join(' — ') + ((s.qty || 1) > 1 ? ` × ${s.qty}` : '');
 }
+// ════════ 🚚 v63: شركة الشحن لأي بيعة (بوسطة) ════════
+// • كل بيعة فيها اختيار: من غير شركة شحن، أو شركة شحن. لو شركة: الشحنة بتتسجل عند بوسطة أول ما الطلب يبقى «تم التأكيد».
+// • مفتاح بوسطة على Cloudflare بس. التطبيق بيبعت للبوت، والبوت هو اللي بيكلم بوسطة. كل بيعة ليها رقم ثابت، فمفيش شحنتين.
+const SHIP_CO = 'بوسطة', _shipBusy = new Set();
+const _shipViaGet = n => (document.getElementById(n) || {}).value === 'company' ? 'company' : 'self';
+const _shipViaSet = (n, v) => { const x = document.getElementById(n); if(x) x.value = v; };
+const _p01 = v => { const x = _uiDigits(String(v || '')).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '').replace(/^(?=1\d{9}$)/, '0'); return /^01[0125]\d{8}$/.test(x) ? x : ''; };
+function _waVia(o, s){ return (s && s.shipVia) || (_govNorm(o.data.governorate) === _govNorm('القاهرة') ? 'self' : 'company'); }
+function saleVia(s){ if(s.shipVia) return s.shipVia; const c = s.waId ? saleCustomerOf(s) : null; return c && c.governorate && _govNorm(c.governorate) !== _govNorm('القاهرة') ? 'company' : 'self'; }
+function saleTrack(s){ return (s && (s.waTrack || (s.ship && s.ship.tracking))) || ''; }
+function custArea(c){ return c && c.shipArea && c.shipArea.id && c.shipArea.gov === c.governorate ? c.shipArea : null; }
+function custShipMissing(c){ return !c ? ['العميل'] : [!_p01(c.phone) && 'رقم موبايل صح', !c.governorate && 'المحافظة', !custArea(c) && 'المنطقة', !custAddress(c) && 'العنوان'].filter(Boolean); }
+const _areaName = a => a.a && a.a !== a.n ? `${a.n} — ${a.a}` : a.n;
+// شاشة بيانات الشحن. x = { name, phone, phone2, gov, area, address, building, floor, apartment, landmark }
+async function shipDataDialog(x, title, okText){
+  x = { ...x };
+  if(!EG_GOVERNORATES.includes(x.gov)){
+    const g = await uiDialog({ title, message:'حدّد المحافظة الأول.', fields:[{ key:'g', type:'select', label:'المحافظة', html: govOptionsHtml(''), check: v => v ? '' : 'اختار المحافظة' }] }); if(!g || !g.g) return null;
+    x.gov = g.g; x.area = null;
+  }
+  let list = null, why = '', guessed = false;
+  if(!waUrl()) why = 'البوت مش مربوط بالتطبيق، فقايمة مناطق بوسطة مش متاحة دلوقتي.';
+  else try{ const r = await waCall('/api/ship/areas', { gov: x.gov, text: x.address || '' }); list = r.list; if(!x.area && r.guess){ x.area = r.guess; guessed = true; } }
+  catch(e){ why = e.message === 'مش موجود' ? 'محتاج ملف worker.js الجديد على Cloudflare عشان قايمة المناطق تظهر.' : 'قايمة المناطق ما جتش: ' + e.message; }
+  if(list && !list.length){ uiToast(`بوسطة مش بتوصّل ${x.gov} دلوقتي`, 'err'); return null; }
+  if(why) uiToast(why, 'warn');
+  const t = (key, label, o) => ({ key, type:'text', label, value: x[key] || '', ...o });
+  const r = await uiDialog({ title, okText: okText || 'حفظ', message:`المحافظة: ${x.gov}`, fields:[
+    t('name', '👤 اسم المستلم', { required:true }),
+    t('phone', '📱 الموبايل', { required:true, check: v => _p01(v) ? '' : 'لازم رقم مصري 11 رقم يبدأ بـ 01' }),
+    t('phone2', '📱 رقم تاني (اختياري)', { check: v => !String(v).trim() || _p01(v) ? '' : 'لازم رقم مصري 11 رقم يبدأ بـ 01' }),
+    ...(list ? [{ key:'area', type:'pick', label:'📍 المنطقة (من قايمة بوسطة)', required:true, value: x.area && list.some(a => a.id === x.area.id) ? x.area.id : '', options: list.map(a => ({ value:a.id, label:_areaName(a) })), hint: guessed ? 'اتعرفت من العنوان. راجعها.' : 'اكتب أول حروف المنطقة واختار من القايمة.' }] : []),
+    t('address', '🏠 الشارع والعنوان بالتفصيل', { required:true }), t('building', 'رقم العمارة'), t('floor', 'الدور'), t('apartment', 'الشقة'), t('landmark', '📌 علامة مميزة')] });
+  if(!r) return null;
+  const c = v => String(v || '').replace(/\s+/g, ' ').trim(), a = list ? list.find(k => k.id === r.area) : null;
+  return { name:c(r.name), phone:_p01(r.phone) || c(r.phone), phone2:_p01(r.phone2), gov:x.gov, area: a ? { id:a.id, n:a.n, a:a.a } : list ? null : x.area || null, address:c(r.address), building:c(r.building), floor:c(r.floor), apartment:c(r.apartment), landmark:c(r.landmark) };
+}
+function _custShipInit(c){ return { name: c.shipName || c.name, phone:c.phone, phone2:c.phone2, gov:c.governorate, area:custArea(c), address:custAddress(c), building:c.building, floor:c.floor, apartment:c.apartment, landmark:c.landmark }; }
+function _custShipSave(c, r){
+  c.governorate = r.gov; if(r.name !== c.name) c.shipName = r.name; else delete c.shipName; c.phone = r.phone; setCustAddress(c, r.address);
+  ['phone2', 'building', 'floor', 'apartment', 'landmark'].forEach(k => { if(r[k]) c[k] = r[k]; else delete c[k]; });
+  if(r.area) c.shipArea = { ...r.area, gov:r.gov }; else delete c.shipArea;
+}
+async function custShipDialog(id){
+  const find = () => (DATA.customers || []).find(x => x.id === id), c = find(); if(!c) return false;
+  const r = await shipDataDialog(_custShipInit(c), `🚚 بيانات الشحن: ${c.name || ''}`); if(!r) return false;
+  _custShipSave(find() || c, r); saveData(DATA); uiToast('🚚 بيانات الشحن اتحفظت', 'ok');
+  try{ renderCustomers(); }catch(e){} try{ _saleEditCustInfo(); }catch(e){} saleShipHint(); return true;
+}
+const _shipTo = r => ({ name:r.name, phone:r.phone, phone2:r.phone2, areaId: r.area ? r.area.id : '', address:r.address, building:r.building, floor:r.floor, apartment:r.apartment, landmark:r.landmark });
+// بيانات شحنة طلب واتساب: من كلام العميل، ومازن بيراجعها قبل ما تتبعت
+async function _waShipTo(o){
+  const d = o.data, s = waSaleOf(o.id), c = s ? saleCustomerOf(s) : null, k = d.ship || {}, same = c && c.governorate === d.governorate && custAddress(c) === _waClean(k.address || d.address);
+  const x = { name:_waClean(k.name || d.name), phone: k.phone || d.phone, phone2: k.phone2, gov:d.governorate, address:_waClean(k.address || d.address), building:k.building, floor:k.floor, apartment:k.apartment, landmark:k.landmark, area: k.areaId ? { id:k.areaId } : null };
+  if(same) ['building', 'floor', 'apartment', 'landmark', 'phone2'].forEach(f => { if(!x[f]) x[f] = c[f]; }); if(same && !x.area) x.area = custArea(c);
+  const r = await shipDataDialog(x, `🚚 بيانات شحنة طلب #${o.id}`, 'سجّل الشحنة'); if(!r) return null;
+  const n = s && saleCustomerOf(waSaleOf(o.id)); if(n && _p01(n.phone) === _p01(d.phone)){ _custShipSave(n, { ...r, phone: n.phone || r.phone }); saveData(DATA); }
+  return _shipTo(r);
+}
+function shipDesc(s){ const l = Array.isArray(s.items) && s.items.length ? s.items.map(i => `${i.qty} × ${i.label}`) : [dlProductLabel(s)]; return _waClean(l.join(' + ')).slice(0, 250); }
+const shipDue = s => Math.round(dlSaleMoney(s).remaining);
+function _shipCost(s, cost){ if(cost == null || !isFinite(Number(cost))) return; saleSetActualShipping(s, Number(cost)); if((Number(s.deposit) || 0) > 0.01) setSaleDepositEvent(s, s.deposit, s.depositDate); }
+// بتسجّل الشحنة عند بوسطة. auto = جاية من التأكيد لوحدها
+async function shipRegister(id, auto){
+  const find = () => (DATA.sales || []).find(x => x.id === id); let s = find();
+  if(!s || saleVia(s) !== 'company' || !saleNeedsDelivery(s) || s.isShareholder || saleTrack(s) || _shipBusy.has(id)) return false;
+  if(auto && s.courier && s.courier.date) return false;   // اتسلّمت لشركة الشحن بإيدك قبل كده
+  if(s.waId){ const o = waOrderOfSale(s); if(!o || o.status !== 'confirmed'){ if(!auto) uiToast('افتح «طلبات واتساب» وسجّل الشحنة من هناك', 'info'); return false; } return waShip(o.id); }
+  if(!waUrl()){ uiToast('🚚 الطلب متأكد، بس بوسطة لسه مش مربوطة. لما تربطها اضغط «سجّلها في بوسطة».', { type:'warn', ms:8000 }); return false; }
+  _shipBusy.add(id);
+  try{
+    let c = saleCustomerOf(s); if(!c) throw new Error('البيعة مش مربوطة بعميل. افتح ✏️ واختار العميل.');
+    if(custShipMissing(c).length && !await custShipDialog(c.id)) throw new Error('بيانات الشحن ناقصة: ' + custShipMissing(c).join('، '));
+    s = find(); c = saleCustomerOf(s); if(!s || !c || !saleNeedsDelivery(s) || saleTrack(s)) return false;
+    const miss = custShipMissing(c); if(miss.length) throw new Error('بيانات الشحن ناقصة: ' + miss.join('، '));
+    let cod = shipDue(s);
+    if(s.isPartialPayment){ const r = await uiDialog({ title:'🚚 المندوب يحصّل كام؟', message:'البيعة دي دفع جزئي وعليها دين. اكتب المبلغ اللي بوسطة تاخده من العميل.', fields:[{ key:'c', type:'amount', label:'التحصيل (جنيه)', value:cod, min:0, max:30000 }] }); if(!r) throw new Error('ما اتحددش مبلغ التحصيل'); cod = Math.round(Number(r.c)); }
+    const x = await waCall('/api/ship', { ref:'S-' + s.id, governorate:c.governorate, ..._shipTo(_custShipInit(c)), cod, count:s.qty, desc:shipDesc(s) });
+    s = find(); if(!s){ await waCall('/api/ship/stop', { ref:'S-' + id }); return false; }
+    s.ship = { ref:'S-' + id, tracking:String(x.tracking), cod, at:Date.now(), ...(x.cost != null ? { cost:x.cost } : {}) };
+    (s.history = s.history || []).push({ status:'اتسجلت عند بوسطة', date: todayLocal(), detail:`تتبع ${s.ship.tracking} | التحصيل ${fmt(cod)}` });
+    _shipCost(s, x.cost); saveData(DATA); _dlRefresh();
+    uiToast(`🚚 الشحنة اتسجلت في بوسطة: ${s.ship.tracking}\nالتحصيل ${fmt(cod)} جنيه${x.cost != null ? ` · الشحن ${fmt(x.cost)} جنيه` : ' · بوسطة ما بعتتش التكلفة'}`, { type:'ok', ms:8000 }); shipSweep(); return true;
+  }catch(e){ uiToast(`🚚 الشحنة ما اتسجلتش.\n${e.message === 'مش موجود' ? 'محتاج ملف worker.js الجديد على Cloudflare.' : _waClean(e.message)}`, { type:'err', ms:12000 }); return false; }
+  finally{ _shipBusy.delete(id); }
+}
+// الشحنة لوحدها تتلغي والبيعة تفضل
+async function shipDrop(id){
+  const find = () => (DATA.sales || []).find(x => x.id === id), s = find(); if(!s || !s.ship || !s.ship.tracking) return;
+  if(!await uiConfirm(`نلغي شحنة بوسطة ${s.ship.tracking}؟\nالبيعة هتفضل زي ما هي، والشحنة الملغية مش بترجع.`, { title:'🚚 إلغاء الشحنة', okText:'الغي الشحنة', cancelText:'لأ', danger:true })) return;
+  await _waDo(async () => {
+    const x = await waCall('/api/ship/stop', { ref:s.ship.ref }); if(!x.ok) throw new Error('بوسطة رفضت الإلغاء: ' + _waClean(x.error));
+    const n = find(); if(!n) return; n.history = n.history || []; n.history.push({ status:'شحنة بوسطة اتلغت', date: todayLocal(), detail:`تتبع ${n.ship.tracking}` }); delete n.ship; n.shipVia = 'self';
+    saveData(DATA); _shipViaSet('saleEditShipVia', 'self'); saleShipHint(true); _dlRefresh(); uiToast('🚚 الشحنة اتلغت عند بوسطة', 'ok');
+  });
+}
+// بيعة اتلغت أو اتمسحت وليها شحنة عند بوسطة ← الشحنة تتلغي. لو النت قاطع بتتجرب تاني كل دقيقة
+let _shipSweeping = false;
+async function shipSweep(){
+  if(_shipSweeping || !waUrl() || isApplyingRemoteUpdate) return; _shipSweeping = true;
+  try{
+    const list = [...(DATA.sales || []).filter(s => s.orderStatus === 'ملغي'), ...(Date.now() > _waHold ? (DATA.deletedSales || []).map(x => x && x.sale).filter(s => s && !(DATA.sales || []).some(k => k.id === s.id)) : [])].filter(s => s.ship && s.ship.tracking && !s.ship.stop);
+    for(const s of list){
+      const road = s.status !== 'تجهيز';
+      let ok = false, why = 'الطلب كان خرج من «تجهيز»';
+      if(!road){ let x; try{ x = await waCall('/api/ship/stop', { ref:s.ship.ref }); }catch(e){ continue; } ok = x.ok; why = _waClean(x.error); }
+      const all = [...(DATA.sales || []), ...(DATA.deletedSales || []).map(x => x && x.sale)].filter(k => k && k.id === s.id && k.ship); all.forEach(k => { k.ship.stop = ok ? 'ok' : 'fail'; }); saveData(DATA);
+      if(ok) uiToast(`🚚 شحنة بوسطة ${s.ship.tracking} اتلغت مع البيعة.`, 'ok');
+      else uiToast(`⚠️ البيعة اتلغت، بس شحنة بوسطة ${s.ship.tracking} ما اتلغتش. الغيها من لوحة بوسطة لو العميل لسه ما استلمش.\n${why}`, { type:'err', ms:15000 });
+    }
+  } finally { _shipSweeping = false; }
+}
+// السطر اللي تحت كل طلب مفتوح
+function shipLine(s){
+  if(!s || s.isShareholder || saleVia(s) !== 'company') return '';
+  const t = saleTrack(s);
+  if(t){ const due = shipDue(s), bad = s.ship && s.ship.cod !== due && !s.isPartialPayment; return `<div class="ship-st">🚚 ${s.ship || s.waCo ? SHIP_CO : 'تتبع'}: <b dir="ltr">${_uiEsc(t)}</b>${bad ? `<br><b style="color:var(--bad)">⚠️ بوسطة هتحصّل ${fmt(s.ship.cod)} والباقي على العميل ${fmt(due)}. عدّل التحصيل من لوحة بوسطة.</b>` : ''}</div>`; }
+  if(!saleNeedsDelivery(s) || (s.courier && s.courier.date)) return '';
+  return `<div class="ship-st"><button type="button" class="btn small secondary" onclick="shipRegister('${s.id}')">🚚 سجّلها في بوسطة</button></div>`;
+}
+// تلميح تحت الاختيار في فورم البيع ونافذة التعديل
+function saleShipHint(edit){
+  const el = document.getElementById(edit ? 'saleEditShipHint' : 'saleShipHint'); if(!el) return;
+  const s = edit ? (DATA.sales || []).find(x => x.id === (document.getElementById('saleEditId') || {}).value) : null, t = saleTrack(s), n = edit ? 'saleEditShipVia' : 'saleShipVia';
+  { const x = document.getElementById(n); if(x) x.disabled = !!t; }
+  if(t){ el.innerHTML = `✅ الشحنة متسجلة: <b dir="ltr">${_uiEsc(t)}</b>${s.ship ? ` <button type="button" class="btn secondary small" onclick="shipDrop('${s.id}')">إلغاء الشحنة</button>` : ''}`; return; }
+  if(_shipViaGet(n) !== 'company'){ el.textContent = ''; return; }
+  const cid = (document.getElementById(edit ? 'saleEditCustomer' : 'customerSelect') || {}).value, c = (cid && (DATA.customers || []).find(x => x.id === cid)) || (edit ? saleCustomerOf(s) : null);
+  if(!c){ el.textContent = 'اختار العميل من القايمة، عشان عنوانه يروح لبوسطة.'; return; }
+  const m = custShipMissing(c), a = custArea(c);
+  el.innerHTML = (m.length ? `⚠️ ناقص للشحن: <b>${m.join('، ')}</b>` : `✅ ${_uiEsc(_areaName(a))} · <span dir="ltr">${_uiEsc(_p01(c.phone))}</span>`) + ` <button type="button" class="btn secondary small" onclick="custShipDialog('${_uiEsc(c.id)}')">${m.length ? 'كمّل البيانات' : 'تعديل'}</button><br><span class="muted">${s && saleIsConfirmed(s) ? 'هتتسجل عند بوسطة أول ما تحفظ.' : 'هتتسجل عند بوسطة أول ما الطلب يبقى «تم التأكيد».'}</span>`;
+}
 // 🏠 v47: العنوان = خانة واحدة نص حر (ولو فيه بيانات قديمة لسه ما اتدمجتش بنقراها)
 function custAddress(c){
   if(!c) return '';
   const a = String(c.address || '').trim();
   return a || [c.area, c.street].map(x => String(x || '').trim()).filter(Boolean).join(' — ');
 }
-function custFullAddress(c, sep){ return c ? [String(c.governorate || '').trim(), custAddress(c)].filter(Boolean).join(sep || ' — ') : ''; }
+function custFullAddress(c, sep){ return c ? [String(c.governorate || '').trim(), custAddress(c), c.building && 'عمارة ' + c.building, c.floor && 'الدور ' + c.floor, c.apartment && 'شقة ' + c.apartment, c.landmark].filter(Boolean).join(sep || ' — ') : ''; }
 function dlCustAddr(s){
   const c = (typeof saleCustomerOf === 'function') ? saleCustomerOf(s) : null;
   return custFullAddress(c);
@@ -6319,7 +6486,7 @@ function renderDeliveryDeadlines(){
         ${_dlMoneyLine(s)}
         ${_dlAddrLine(s)}
         <div class="dl-sub" title="${_uiEsc(dlProductLabel(s))}">${shipBy}📅 ${dlPretty(i.due)} · ${s.status === 'تسليم' ? '🚚' : '🔧'} ${_uiEsc(dlProductLabel(s))}</div>
-        ${dlShipShort(s, today)}
+        ${dlShipShort(s, today)}${shipLine(s)}
       </div>
       ${_dlIconBtns(s, true)}
     </div>`;
@@ -6330,7 +6497,7 @@ function renderDeliveryDeadlines(){
     h += `<details class="dl-nodl"><summary>${noDl.length === 1 ? 'طلب مفتوح' : `${noDl.length} طلبات مفتوحة`} من غير مدة تسليم</summary><div class="dl-list" style="margin-top:6px;">` +
       noDl.map(s => `<div class="dl-row">
         <div class="dl-body"><b class="dl-cust">${_uiEsc(s.customer || '—')}</b>${_dlMoneyLine(s)}${_dlAddrLine(s)}
-          <div class="dl-sub">${_uiEsc(dlProductLabel(s))} · اتطلب ${dlPretty(s.date)}</div>${dlShipShort(s, today)}</div>
+          <div class="dl-sub">${_uiEsc(dlProductLabel(s))} · اتطلب ${dlPretty(s.date)}</div>${dlShipShort(s, today)}${shipLine(s)}</div>
         ${_dlIconBtns(s, false)}
       </div>`).join('') +
       '</div></details>';
@@ -6376,11 +6543,11 @@ async function dlFinishFromDash(id){
   const s = (DATA.sales || []).find(x => x.id === id); if(!s) return;
   if(s.status === 'منتهي'){ uiToast('الطلب ده منتهي بالفعل', 'info'); return; }
   if(s.orderStatus === 'ملغي'){ uiToast('الطلب ده ملغي', 'info'); return; }
-  const viaCourier = !!(s.courier && s.courier.date);
+  const viaCourier = !!(s.courier && s.courier.date) || !!saleTrack(s), co = (s.courier && s.courier.company) || s.waCo || (saleTrack(s) ? SHIP_CO : '');
   const oldShip = Number(s.shippingTotal) || 0;
   const { remaining } = dlSaleMoney(s);
   const fields = [{ key: 'date', type: 'date', label: '📅 خلص يوم', value: todayLocal() }];
-  if(viaCourier) fields.push({ key: 'ship', type: 'amount', label: `🚚 سعر الشحن الفعلي${s.courier.company ? ` (${s.courier.company})` : ''} — جنيه`, value: oldShip, min: 0, required: true,
+  if(viaCourier) fields.push({ key: 'ship', type: 'amount', label: `🚚 سعر الشحن الفعلي${co ? ` (${co})` : ''} — جنيه`, value: oldShip, min: 0, required: true,
     hint: `المتسجل في البيعة: ${fmt(oldShip)} جنيه — لو مختلف اكتب اللي اتدفع فعلاً والربح هيتظبط` });
   const r = await uiDialog({ title: '✔ الطلب خلص؟', okText: '✔ خلص', cancelText: 'لأ',
     message: `${s.customer || '—'} — ${dlProductLabel(s)}\nهيتحوّل «منتهي»${remaining > 0.01 && !s.isPartialPayment ? ` وهيدخل الخزنة ${fmt(remaining)} جنيه المتبقيين` : ''}.`,
@@ -6392,7 +6559,7 @@ async function dlFinishFromDash(id){
     if(isFinite(act) && act >= 0 && Math.abs(act - oldShip) > 0.004){
       const d = saleSetActualShipping(s, act, r.date || todayLocal());
       shipNote = ` · 🚚 الشحن ${fmt(oldShip)}←${fmt(act)} (الربح ${d > 0 ? '−' : '+'}${fmt(Math.abs(d))})`;
-    } else if(isFinite(act) && act >= 0){ s.courier.actualCost = act; }
+    } else if(isFinite(act) && act >= 0 && s.courier){ s.courier.actualCost = act; }
   }
   _applySaleStatus(s, 'منتهي', r.date || todayLocal());
   _dlRefresh();
@@ -6595,7 +6762,7 @@ function dlLogHtml(s, noShipLine){
   const i = saleDeliveryInfo(s);
   const tag = i ? `<span class="dl-tag dl-${i.tone}" title="ميعاد التسليم ${dlPretty(i.due)}">${i.label}</span>`
                 : `<button type="button" class="btn secondary small" onclick="saleSetDeliveryDays('${s.id}')">⏱ حدّد مدة</button>`;
-  return `<div class="dl-log">${tag}${_dlShipBtn(s)}${noShipLine ? '' : dlShipLine(s)}</div>`;
+  return `<div class="dl-log">${tag}${_dlShipBtn(s)}${noShipLine ? '' : dlShipLine(s)}${shipLine(s)}</div>`;
 }
 function _dlRefresh(){
   try{ if(typeof renderSalesLog === 'function') renderSalesLog(); }catch(e){ console.warn(e); }
@@ -6654,7 +6821,7 @@ async function _saleShipEdit(id){
       { key: 'days', type: 'int', label: 'مدة التوصيل المتوقعة (أيام عمل — الجمعة مش محسوبة)', value: prev.days != null ? prev.days : (z ? z.days : ''), min: 0, max: 60,
         hint: z ? `حسب المحافظة (${cust.governorate}): ${z.time}${z.days === 0 ? ' — يعني 0 = نفس اليوم' : ''}` : 'حدّد محافظة العميل عشان المدة تتكتب لوحدها' },
       { key: 'date', type: 'date', label: 'اتسلّم لشركة الشحن يوم', value: prev.date || todayLocal() },
-      { key: 'company', type: 'text', label: 'اسم شركة الشحن (اختياري)', value: prev.company || '', list: companies }
+      { key: 'company', type: 'text', label: 'اسم شركة الشحن (اختياري)', value: prev.company || s.waCo || (saleVia(s) === 'company' ? SHIP_CO : ''), list: companies }
     ] });
   if(!r) return;
   const wasShipped = !!(s.courier && s.courier.date);
@@ -6696,7 +6863,7 @@ function updateSaleDeliveryHint(){
 }
 (function(){
   const d = document.getElementById('saleDate'); if(d) d.addEventListener('change', updateSaleDeliveryHint);
-  const c = document.getElementById('customerSelect'); if(c){ c.addEventListener('change', updateSaleDeliveryHint); c.addEventListener('change', saleFollowPrefill); c.addEventListener('change', applyAutoShipping); }   // 📞 v49 · 🚚 v50
+  const c = document.getElementById('customerSelect'); if(c){ c.addEventListener('change', updateSaleDeliveryHint); c.addEventListener('change', saleFollowPrefill); c.addEventListener('change', applyAutoShipping); c.addEventListener('change', () => saleShipHint()); }   // 📞 v49 · 🚚 v50
 })();
 
 // ---------- fancy checkbox toggle ----------
@@ -8516,6 +8683,7 @@ function registerSaleRecord(newSale, o){
   { const _n = document.getElementById('saleNotes'); const _t = _n ? _n.value.trim() : ''; if(_t) newSale.notes = _t; }   // 📝 ملاحظات البيعة
   { const _d = _dlInt((document.getElementById('saleDeliveryDays') || {}).value); if(_d !== null && saleIsConfirmed(newSale)) newSale.deliveryDays = _d; }   // ⏱ مدة التسليم (v36) — للطلب المؤكد بس (v45)
   { const _a = adPickerVals(AD_PICK_NEW); if(_a.c) setSaleAd(newSale, _a); }   // 📣 v43: الإعلان اللي جاب البيعة
+  newSale.shipVia = o.buyerIsShareholder ? 'self' : _shipViaGet('saleShipVia'); setTimeout(() => shipRegister(newSale.id, true), 0);   // 🚚 v63
   DATA.sales.push(newSale);
   if(o.pp.isPartial){
     const cid = o.buyerIsShareholder ? null : document.getElementById('customerSelect').value;
@@ -8639,6 +8807,7 @@ function resetSaleFormAfterConfirm(){
   { const _rdCnt=document.getElementById('readyStandCount'); if(_rdCnt) _rdCnt.value=1; }
   document.getElementById('fixativeGrams').value = 0;
   document.getElementById('useFixative').checked = false;
+  _shipViaSet('saleShipVia', 'self'); saleShipHint();   // 🚚 v63
   document.getElementById('saleStatus').value = 'تجهيز';
   document.getElementById('saleSource').value = 'إعلانات فيسبوك';
   // إعادة تفعيل كل المكونات
@@ -11644,6 +11813,7 @@ function openSaleEdit(id){
   document.getElementById('saleEditStatus').value = s.status||'تجهيز';
   document.getElementById('saleEditOrder').value = (s.orderStatus && s.orderStatus!=='ملغي') ? s.orderStatus : 'تم التأكيد';
   { const fu = document.getElementById('saleEditFollowUp'); if(fu) fu.value = /^\d{4}-\d{2}-\d{2}$/.test(s.followUpDate || '') ? s.followUpDate : ''; }
+  _shipViaSet('saleEditShipVia', saleVia(s)); saleShipHint(true);   // 🚚 v63
   saleEditOrderChanged();
   _saleEditRenderSummary(s);
   _saleEditRenderProduct(s);
@@ -11678,6 +11848,7 @@ function _saleEditCustInfo(){
   if(!c){ el.textContent = ''; return; }
   const addr = custFullAddress(c);
   el.textContent = [c.phone ? '📞 ' + c.phone : '', addr ? '📍 ' + addr : '📍 من غير عنوان'].filter(Boolean).join(' · ');
+  try{ saleShipHint(true); }catch(e){}
 }
 // 👤 تعديل بيانات العميل من جوه نافذة تعديل البيعة
 async function saleEditCustomerDialog(){
@@ -11779,6 +11950,7 @@ async function saveSaleEdit(){
   if(cid){ const c = DATA.customers.find(x=>x.id===cid); if(c){ s.customer = c.name; s.customerId = c.id; (DATA.debts || []).forEach(db => { if(db.saleId === s.id){ db.customerId = c.id; db.customerName = c.name; } }); } }   // 🔗
   s.source = document.getElementById('saleEditSource').value;
   { const _n = document.getElementById('saleEditNotes'); if(_n){ const _t = _n.value.trim(); if(_t) s.notes = _t; else delete s.notes; } }   // 📝 ملاحظة البيعة
+  const _via = _shipViaGet('saleEditShipVia'), _viaNew = _via === 'company' && saleVia(s) !== 'company'; if(!saleTrack(s)) s.shipVia = _via;   // 🚚 v63
   const _ordNew = (document.getElementById('saleEditOrder') || {}).value, _wasConfE = saleIsConfirmed(s);
   let _askDl = false;
   if(_ordNew === 'تم التأكيد'){
@@ -11923,6 +12095,7 @@ async function saveSaleEdit(){
   // مهم: لازم نعيد رسم الداشبورد/التقويم عشان الداخل النقدي الجديد يبان فوراً من غير Refresh
   if(typeof renderDashboard==='function') renderDashboard();
   if(typeof refreshDashCalendarUI==='function') refreshDashCalendarUI();
+  if(!s.waId || _viaNew) shipRegister(s.id, true);   // 🚚 v63
   alert('تم حفظ التعديل.' + (cashSync.action==='created' ? `\n💰 دخل الخزنة ${fmt(cashSync.amount)} جنيه بتاريخ ${cashSyncDate} — هتلاقيها في التقويم.` : ''));
 }
 
@@ -12484,6 +12657,7 @@ function renderCustomers(){
       h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${_uiEsc(custAddress(c))||'—'}</td><td>${custFollowCell(c, _fuMap)}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
         <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
+        <button class="btn secondary small" onclick="custShipDialog('${c.id}')">🚚 بيانات الشحن${custShipMissing(c).length ? '' : ' ✓'}</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
     }
   });
@@ -13020,6 +13194,7 @@ async function updateOrderStatus(id, value){
   if(typeof renderDashboard==='function') renderDashboard();
   if(typeof refreshDashCalendarUI==='function') refreshDashCalendarUI();
   if(typeof renderCash==='function') renderCash();
+  if(value === 'تم التأكيد' && !_wasConf) shipRegister(s.id, true);   // 🚚 v63
   if(_dlSet != null) uiToast(`⏱ ميعاد التسليم: ${dlPretty(dlAddDays(s.deliveryFrom, _dlSet))}`, 'ok');
   if(_depMove === 'in') alert(`✅ الطلب اتأكد — عربون ${fmt(s.deposit)} جنيه دخل الخزنة بتاريخ النهارده.`);
   else if(_depMove === 'out') alert(`⏳ الطلب بقى «${value}» — عربون ${fmt(s.deposit)} جنيه اتشال من الخزنة وبقى معلّق لحد ما الطلب يتأكد.`);
@@ -13172,6 +13347,7 @@ async function cancelOrReturnSale(id, auto){   // auto = سبب جاهز ومن 
   if(typeof renderDashboard==='function') renderDashboard();
   if(typeof refreshDashCalendarUI==='function') refreshDashCalendarUI();
   if(!auto) alert((isReturn?'تم استرجاع البضاعة':'تم إلغاء الطلب')+' → '+dest+'.\nقيمة البيعة أصبحت صفر.' + depMsg);
+  shipSweep();   // 🚚 v63: الشحنة تتلغي عند بوسطة
   if(!auto && s.waId) waKick();   // 🔗 الطلب في واتساب يتلغي معاها
   return true;
 }
@@ -13243,6 +13419,7 @@ async function _deleteSale_do(id){
   DATA.cashAdjustments = (DATA.cashAdjustments||[]).filter(a  => a.saleId  !== s.id);
   DATA.debts           = (DATA.debts||[]).filter(d  => d.saleId  !== s.id);
   DATA.sales           = DATA.sales.filter(x => x.id !== s.id);
+  if(s.ship && s.ship.tracking){ _waHold = Date.now() + 7000; setTimeout(shipSweep, 7500); }   // 🚚 v63
   if(s.waId){ _waHold = Date.now() + 7000; setTimeout(waKick, 7500); }   // 🔗 طلب واتساب يتلغي معاها، بعد ما مهلة «تراجع» تعدّي
 
   saveData(DATA);
@@ -17452,7 +17629,7 @@ async function waLoad(quiet){
 }
 function _waCard(o){
   const d = o.data, sale = waSaleOf(o.id), sp = _waSprays(sale).length, left = o.total - (o.received == null ? o.deposit : o.received), r = o.receipt, b = (a, t, c) => `<button type="button" class="btn small ${c || 'secondary'}" onclick="${a}">${t}</button>`;
-  const cairo = _govNorm(d.governorate) === _govNorm('القاهرة');
+  const self = _waVia(o, sale) !== 'company';
   let h = `<div class="wa-card ${o.status}" data-wa="${o.id}"><div class="wa-top"><b>#${o.id} · ${_uiEsc(d.name)}</b><span class="muted">🕒 ${_uiEsc(waTime(o.receipt_at || o.created_at))}</span></div>
     <div class="wa-line">📱 بعت من: <b dir="ltr">${_uiEsc(o.phone)}</b>${'+2' + d.phone !== o.phone ? ` · للتواصل: <b dir="ltr">${_uiEsc(d.phone)}</b>` : ''}</div>
     <div class="wa-line">📍 ${_uiEsc(d.governorate)} — ${_uiEsc(d.address)}</div>
@@ -17463,6 +17640,7 @@ function _waCard(o){
   if(o.no_deposit) h += `<div class="wa-rec"><b>⚠️ من غير عربون</b><div>${o.status === 'review' ? 'كلّم العميل واتأكد إنه هيستلم قبل ما تأكد. بعد التأكيد الطلب بيتشحن.' : 'لو رفض الاستلام اضغط «↩ رفض الاستلام».'}</div></div>`;
   if(o.tracking) h += `<div class="wa-line">🚚 رقم التتبع: <b dir="ltr">${_uiEsc(o.tracking)}</b></div>`;
   else if(o.ship_note) h += `<div class="wa-line" style="color:var(--bad)">🚚 ${_uiEsc(o.ship_note)}</div>`;
+  if(o.ship_cost != null && !_waDead(o)){ const net = o.ship_cost - (o.shipping || 0); h += `<div class="wa-line">🚚 ${o.ship_src === 'bosta' ? 'شحن بوسطة' : 'الشحن'}: <b>${fmt(o.ship_cost)}</b> جنيه${net > 0.004 ? ` · عليك <b style="color:var(--bad)">${fmt(net)}</b>` : ' · العميل دافعه'}</div>`; }
   if(sale && !_waDead(o)) h += `<div class="wa-line">🧾 متسجل بيعة: <b>${_uiEsc(sale.orderStatus || 'تم التأكيد')}</b> · <b>${_uiEsc(sale.status)}</b>${sp ? ' · <span style="color:var(--bad)">السبراي لسه ما اتخصمش، فالربح ظاهر أكبر</span>' : ''}</div>`;
   const days = o.status === 'awaiting' ? Math.floor((Date.now() - (o.receipt_at || o.created_at)) / 864e5) : 0;
   if(days >= 2) h += `<div class="wa-rec"><b>⏰ بقاله ${days === 2 ? 'يومين' : days <= 10 ? days + ' أيام' : days + ' يوم'} من غير عربون</b><div>كلّمه بنفسك. لو مش هيكمّل، «❌ إلغاء» بيرجّع البضاعة المحجوزة.</div></div>`;
@@ -17476,13 +17654,14 @@ function _waCard(o){
   if(sp) h += b(`waPickSpray(${o.id})`, '✨ اختار السبراي من المخزون');
   if(o.status === 'confirmed'){
     if(sale && !saleIsConfirmed(sale) && sale.orderStatus !== 'طلب التأجيل') h += b(`waFinish(${o.id})`, '✅ أكّد البيعة', ' ');
-    if(!o.tracking && !cairo) h += (_wa.shipping ? b(`waShip(${o.id})`, '🚚 ابعت لشركة الشحن') : '') + b(`waTrack(${o.id})`, '✍️ رقم تتبع');
+    if(!o.tracking && !self) h += (_wa.shipping ? b(`waShip(${o.id})`, '🚚 ابعت لشركة الشحن') : '') + b(`waTrack(${o.id})`, '✍️ التتبع والتكلفة');
+    else if(o.tracking && !(sale && sale.status === 'منتهي')) h += b(`waTrack(${o.id})`, '✏️ التتبع والتكلفة');
     h += b(`waCopyShip(${o.id})`, '📋 بيانات الشحن') + b(`waAct(${o.id},'returned')`, '↩ رفض الاستلام');
   }
   h += b(`waAct(${o.id},'cancel')`, '❌ إلغاء');
   return h + b(`waChat('${/^\+?\d+$/.test(o.phone) ? o.phone : ''}')`, '💬 المحادثة') + '</div></div>';
 }
-function waToShip(){ return !_wa ? [] : _wa.orders.filter(o => o.status === 'confirmed' && !o.tracking && _govNorm(o.data.governorate) !== _govNorm('القاهرة')); }
+function waToShip(){ return !_wa ? [] : _wa.orders.filter(o => o.status === 'confirmed' && !o.tracking && _waVia(o, waSaleOf(o.id)) === 'company'); }
 function renderWa(){
   const box = document.getElementById('waBox'); if(!box) return;
   const rev = _wa ? _wa.orders.filter(o => o.status === 'review') : [], hum = _wa ? _wa.humans : [];
@@ -17520,12 +17699,16 @@ async function waSettings(){
 }
 async function waConfirm(id){
   const o = _waOrder(id); if(!o) return;
-  const r = await uiDialog({ title: o.no_deposit ? `✅ طلب #${id} من غير عربون` : `✅ عربون طلب #${id}`, message:(o.no_deposit ? 'متأكدش غير لو كلّمت العميل وقالك إنه هيستلم. بعد' : 'افتح فودافون كاش وتأكد إن المبلغ دخل فعلاً. بعد التأكيد العميل هتوصله رسالة') + (_wa.shipping && _govNorm(o.data.governorate) !== _govNorm('القاهرة') ? '، والشحنة هتتبعت لشركة الشحن على طول.' : '.'), okText: o.no_deposit ? 'كلّمته وأكد' : 'أيوه، الفلوس وصلت',
-    fields:[{ key:'a', type:'amount', label:'المبلغ اللي وصلك', value: o.no_deposit ? 0 : (o.receipt && o.receipt.amount) || o.deposit, min:0, max:o.total }] }); if(!r) return;
+  const r = await uiDialog({ title: o.no_deposit ? `✅ طلب #${id} من غير عربون` : `✅ عربون طلب #${id}`, message:(o.no_deposit ? 'متأكدش غير لو كلّمت العميل وقالك إنه هيستلم. بعد' : 'افتح فودافون كاش وتأكد إن المبلغ دخل فعلاً. بعد التأكيد العميل هتوصله رسالة') + (_wa.shipping ? '، ولو مع شركة شحن الشحنة هتتسجل على طول.' : '.'), okText: o.no_deposit ? 'كلّمته وأكد' : 'أيوه، الفلوس وصلت',
+    fields:[{ key:'a', type:'amount', label:'المبلغ اللي وصلك', value: o.no_deposit ? 0 : (o.receipt && o.receipt.amount) || o.deposit, min:0, max:o.total },
+      { key:'via', type:'choice', label:'🚚 الطلب هيوصل إزاي؟', value:_waVia(o, waSaleOf(id)), options:[{ value:'company', label:'🚚 شركة شحن (بوسطة)' }, { value:'self', label:'🙋 من غير شركة شحن' }] }] }); if(!r) return;
+  const via = r.via === 'self' ? 'self' : 'company'; let to = null;
+  if(via === 'company' && _wa.shipping){ to = await _waShipTo(o); if(!to) return; }
+  { const sv = waSaleOf(id); if(sv){ sv.shipVia = via; saveData(DATA); } }
   await _waDo(async () => {
-    const x = await waCall(`/api/orders/${id}/confirm`, { received: Number(r.a) });
+    const x = await waCall(`/api/orders/${id}/confirm`, { received: Number(r.a), ship: via === 'company', ...(to ? { to } : {}) });
     if(x.msgErr) uiToast('الطلب اتأكد، بس الرسالة ما وصلتش للعميل. كلّمه بنفسك.', 'warn');
-    if(x.ship && x.ship.error) uiToast('🚚 ' + x.ship.error, 'err'); else if(x.ship && x.ship.tracking) uiToast('🚚 الشحنة اتبعتت: ' + x.ship.tracking, 'ok');
+    if(x.ship && x.ship.error) uiToast(`🚚 الطلب اتأكد، بس الشحنة ما اتسجلتش.\n${_waClean(x.ship.error)}`, { type:'err', ms:12000 }); else if(x.ship && x.ship.tracking) uiToast('🚚 الشحنة اتبعتت: ' + x.ship.tracking, 'ok');
     await waLoad(true); const n = _waOrder(id) || o; if(n.status !== 'confirmed') Object.assign(n, { status:'confirmed', received:Number(r.a) });
     const s = await waApplyConfirm(n); renderWa();
     uiToast(`✅ البيعة بقت «تم التأكيد»${s.deposit > 0 ? ` وعربون ${fmt(s.deposit)} دخل الخزنة` : ''}`, 'ok');
@@ -17541,18 +17724,25 @@ async function waAct(id, act){
   }
   if(!await uiConfirm(act === 'returned' ? `العميل رفض استلام طلب #${id}؟\nالبوت مش هيشحنله من غير عربون تاني.` : act === 'reject' ? 'الفلوس ما وصلتش؟\nالعميل هتوصله رسالة تطلب منه يتأكد ويبعت الصورة تاني.' : `إلغاء طلب #${id}؟${s ? '\nالبيعة هتتلغي معاه والبضاعة ترجع المخزون.' : ''}${o.status === 'review' && o.receipt ? '\nلو الفلوس كانت وصلت فعلاً، رجّعها للعميل بنفسك.' : ''}`)) return;
   await _waDo(async () => {
-    const x = await waCall(`/api/orders/${id}/${act}`, act === 'reject' ? {} : { sale:true }); if(x.msgErr) uiToast('الرسالة ما وصلتش للعميل، كلّمه بنفسك.', 'warn');
+    const x = await waCall(`/api/orders/${id}/${act}`, act === 'reject' ? {} : { sale:true }); _waCourier(o, x); if(x.msgErr) uiToast('الرسالة ما وصلتش للعميل، كلّمه بنفسك.', 'warn');
     if(act !== 'reject'){ const n = _waOrder(id); if(n) Object.assign(n, { status: act === 'returned' ? 'returned' : 'cancelled', sale_state:'cancelled' }); if(s) await cancelOrReturnSale(s.id, 'اتلغى من «طلبات واتساب»'); }
     await waLoad(true);
   });
 }
 async function waDrop(id){ const s = waSaleOf(id); if(s) await cancelOrReturnSale(s.id); renderWa(); }
-async function waShip(id){ if(!await uiConfirm(`نبعت طلب #${id} لشركة الشحن؟`)) return; _waDo(async () => { try{ const x = await waCall(`/api/orders/${id}/ship`, {}); uiToast(x.tracking ? '🚚 ' + x.tracking : x.note, 'ok'); } finally { await waLoad(true); } }); }
-async function waTrack(id){ const r = await uiDialog({ title:'✍️ رقم التتبع', fields:[{ key:'t', type:'text', label:'الرقم من شركة الشحن أو اسم المندوب', required:true }] }); if(!r || !String(r.t).trim()) return; _waDo(async () => { await waCall(`/api/orders/${id}/ship`, { manual:String(r.t).trim() }); await waLoad(true); }); }
+async function waShip(id){ const o = _waOrder(id); if(!o) return; const to = await _waShipTo(o); if(!to) return; return _waDo(async () => { try{ const x = await waCall(`/api/orders/${id}/ship`, { to }); uiToast(x.tracking ? `🚚 ${x.tracking}${x.cost != null ? ` · تكلفتها ${fmt(x.cost)} جنيه` : ' · بوسطة ما بعتتش التكلفة، اكتبها من «التتبع والتكلفة»'}` : x.note, 'ok'); } finally { await waLoad(true); } }); }
+async function waTrack(id){
+  const o = _waOrder(id), sl = waSaleOf(id); if(!o) return;
+  const r = await uiDialog({ title:'✍️ التتبع والتكلفة', fields:[
+    { key:'t', type:'text', label:'رقم التتبع أو اسم المندوب', value: o.tracking || '', required:true },
+    { key:'c', type:'amount', label:'🚚 تكلفة الشحن للطلب ده (جنيه)', value: o.ship_cost != null ? o.ship_cost : sl ? Number(sl.shippingTotal) || 0 : '', min:0, hint:'اللي هتدفعه لشركة الشحن فعلاً. الربح بيتظبط عليها.' }] });
+  if(!r || !String(r.t).trim()) return; const c = String(r.c == null ? '' : r.c).trim();
+  _waDo(async () => { await waCall(`/api/orders/${id}/ship`, { manual:String(r.t).trim(), cost: c === '' ? null : Number(_uiDigits(c)) }); await waLoad(true); });
+}
 function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
 function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
 function waChat(p){ _waDo(async () => { const l = await waCall('/api/chat/' + p); uiDialog({ alertOnly:true, title:'💬 المحادثة', message: l.map(m => `${m.dir === 'in' ? '👤' : '🤖'} ${m.body}`).join('\n\n') || 'مفيش رسايل', okText:'قفل' }); }); }
-function _waShipRow(o){ const d = o.data; return { 'رقم الطلب': 'TM-' + o.id, 'الاسم': d.name, 'الموبايل': d.phone, 'المحافظة': d.governorate, 'العنوان': d.address, 'المحتوى': d.lines.map(l => `${l.qty} × ${l.label}`).join(' + ') + (d.mix ? ` (${d.mix})` : ''), 'التحصيل': o.total - (o.received || 0) }; }
+function _waShipRow(o){ const d = o.data; return { 'رقم الطلب': 'TM-' + o.id, 'الاسم': d.ship && d.ship.name || d.name, 'الموبايل': d.ship && d.ship.phone || d.phone, 'المحافظة': d.governorate, 'العنوان': [d.ship && d.ship.address || d.address, d.ship && d.ship.building && 'عمارة ' + d.ship.building, d.ship && d.ship.floor && 'الدور ' + d.ship.floor, d.ship && d.ship.apartment && 'شقة ' + d.ship.apartment, d.ship && d.ship.landmark].filter(Boolean).join('، '), 'المحتوى': d.lines.map(l => `${l.qty} × ${l.label}`).join(' + ') + (d.mix ? ` (${d.mix})` : ''), 'التحصيل': o.total - (o.received || 0) }; }
 function waCopyShip(id){ const o = _waOrder(id); if(o) uiCopy(Object.entries(_waShipRow(o)).map(([k, v]) => `${k}: ${v}`).join('\n'), '📋 بيانات الشحن'); }
 function waSheetCsv(list){
   const rows = list.map(_waShipRow), keys = Object.keys(rows[0] || {});
@@ -17609,7 +17799,7 @@ async function waRecord(o, force){
     source: o.ad_id && (DATA.saleSources || []).includes('إعلانات فيسبوك') ? 'إعلانات فيسبوك' : 'واتساب',
     paidNow: o.total, remainingDebt:0, isPartialPayment:false, deposit:0, depositDate:null, shippingTotal: ship, shippingPaid: o.shipping || 0, shippingNet: ship - (o.shipping || 0),
     oilGrams:0, alcoholMl:0, isMix:false, mixParts:null, history:[{ status:'تجهيز', date }], profitDistributed:false, isShareholder:false, shareholderId:null,
-    orderStatus:'لم يتم التأكيد', followUpDate:null, cancelReason:null, standAddon:null, items, componentFlags:{}, notes: note, waId:o.id, waAt:o.created_at, waTotal:o.total, waNote:note };
+    shipVia: _waVia(o), orderStatus:'لم يتم التأكيد', followUpDate:null, cancelReason:null, standAddon:null, items, componentFlags:{}, notes: note, waId:o.id, waAt:o.created_at, waTotal:o.total, waNote:note };
   if(s.shippingPaid > 0.004 && s.shippingTotal > 0.004) s.shipCalc = 2;
   _waTitles(s); s.rev = { mode:'multi', qty: s.qty, unitCost: cost };
   DATA.sales.push(s); saveData(DATA); o.sale_state = 'taking';
@@ -17627,6 +17817,22 @@ function _waUpdate(o, s){
   const note = _waNote(o); if(note !== s.waNote){ if((s.notes || '') === (s.waNote || '')) s.notes = note; s.waNote = note; ch = true; }
   return ch;
 }
+// 🚚 v62: تكلفة الشحن بتختلف من طلب للتاني: اللي بترجع من بوسطة (أو تكتبها مع رقم التتبع) بتتحط على البيعة نفسها
+function _waShipCost(o, s){
+  let ch = false; if(!s || s.orderStatus === 'ملغي' || s.status === 'منتهي') return ch;
+  if(o.tracking && s.waTrack !== o.tracking){ s.waTrack = o.tracking; s.waCo = o.ship_src === 'bosta' ? 'بوسطة' : ''; ch = true; }
+  if(o.ship_cost != null && s.waShip !== o.ship_cost){
+    saleSetActualShipping(s, o.ship_cost); s.waShip = o.ship_cost; ch = true;
+    if((Number(s.deposit) || 0) > 0.01) setSaleDepositEvent(s, s.deposit, s.depositDate);
+  }
+  return ch;
+}
+// الطلب اتلغى عند البوت ← نشوف بوسطة لغت الشحنة ولا لأ
+function _waCourier(o, x){
+  if(x && x.courier && x.courier.ok) uiToast(`🚚 شحنة بوسطة رقم ${o.tracking} اتلغت كمان.`, 'ok');
+  else if(x && x.courier) uiToast(`⚠️ الطلب اتلغى عندك، بس بوسطة ما ألغتش الشحنة ${o.tracking}. الغيها من لوحة بوسطة بسرعة.\n${_waClean(x.courier.error)}`, { type:'err', ms:15000 });
+  return !!(x && x.courier);
+}
 function _waRefresh(){ try{ renderSalesLog(); }catch(e){} if(currentTab() !== 'sale' && currentTab() !== 'wa') refreshActiveTab(); else if(currentTab() === 'wa'){ try{ populateSelects(); }catch(e){} } }
 // بتشتغل بعد كل تحديث للصندوق: بتخلّي الطلبات والبيعات زي بعض
 async function waReconcile(){
@@ -17637,10 +17843,10 @@ async function waReconcile(){
       const s = waSaleAny(o), off = !!s && s.orderStatus === 'ملغي', gone = !s && (DATA.deletedSales || []).some(x => x && _waMine(x.sale, o));
       try{
         if(_waPending(o) && !s && !gone && o.sale_state !== 'done'){ if(await waRecord(o)) added.push(o); }
-        else if(s && !off && !_waDead(o)){ if(_waUpdate(o, s)){ saveData(DATA); ch = true; } if(o.sale_state === 'taking'){ await waCall(`/api/orders/${o.id}/sale`, { step:'done', by:_waMe }); o.sale_state = 'done'; } }
+        else if(s && !off && !_waDead(o)){ if([_waUpdate(o, s), _waShipCost(o, s)].some(Boolean)){ saveData(DATA); ch = true; } if(o.sale_state === 'taking'){ await waCall(`/api/orders/${o.id}/sale`, { step:'done', by:_waMe }); o.sale_state = 'done'; } }
         else if((off || (gone && Date.now() > _waHold)) && !_waDead(o)){   // البيعة اتلغت أو اتمسحت هنا ← الطلب يتلغي هناك
           const back = o.status === 'confirmed' && s && (s.waReturned || s.status !== 'تجهيز');
-          await waCall(`/api/orders/${o.id}/${back ? 'returned' : 'cancel'}`, { sale:true }); o.status = back ? 'returned' : 'cancelled'; o.sale_state = 'cancelled'; cut.push(o);
+          const x = await waCall(`/api/orders/${o.id}/${back ? 'returned' : 'cancel'}`, { sale:true }); o.courierDone = _waCourier(o, x); o.status = back ? 'returned' : 'cancelled'; o.sale_state = 'cancelled'; cut.push(o);
         }
         else if(_waDead(o) && s && !off && o.sale_state === 'done' && !_waOdd(s)){   // العميل لغى أو عدّل الطلب ← البيعة تتلغي هنا
           await waCall(`/api/orders/${o.id}/sale`, { step:'undo', by:_waMe }); o.sale_state = 'cancelled';
@@ -17651,7 +17857,7 @@ async function waReconcile(){
   } finally { _waRec = false; }
   if(added.length || cut.length || ch) _waRefresh();
   if(added.length) uiToast(added.length === 1 ? `📥 طلب واتساب #${added[0].id} اتسجل بيعة «لم يتم التأكيد»: ${_waInt(added[0].total)} جنيه` : `📥 ${added.length} طلبات واتساب اتسجلوا بيعات «لم يتم التأكيد»`, 'ok');
-  cut.forEach(o => uiToast(`🔗 طلب واتساب #${o.id} اتلغى مع البيعة.${o.tracking ? ' الشحنة اتبعتت، الغيها من شركة الشحن كمان.' : ' العميل ما بيوصلوش رسالة، بلّغه لو محتاج.'}`, { type: o.tracking ? 'warn' : 'info', ms:7000 }));
+  cut.forEach(o => uiToast(`🔗 طلب واتساب #${o.id} اتلغى مع البيعة.${o.courierDone ? '' : o.tracking && o.status !== 'returned' ? ' الشحنة اتبعتت، الغيها من شركة الشحن كمان.' : ' العميل ما بيوصلوش رسالة، بلّغه لو محتاج.'}`, { type: o.tracking && !o.courierDone && o.status !== 'returned' ? 'warn' : 'info', ms:7000 }));
 }
 // بيعة ما ينفعش تتلغي لوحدها: متأكدة، أو عليها عربون، أو اتحركت من «تجهيز»
 function _waOdd(s){ return saleIsConfirmed(s) || (Number(s.deposit) || 0) > 0.01 || s.status !== 'تجهيز'; }
@@ -17696,7 +17902,7 @@ async function waPickSpray(id){
   saveData(DATA); _waRefresh(); renderWa(); uiToast('اتخصم من «العطور الجاهزة» والربح اتظبط ✓', 'ok');
 }
 document.querySelector('.tabBtn[data-tab="wa"]').addEventListener('click', () => { renderWa(); if(waUrl()) waLoad(true); });
-const _waTick = () => { try{ if(!document.hidden && waUrl() && !_waBusy && firebase.auth().currentUser) waLoad(true); }catch(e){} };
+const _waTick = () => { try{ if(!document.hidden && waUrl() && !_waBusy && firebase.auth().currentUser){ waLoad(true); shipSweep(); } }catch(e){} };
 setInterval(_waTick, 60000);
 window.addEventListener('tayyib-auth', () => setTimeout(_waTick, 4000));   // أول ما التطبيق يفتح، من غير ما تستنى دقيقة
 document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(_waTick, 1500); });
