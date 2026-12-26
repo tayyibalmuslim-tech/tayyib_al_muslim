@@ -2008,12 +2008,13 @@ async def t_wa_inbox(b):
       out.overflow = document.documentElement.scrollWidth <= innerWidth + 1;
       waImage(7); await wait(100); out.img = !!box.querySelector('.wa-img img');
       const before = { n:DATA.sales.length, cust:DATA.customers.length, bali:getBaliGrouped()['2.5 مل'].totalCount };
+      document.getElementById('saleDate').value = '2026-01-05'; document.getElementById('saleDeliveryDays').value = '9';
       window.__uiAuto = { answer:'225' }; await waConfirm(7); await wait(500);
       out.sent = JSON.parse(calls.find(c => c[0].endsWith('/confirm'))[3]).received;
       out.tab = currentTab(); out.price = document.getElementById('salePrice').value; out.dep = document.getElementById('depositAmount').value; out.notYet = DATA.sales.length === before.n && getBaliGrouped()['2.5 مل'].totalCount === before.bali;
       out.cust = DATA.customers.length - before.cust; out.ship = document.getElementById('shippingCostTotal').value;
       saleLiveUpdate(); saleConfirmNow(); await wait(400);
-      const s = DATA.sales[DATA.sales.length - 1]; out.sale = { n:DATA.sales.length - before.n, price:s.salePrice, dep:s.deposit, notes:s.notes, src:s.source, st:s.orderStatus, bali:before.bali - getBaliGrouped()['2.5 مل'].totalCount };
+      const s = DATA.sales[DATA.sales.length - 1]; out.sale = { n:DATA.sales.length - before.n, price:s.salePrice, dep:s.deposit, notes:s.notes, src:s.source, st:s.orderStatus, bali:before.bali - getBaliGrouped()['2.5 مل'].totalCount }; out.when = [s.date === todayLocal(), s.deliveryDays];
       showTab('wa'); await wait(200); out.linked = !!waSaleOf(7) && !waSaleOf(70) && box.textContent.includes('اتسجلت بيعة'); waToSale(7); out.noDup = currentTab() === 'wa';
       out.csv = waSheetCsv(waToShip()); srv.orders.push(mk(11, 'review', { no_deposit:1, deposit:0, receipt:null, total:530, shipping:80, data:{ name:'سيد', phone:'01512345671', governorate:'القاهرة', address:'مدينة نصر شارع 9', mix:'رجالي', lines:[{ product:'S25M', qty:1, label:'استند 25 بلية وسط', app:T, sum:450 }] } })); await waLoad(true); out.nodep = box.textContent.includes('من غير عربون') && box.textContent.includes('كلّمته وأكد') && box.textContent.includes('منهم 80 شحن') && box.textContent.includes('رجالي'); Object.assign(srv.orders.find(o => o.id === 11), { status:'confirmed', received:0 }); await waLoad(true); waToSale(11); saleLiveUpdate(); out.shipIn = [document.getElementById('salePrice').value, document.getElementById('shippingPaidByCustomer').value, isDepositOn()]; saleConfirmNow(); await wait(400); { const z = DATA.sales[DATA.sales.length - 1]; out.nodepSale = [z.salePrice, z.shippingPaid, Number(z.deposit) || 0]; } showTab('wa'); await wait(100); const c2 = DATA.customers.length; srv.orders.push(mk(9, 'confirmed', { received:225 })); await waLoad(true); waToSale(9); out.reuse = DATA.customers.length === c2;
       return out; }""")
@@ -2024,6 +2025,7 @@ async def t_wa_inbox(b):
     check('📥 صورة التحويل بتظهر', r['img'], r)
     check('📥 «الفلوس وصلت» بيجهّز البيعة من غير ما يلمس المخزون', r['sent'] == 225 and r['tab'] == 'sale' and r['price'] == '900' and r['dep'] == '225' and r['notYet'] and r['cust'] == 1 and r['ship'] == '75', r)
     check('📥 «تأكيد البيع» سجّل البيعة بالعربون والمصدر ورقم الطلب، والبلي اتخصم 50', r['sale'] == {'n': 1, 'price': 900, 'dep': 225, 'notes': r['sale']['notes'], 'src': 'إعلانات فيسبوك', 'st': 'تم التأكيد', 'bali': 50} and 'واتساب #7' in (r['sale']['notes'] or ''), r['sale'])
+    check('📥 البيعة بتاريخ النهارده، ومدة التسليم حسب المحافظة (الجيزة يومين)، مش اللي سايبينهم من آخر بيعة', r['when'] == [True, 2], r['when'])
     check('📥 الطلب اتربط بالبيعة ومينفعش يتسجل مرتين، والعميل القديم ما بيتكررش', r['linked'] and r['noDup'] and r['reuse'], r)
     check('📥 طلب من غير عربون: التحذير والشحن والتشكيلة ظاهرين، والبيعة 530 منهم 80 شحن دفعهم العميل', r['nodep'] and r['shipIn'][1:] == ['80', False] and r['nodepSale'] == [530, 80, 0], [r['nodep'], r['shipIn'], r['nodepSale']])
     check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])

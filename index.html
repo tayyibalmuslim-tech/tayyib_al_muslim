@@ -17543,6 +17543,9 @@ function waToSale(id){
   if(!c){ c = { id: uid(), name:d.name, phone:d.phone, contactMethod:'واتساب', storeType:'عميل فردي', governorate:d.governorate, address:d.address, status:'كاش', notes:'', dateAdded: todayLocal() }; DATA.customers.push(c); saveData(DATA); }
   else if(!c.governorate || !custAddress(c)){ c.governorate = c.governorate || d.governorate; if(!custAddress(c)) setCustAddress(c, d.address); saveData(DATA); }
   populateSelects(); saleAgainFor(c.id); setSaleMode('bali');
+  // 📅 تاريخ النهارده ومدة التسليم حسب محافظة الطلب — مش اللي سايبينهم من آخر بيعة
+  document.getElementById('saleDate').value = todayLocal();
+  { const z = shipZoneOfGov(d.governorate); document.getElementById('saleDeliveryDays').value = z ? z.days : ''; updateSaleDeliveryHint(); }
   const stands = d.lines.filter(l => !l.ball), fire = e => { e.dispatchEvent(new Event('input', { bubbles:true })); e.dispatchEvent(new Event('change', { bubbles:true })); };
   let ok = stands.length === d.lines.length;
   if(stands.length){
