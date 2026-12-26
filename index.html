@@ -17464,10 +17464,13 @@ function _waCard(o){
   if(o.tracking) h += `<div class="wa-line">🚚 رقم التتبع: <b dir="ltr">${_uiEsc(o.tracking)}</b></div>`;
   else if(o.ship_note) h += `<div class="wa-line" style="color:var(--bad)">🚚 ${_uiEsc(o.ship_note)}</div>`;
   if(sale && !_waDead(o)) h += `<div class="wa-line">🧾 متسجل بيعة: <b>${_uiEsc(sale.orderStatus || 'تم التأكيد')}</b> · <b>${_uiEsc(sale.status)}</b>${sp ? ' · <span style="color:var(--bad)">السبراي لسه ما اتخصمش، فالربح ظاهر أكبر</span>' : ''}</div>`;
+  const days = o.status === 'awaiting' ? Math.floor((Date.now() - (o.receipt_at || o.created_at)) / 864e5) : 0;
+  if(days >= 2) h += `<div class="wa-rec"><b>⏰ بقاله ${days === 2 ? 'يومين' : days <= 10 ? days + ' أيام' : days + ' يوم'} من غير عربون</b><div>كلّمه بنفسك. لو مش هيكمّل، «❌ إلغاء» بيرجّع البضاعة المحجوزة.</div></div>`;
   h += '<div class="wa-btns">';
   if(_waDead(o)) return h + b(`waDrop(${o.id})`, '❌ الغي البيعة كمان', ' ') + '</div></div>';
   if(o.status === 'review' && o.no_deposit) h += `<a class="btn small" href="tel:${String(d.phone).replace(/\D/g, '')}">📞 كلّمه</a>` + b(`waConfirm(${o.id})`, '✅ كلّمته وأكد');
   else if(o.status === 'review') h += b(`waConfirm(${o.id})`, '✅ الفلوس وصلت', ' ') + b(`waImage(${o.id})`, '🖼 الصورة') + b(`waAct(${o.id},'reject')`, 'الفلوس ما وصلتش');
+  if(days >= 2) h += `<a class="btn small" href="https://wa.me/${String(o.phone).replace(/\D/g, '')}" target="_blank" rel="noopener">💬 كلّمه على واتساب</a><a class="btn small secondary" href="tel:${String(d.phone).replace(/\D/g, '')}">📞 اتصل</a>`;
   if(o.status === 'awaiting') h += b(`waConfirm(${o.id})`, '✅ دفع بطريقة تانية');
   if(!sale && (o.status === 'confirmed' || o.sale_state)) h += b(`waForce(${o.id})`, '🧾 سجّل البيعة', ' ');
   if(sp) h += b(`waPickSpray(${o.id})`, '✨ اختار السبراي من المخزون');

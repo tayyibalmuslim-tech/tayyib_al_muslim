@@ -2054,6 +2054,7 @@ async def t_wa_inbox(b):
       srv.orders.push(mk(12, 'review', { no_deposit:1, deposit:0, receipt:null, total:530, shipping:80, data:{ name:'سيد', phone:'01512345671', governorate:'القاهرة', address:'مدينة نصر شارع 9', mix:'رجالي', lines:[{ product:'S25M', qty:1, label:'استند 25 بلية وسط', app:T, sum:450 }] } })); await waLoad(true); out.nodep = box.textContent.includes('من غير عربون') && box.textContent.includes('كلّمته وأكد') && box.textContent.includes('منهم 80 شحن') && box.textContent.includes('رجالي');
       await yes(() => waConfirm(12), '0'); out.nodepSale = [S(12)[0].salePrice, S(12)[0].shippingPaid, S(12)[0].deposit, cashOf(S(12)[0].id), S(12)[0].orderStatus];
       srv.orders.push(mk(18, 'confirmed', { received:225 })); await waLoad(true); out.csv = waSheetCsv(waToShip()); out.late = S(18).length; await yes(() => waForce(18)); out.late2 = [S(18).length, S(18)[0].orderStatus, S(18)[0].deposit];
+      srv.orders.push(mk(19, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 49 * 36e5 }), mk(20, 'awaiting', { receipt:null, receipt_at:null, created_at:Date.now() - 40 * 36e5 })); await waLoad(true); { const q = id => box.querySelector(`[data-wa="${id}"]`); out.late48 = [q(19).textContent.includes('يومين من غير عربون'), !!q(19).querySelector('a[href="https://wa.me/201512345670"]'), q(20).textContent.includes('من غير عربون'), S(19)[0].orderStatus]; }
       out.xss2 = !window.__xss; showTab('log'); await wait(100); out.xss2 = out.xss2 && !window.__xss && !document.querySelector('#tab-log img[src="x"]');
       return out; }""")
     check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
@@ -2081,6 +2082,7 @@ async def t_wa_inbox(b):
     check('🔗 نسخة بوت قديمة: مفيش بيعة ناقصة، والرسالة بتقول ارفع worker.js', r['oldBot'] == [0, True], r['oldBot'])
     check('📥 طلب من غير عربون: التحذير والشحن والتشكيلة ظاهرين، والبيعة 530 منهم 80 شحن والخزنة ما اتغيرتش', r['nodep'] and r['nodepSale'] == [530, 80, 0, 0, 'تم التأكيد'], [r['nodep'], r['nodepSale']])
     check('🔗 طلب متأكد من غير بيعة: زرار «سجّل البيعة» بيسجلها متأكدة', r['late'] == 0 and r['late2'] == [1, 'تم التأكيد', 225], [r['late'], r['late2']])
+    check('⏰ بعد يومين من غير عربون: تنبيه وزرار واتساب، والبيعة ما بتتلغيش لوحدها', r['late48'] == [True, True, False, 'لم يتم التأكيد'], r['late48'])
     check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
     check('📥 من غير أخطاء', not errs, errs)
     await ctx.close()
