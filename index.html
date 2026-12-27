@@ -2567,6 +2567,8 @@
       <div class="toolbar">
         <span class="muted">إجمالي المبيعات: <b id="totalSales">0</b> جنيه — إجمالي الأرباح: <b id="totalProfit">0</b> جنيه — عدد العمليات: <b id="totalCount">0</b><span id="totalPostNote"></span></span>
       </div>
+      <div class="toolbar"><button type="button" class="btn secondary small" onclick="document.getElementById('ordFile').click()">📥 إضافة طلبات من ملف</button><input type="file" id="ordFile" accept=".json,application/json" hidden onchange="ordImportFile(this)"></div>
+      <div id="ordImport"></div>
       <div class="toolbar" id="srcWipeBar">
         <button type="button" class="btn secondary small" onclick="wipeOldSaleSources()" title="مؤقت — بيمسح مصدر البيعات اللي قبل ديسمبر لأنها مش دقيقة">🧹 مسح مصادر البيعات قبل ديسمبر</button>
       </div>
@@ -11683,8 +11685,8 @@ function adAutoLink(s, mid){
   const m = adByMeta(mid); if(!m) return !had;
   if(!s.adCampaignId) setSaleAd(s, m); s.adAuto = String(mid); return true;
 }
-async function adMetaLink(mid){
-  const row = ((_wa && _wa.ads) || []).find(x => x.id === mid) || { id:mid, ad:mid }, k = row.known || {}, flat = [];
+async function adMetaLink(mid, known){
+  const row = known || ((_wa && _wa.ads) || []).find(x => x.id === mid) || { id:mid, ad:mid }, k = row.known || {}, flat = [];
   adCampaigns().forEach(c => (c.adSets || []).forEach(st => (st.ads || []).forEach(ad => flat.push({ v:`${c.id}|${st.id}|${ad.id}`, t:`${c.name} › ${st.name} › ${ad.name}` }))));
   const cur = adByMeta(mid);
   const r = await uiDialog({ title:'🔗 ربط الإعلان', message:`${row.ad}\nرقمه في ميتا: ${mid}${row.welcome ? `\nرسالة الترحيب: ${row.welcome}` : ''}`, okText:'اربط', fields:[{ key:'x', type:'select', label:'ده أنهي إعلان عندك في التطبيق؟', html: `<option value="${AD_NEW}">➕ مش موجود، ضيفه</option>` + flat.map(x => `<option value="${_uiEsc(x.v)}"${cur && x.v === `${cur.c}|${cur.s}|${cur.a}` ? ' selected' : ''}>${_uiEsc(x.t)}</option>`).join('') }] });
@@ -17841,22 +17843,28 @@ function _waTitles(s){
   const n = s.items.length;
   s.oil = `🧺 بيعة مجمّعة (${n === 1 ? 'صنف واحد' : n === 2 ? 'صنفين' : n + ' أصناف'})`; s.bottle = s.items.map(i => `${i.label} ×${i.qty}`).join(' + '); s.qty = s.items.reduce((t, i) => t + i.qty, 0);
 }
+// بيعة «لم يتم التأكيد» من طلب: العميل، الأصناف، خصم المخزون، والشحن. من غير ما تتضاف للسجل
+function _orderSale(o, id, date, note, extra){
+  const d = o.data, c = _waCustomer(d);
+  const items = d.lines.map((l, i) => _waItem(l, `${id}_${i}`)), goods = o.total - (o.shipping || 0), diff = goods - items.reduce((t, i) => t + i.salePrice, 0);
+  if(diff){ const x = items[items.length - 1]; x.salePrice += diff; x.profit += diff; }
+  const z = shipPriceOfGov(d.governorate), ship = z ? Number(z.price) || 0 : 0, cost = items.reduce((t, i) => t + i.cost, 0) + ship;
+  const s = { id, date, customer: c.name, customerId: c.id, mode:'multi', percent:0, cost, salePrice: o.total, profit: o.total - cost, status:'تجهيز',
+    source: o.ad_id && (DATA.saleSources || []).includes('إعلانات فيسبوك') ? 'إعلانات فيسبوك' : 'واتساب',
+    paidNow: o.total, remainingDebt:0, isPartialPayment:false, deposit:0, depositDate:null, shippingTotal: ship, shippingPaid: o.shipping || 0, shippingNet: ship - (o.shipping || 0),
+    oilGrams:0, alcoholMl:0, isMix:false, mixParts:null, history:[{ status:'تجهيز', date }], profitDistributed:false, isShareholder:false, shareholderId:null,
+    shipVia: _waVia(o), orderStatus:'لم يتم التأكيد', followUpDate:null, cancelReason:null, standAddon:null, items, componentFlags:{}, notes: note, ...extra };
+  if(s.shippingPaid > 0.004 && s.shippingTotal > 0.004) s.shipCalc = 2;
+  _waTitles(s); s.rev = { mode:'multi', qty: s.qty, unitCost: cost };
+  return s;
+}
 async function waRecord(o, force){
   if(waSaleAny(o) && !force) return waSaleAny(o);
   await waCall(`/api/orders/${o.id}/sale`, { step:'take', by:_waMe, force: !!force });
   { const s = waSaleAny(o); if(s && s.orderStatus !== 'ملغي') return s; }   // وصلت من جهاز تاني في اللحظة دي
   // من هنا لحد الحفظ مفيش انتظار: يا البيعة كلها يا مفيش
-  const d = o.data, c = _waCustomer(d), sid = `wa${o.id}_${Number(o.created_at).toString(36)}`, id = (DATA.sales || []).some(x => x.id === sid) ? uid() : sid, date = localDateStr(new Date(o.created_at));
-  const items = d.lines.map((l, i) => _waItem(l, `${id}_${i}`)), goods = o.total - (o.shipping || 0), diff = goods - items.reduce((t, i) => t + i.salePrice, 0);
-  if(diff){ const x = items[items.length - 1]; x.salePrice += diff; x.profit += diff; }
-  const z = shipPriceOfGov(d.governorate), ship = z ? Number(z.price) || 0 : 0, cost = items.reduce((t, i) => t + i.cost, 0) + ship, note = _waNote(o);
-  const s = { id, date, customer: c.name, customerId: c.id, mode:'multi', percent:0, cost, salePrice: o.total, profit: o.total - cost, status:'تجهيز',
-    source: o.ad_id && (DATA.saleSources || []).includes('إعلانات فيسبوك') ? 'إعلانات فيسبوك' : 'واتساب',
-    paidNow: o.total, remainingDebt:0, isPartialPayment:false, deposit:0, depositDate:null, shippingTotal: ship, shippingPaid: o.shipping || 0, shippingNet: ship - (o.shipping || 0),
-    oilGrams:0, alcoholMl:0, isMix:false, mixParts:null, history:[{ status:'تجهيز', date }], profitDistributed:false, isShareholder:false, shareholderId:null,
-    shipVia: _waVia(o), orderStatus:'لم يتم التأكيد', followUpDate:null, cancelReason:null, standAddon:null, items, componentFlags:{}, notes: note, waId:o.id, waAt:o.created_at, waTotal:o.total, waNote:note };
-  if(s.shippingPaid > 0.004 && s.shippingTotal > 0.004) s.shipCalc = 2;
-  _waTitles(s); s.rev = { mode:'multi', qty: s.qty, unitCost: cost };
+  const sid = `wa${o.id}_${Number(o.created_at).toString(36)}`, note = _waNote(o);
+  const s = _orderSale(o, (DATA.sales || []).some(x => x.id === sid) ? uid() : sid, localDateStr(new Date(o.created_at)), note, { waId:o.id, waAt:o.created_at, waTotal:o.total, waNote:note });
   adAutoLink(s, o.ad_id);   // 📣 v64
   DATA.sales.push(s); saveData(DATA); o.sale_state = 'taking';
   try{ await waCall(`/api/orders/${o.id}/sale`, { step:'done', by:_waMe }); o.sale_state = 'done'; }catch(e){}   // لو النت قطع هنا بتتكمّل في التحديث الجاي
@@ -17956,6 +17964,75 @@ async function waPickSpray(id){
   if(!n) return;
   if((Number(s.deposit) || 0) > 0.01) setSaleDepositEvent(s, s.deposit, s.depositDate);
   saveData(DATA); _waRefresh(); renderWa(); uiToast('اتخصم من «العطور الجاهزة» والربح اتظبط ✓', 'ok');
+}
+// ════════ 📥 v65: إضافة طلبات من ملف ════════
+// ملف { kind:'tayyib-orders', orders:[{ key, date, name, phone, phone2, governorate, address, lines:[{product,qty,label,app,sum}], total, shipping, confirmed, deposit, ad:{id,name,c,s}, note, warn }] }
+// كل طلب ليه key ثابت، فالملف لو اتضاف مرتين مفيش بيعة بتتكرر.
+let _ord = null;
+const _ordPhone = o => _p01(o.phone);
+const _ordDone = o => [...(DATA.sales || []), ...(DATA.deletedSales || []).map(x => x && x.sale)].some(s => s && s.impKey === o.key);
+function _ordTwin(o){   // نفس الرقم وله بيعة في 14 يوم حوالين الطلب
+  const ph = _ordPhone(o), t = new Date(o.date).getTime(); if(!ph) return null;
+  return (DATA.sales || []).find(s => { if(s.orderStatus === 'ملغي' || s.impKey) return false; const c = saleCustomerOf(s); return c && (_p01(c.phone) === ph) && Math.abs(new Date(s.date).getTime() - t) < 14 * 864e5; }) || null;
+}
+async function ordImportFile(inp){
+  const f = inp.files && inp.files[0]; inp.value = ''; if(!f) return;
+  try{ ordImportOpen(JSON.parse(await f.text())); }catch(e){ uiToast(e.userMsg || 'الملف ده مش ملف طلبات', 'err'); }
+}
+function ordImportOpen(j){
+  const bad = m => { const e = new Error(m); e.userMsg = m; return e; };
+  if(!j || j.kind !== 'tayyib-orders' || !Array.isArray(j.orders) || !j.orders.length) throw bad('الملف ده مش ملف طلبات');
+  const S = (v, n) => _waClean(String(v == null ? '' : v)).slice(0, n || 200), N = v => v === null || v === undefined || v === '' ? null : Number(v);
+  _ord = j.orders.slice(0, 200).map(o => {
+    const lines = (o.lines || []).map(l => ({ product:S(l.product, 10), qty:Math.round(Number(l.qty)), label:S(l.label, 80), app: l.app ? S(l.app, 80) : undefined, sum:Number(l.sum) || 0 }));
+    if(!S(o.key) || !_p01(o.phone) || !EG_GOVERNORATES.includes(o.governorate) || !/^\d{4}-\d\d-\d\d$/.test(o.date) || !lines.length || lines.some(l => !(l.qty > 0) || !(l.app ? (DATA.standTypes || {})[l.app] : WA_BALI[l.product]))) throw bad(`في طلب بياناته ناقصة أو صنفه مش موجود عندك: ${S(o.name) || S(o.key)}`);
+    const x = { key:S(o.key, 60), date:o.date, name:S(o.name, 80), phone:_p01(o.phone), phone2:_p01(o.phone2), governorate:o.governorate, address:S(o.address), lines, total:N(o.total), shipping:N(o.shipping) || 0, confirmed:!!o.confirmed, deposit:N(o.deposit) || 0, ad: o.ad && /^\d+$/.test(o.ad.id) ? { id:o.ad.id, name:S(o.ad.name, 60), c:S(o.ad.c, 60), s:S(o.ad.s, 60) } : null, note:S(o.note), warn:S(o.warn) };
+    x.done = _ordDone(x); x.twin = !x.done && _ordTwin(x); x.on = !x.done && !x.twin; return x;
+  });
+  ordImportRender(); document.getElementById('ordImport').scrollIntoView({ block:'start' });
+}
+function ordSet(i, k, v){
+  const o = _ord[i]; if(k === 'on' || k === 'confirmed') o[k] = v; else if(k === 'date') o.date = v || o.date; else { const t = _uiDigits(String(v)).trim(); o[k] = t === '' ? (k === 'total' ? null : 0) : Number(t); }
+  if(k !== 'total' && k !== 'deposit') ordImportRender(); else ordSumRender();
+}
+const _ordBad = o => !o.on ? '' : !(o.total > 0) ? 'اكتب الإجمالي' : !(o.deposit >= 0) || o.deposit > o.total ? 'العربون أكبر من الإجمالي' : o.deposit > 0 && !o.confirmed ? 'فيه عربون والطلب مش متأكد' : '';
+function ordSumRender(){
+  const el = document.getElementById('ordSum'); if(!el) return; const l = _ord.filter(o => o.on), bad = l.filter(_ordBad), g = getBaliGrouped(), need = {};
+  l.forEach(o => o.lines.forEach(x => { const d = x.app ? DATA.standTypes[x.app] : null, t = d ? d.baliSize : WA_BALI[x.product]; need[t] = (need[t] || 0) + x.qty * (d ? Number(d.capacity) || 0 : 1); }));
+  const short = Object.keys(need).filter(t => need[t] > ((g[t] && g[t].totalCount) || 0));
+  el.innerHTML = `<div class="wa-line">هيتضاف <b>${l.length}</b> طلب: <b>${l.filter(o => o.confirmed).length}</b> متأكد و<b>${l.filter(o => !o.confirmed).length}</b> لم يتم التأكيد.</div>`
+    + short.map(t => `<div class="wa-line" style="color:var(--bad)">⚠️ بلي ${_uiEsc(t)}: محتاج ${_waInt(need[t])} والمتاح ${_waInt((g[t] && g[t].totalCount) || 0)}. المخزون هينزل بالسالب.</div>`).join('')
+    + bad.map(o => `<div class="wa-line" style="color:var(--bad)">⛔ ${_uiEsc(o.name)}: ${_ordBad(o)}</div>`).join('')
+    + `<div class="wa-btns"><button type="button" class="btn" onclick="ordImportAdd()"${!l.length || bad.length ? ' disabled' : ''}>✅ ضيف ${l.length} طلب</button><button type="button" class="btn secondary" onclick="_ord=null;ordImportRender()">إلغاء</button></div>`;
+}
+function ordImportRender(){
+  const box = document.getElementById('ordImport'); if(!box) return; if(!_ord){ box.innerHTML = ''; return; }
+  const ads = {}; _ord.forEach(o => { if(o.ad && !o.done && !adByMeta(o.ad.id)) (ads[o.ad.id] = ads[o.ad.id] || { ...o.ad, n:0 }).n++; });
+  box.innerHTML = `<div class="wa-card"><div class="wa-top"><b>📥 راجع الطلبات قبل ما تتضاف (${_ord.length})</b></div>${Object.values(ads).map(a => `<div class="wa-line">📣 إعلان «${_uiEsc(a.name)}» (${a.n}) لسه مش مربوط <button type="button" class="btn small secondary" onclick="ordLinkAd('${a.id}')">🔗 اربطه</button></div>`).join('')}</div>`
+    + _ord.map((o, i) => `<div class="wa-card" data-ord="${i}"><div class="wa-top"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:20px;height:20px"${o.on ? ' checked' : ''}${o.done ? ' disabled' : ''} onchange="ordSet(${i},'on',this.checked)"><b>${_uiEsc(o.name)}</b></label><span class="muted">${o.ad ? '📣 ' + _uiEsc((adByMeta(o.ad.id) || o.ad).name) : 'من غير إعلان'}</span></div>
+      <div class="wa-line">📱 <b dir="ltr">${o.phone}</b> · 📍 ${_uiEsc(o.governorate)} — ${_uiEsc(o.address)}</div><div class="wa-line">🛍 ${o.lines.map(l => `${_waInt(l.qty)} × ${_uiEsc(l.label)}`).join(' + ')}${o.shipping ? ` · منهم ${_waInt(o.shipping)} شحن على العميل` : ''}</div>
+      ${o.done ? '<div class="wa-line" style="color:var(--good)">✔ متضاف قبل كده</div>' : ''}${o.twin ? `<div class="wa-line" style="color:var(--bad)">⚠️ نفس الرقم ليه بيعة يوم ${_uiEsc(o.twin.date)} بـ${_waInt(o.twin.salePrice)} ج. علّم عليه لو ده طلب تاني.</div>` : ''}${o.warn && !o.done ? `<div class="wa-line">⚠️ ${_uiEsc(o.warn)}</div>` : ''}
+      ${o.on ? `<div class="grid"><div class="field"><label>التاريخ</label><input type="date" value="${o.date}" onchange="ordSet(${i},'date',this.value)"></div><div class="field"><label>الإجمالي (جنيه)</label><input type="text" inputmode="decimal" value="${o.total == null ? '' : o.total}" oninput="ordSet(${i},'total',this.value)"></div><div class="field"><label>حالة الطلب</label><select onchange="ordSet(${i},'confirmed',this.value==='1')"><option value="0">لم يتم التأكيد</option><option value="1"${o.confirmed ? ' selected' : ''}>تم التأكيد</option></select></div><div class="field"><label>العربون (جنيه)</label><input type="text" inputmode="decimal" value="${o.deposit || ''}" oninput="ordSet(${i},'deposit',this.value)"></div></div>` : ''}</div>`).join('') + '<div class="wa-card" id="ordSum"></div>';
+  ordSumRender();
+}
+async function ordLinkAd(id){ const a = (_ord.find(o => o.ad && o.ad.id === id) || {}).ad; if(!a) return; await adMetaLink(id, { id, ad:a.name, known:{ c:a.c, s:a.s, a:a.name } }); ordImportRender(); }
+function ordImportAdd(){
+  if(!_ord || isApplyingRemoteUpdate) return; const l = _ord.filter(o => o.on && !_ordDone(o)); if(!l.length || l.some(_ordBad)) return;
+  const today = todayLocal(); let prof = 0;
+  l.forEach(o => {
+    const note = [o.note, `التوصيل: ${o.governorate}، ${o.address}`].filter(Boolean).join(' — ');
+    const s = _orderSale({ data:o, total:o.total, shipping:o.shipping, ad_id: o.ad && o.ad.id }, uid(), o.date, note, { impKey:o.key, shipVia:'self' });
+    const c = saleCustomerOf(s); if(c && o.phone2 && !c.phone2) c.phone2 = o.phone2;
+    if(o.ad) adAutoLink(s, o.ad.id); DATA.sales.push(s);
+    if(o.confirmed){
+      const z = shipZoneOfGov(o.governorate); s.deposit = o.deposit; s.depositDate = o.deposit > 0 ? o.date : null; s.orderStatus = 'تم التأكيد'; s.history.push({ status:'طلب: تم التأكيد', date:today });
+      if(z && _dlInt(z.days) !== null){ s.deliveryDays = _dlInt(z.days); s.deliveryFrom = o.date; }
+      if(syncDepositByOrderStatus(s, today) === 'in') s.history.push({ status:'عربون دخل الخزنة', date:today, detail:`العربون ${fmt(o.deposit)}` });
+      prof += s.profit;
+    }
+  });
+  saveData(DATA); _ord = null; ordImportRender(); try{ populateSelects(); }catch(e){} _waRefresh(); try{ renderCash(); }catch(e){}
+  uiToast(`✅ اتضاف ${l.length} طلب. ربح المتأكد منهم قبل الإعلان ${fmt(prof)} جنيه.`, { type:'ok', ms:9000 });
 }
 document.querySelector('.tabBtn[data-tab="wa"]').addEventListener('click', () => { renderWa(); if(waUrl()) waLoad(true); });
 const _waTick = () => { try{ if(!document.hidden && waUrl() && !_waBusy && firebase.auth().currentUser){ waLoad(true); shipSweep(); } }catch(e){} };
