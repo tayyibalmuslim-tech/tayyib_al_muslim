@@ -115,7 +115,7 @@ async def open_app(browser, store=None, init='', mode='allowed', ctx_opts=None, 
     page.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     async def route(r):
         u = r.request.url
-        if u.startswith('file://'): return await r.continue_()
+        if u.startswith(('file://', 'blob:')): return await r.continue_()
         if 'firebase-app-compat' in u: return await r.fulfill(status=200, content_type='application/javascript', body=FAKE_FIREBASE)
         if u.endswith('-compat.js'): return await r.fulfill(status=200, content_type='application/javascript', body='')
         return await r.abort()   # مفيش أي اتصال بره
@@ -158,7 +158,7 @@ async def t_auth(b):
 async def t_seed_and_tabs(b):
     ctx, page, errs, info = await seeded(b)
     check(f'🌱 بيانات وهمية اتعملت ({info["sales"]} بيعة، {info["dists"]} توزيع ربح، {info["oils"]} زيوت)', info['sales'] > 0 and info['dists'] > 0, info)
-    for t in ['dashboard', 'sale', 'inventory', 'log', 'aging', 'debts', 'shareholders', 'cash', 'customers', 'purchases', 'analysis', 'sync', 'calc']:
+    for t in ['dashboard', 'sale', 'inventory', 'log', 'aging', 'debts', 'shareholders', 'cash', 'customers', 'purchases', 'analysis', 'sync', 'calc', 'market']:
         await page.click(f'.tabBtn[data-tab="{t}"]'); await page.wait_for_timeout(120)
     check('🗂 كل التبويبات بتفتح بالبيانات من غير أخطاء', not errs, errs)
     st = await page.evaluate("document.getElementById('syncStatus').innerText")
@@ -2229,12 +2229,57 @@ async def t_wa_inbox(b):
     check('📥 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+# ═══════════════ 📰 دراسة السوق: أعداد وهمية بتتشفّر جوه الاختبار ═══════════════
+MARKET_FAKE = r"""
+window.__K = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
+(() => {
+  const raw = Uint8Array.from({ length: 32 }, (_, i) => i), real = window.fetch;
+  const enc = async (name, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv, additionalData: new TextEncoder().encode(name) }, k, new TextEncoder().encode(JSON.stringify(o))));
+    let s = ''; [...iv, ...c].forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+  const row = (n, t) => ({ issue:n, date:'2030-01-0' + n, title:t, question:'سؤال؟', headline:'خلاصة <img src=x onerror="window.__xss=1">', numbers:[{ label:'رقم', value:'5', was:'', conf:'مؤكد' }], gaps:['x'],
+    decisions:[{ type:'اعمل', title:'تجربة', step:'خطوة', measure:'رقم' }], actions:[{ kind:'واتساب', title:'اسأل مورد', why:'السعر ناقص', phone:'01000000000', text:'السعر كام؟ & الشحن' }, { kind:'موقع', title:'سجّل هنا', why:'محتاج حساب', url:'https://example.com/' }] });
+  window.fetch = async (u, o) => { const n = String(u).split('market/')[1]; if(!n) return real(u, o);
+    if(window.__mkOff) throw new TypeError('Failed to fetch');
+    if(n === 'reader.html') return new Response('<html><head></head><body><script type="application/json" id="report">__REPORT__<\/script><h1 id="t"></h1><a id="l" href="#t">x</a><script>document.getElementById("t").textContent=JSON.parse(document.getElementById("report").textContent).title;try{parent.document.title;window.leak=1}catch(e){}<\/script></body></html>');
+    if(n === 'index.enc') return new Response(await enc(n, { issues:[row(2, 'التاني'), row(1, 'الأول')] }));
+    if(n === '02.enc') return new Response(await enc(n, { ...row(2, 'التاني </script><b>'), sections:[] }));
+    return new Response('', { status:404 }); };
+})();
+"""
+
+async def t_market(b):
+    ctx, page, errs, _ = await seeded(b, init=MARKET_FAKE)
+    await page.click('.tabBtn[data-tab="market"]'); await page.wait_for_timeout(200)
+    await page.fill('#mkKey', 'AAAA'); await page.click('[data-act="key"]'); await page.wait_for_timeout(200)
+    check('📰 كود غلط: رسالة واضحة، والكود ما بيتحفظش', 'الكود مش مظبوط' in await page.inner_text('#mkBox') and not await page.evaluate("DATA.market && DATA.market.key"))
+    await page.fill('#mkKey', await page.evaluate('window.__K')); await page.click('[data-act="key"]'); await page.wait_for_timeout(300)
+    txt = await page.inner_text('#mkBox')
+    check('📰 الكود الصح بيفتح آخر عدد، و«محتاج منك» فيها كل المطلوب', 'العدد 02: التاني' in txt and 'محتاج منك (4)' in txt, txt[:300])
+    check('📰 نص العدد بيتعرض كنص مش كود', not await page.evaluate('window.__xss'))
+    href = await page.get_attribute('[data-id="2-a1"] a', 'href')
+    check('📰 زرار واتساب: الرقم والرسالة جاهزين', href.startswith('https://wa.me/201000000000?text=') and '%26' in href, href)
+    await page.fill('[data-id="2-a1"] textarea', 'السعر 700'); await page.click('[data-id="2-a1"] [data-act="done"]'); await page.wait_for_timeout(100)
+    r = await page.evaluate("[DATA.market.st['2-a1'].done, DATA.market.st['2-a1'].note, document.querySelector('#mkBox').innerText.includes('محتاج منك (3)')]")
+    check('📰 «خلصت» والرد بيتحفظوا، والعدد بينقص', r == [True, 'السعر 700', True], r)
+    check('📰 علامة العدد الجديد ظاهرة قبل القراية', await page.evaluate("!document.querySelector('[data-badge=market]').hidden"))
+    await page.click('#mkBox [data-open="2"]'); await page.wait_for_selector('#mkReader'); await page.wait_for_timeout(500)
+    fr = [f for f in page.frames if f.url.startswith('blob:')][0]
+    check('📰 العدد بيفتح في القالب، معزول عن بيانات التطبيق', await fr.inner_text('#t') == 'التاني </script><b>' and not await fr.evaluate('window.leak'))
+    await fr.click('#l'); await page.wait_for_timeout(100)
+    await page.click('#mkReader [data-x]'); await page.wait_for_timeout(300)
+    check('📰 القفل بيرجّع للتبويب، وعلامة الجديد اختفت', await page.evaluate("!document.getElementById('mkReader') && document.querySelector('[data-badge=market]').hidden && currentTab() === 'market'"))
+    await page.evaluate('window.__mkOff = true'); await page.click('[data-act="reload"]'); await page.wait_for_timeout(200)
+    check('📰 النت فاصل: العدد لسه ظاهر ومعاه تنبيه', 'مفيش نت' in await page.inner_text('#mkBox') and 'العدد 02' in await page.inner_text('#mkBox'))
+    check('📰 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def main():
     if not APP.exists(): sys.exit(f'مش لاقي الملف: {APP}')
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
