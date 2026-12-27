@@ -3,7 +3,7 @@
 // • مكتبات Firebase والخط والرسوم البيانية: من المحفوظ على طول (ملفات ثابتة الإصدار) — ده اللي بيخلي الفتح سريع ومن غير نت.
 // • بيانات Firestore وتسجيل الدخول: ما بتتخزنش هنا خالص، بتعدّي للنت زي ما هي.
 // لو غيّرت أي ملف من ملفات «SHELL» زوّد رقم VERSION.
-const VERSION = 'tayyib-v35';
+const VERSION = 'tayyib-v36';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const STATIC_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
@@ -21,6 +21,7 @@ self.addEventListener('fetch', e => {
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
   if(url.origin === self.location.origin){
+    if(url.pathname.includes('/market/')){ e.respondWith(marketFirst(req)); return; }   // 📰 دراسة السوق: آخر عدد من النت، ومن غير نت آخر نسخة (مشفّرة)
     const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
     e.respondWith(isPage ? networkFirst(req) : cacheFirst(req));
     return;
@@ -40,6 +41,19 @@ async function networkFirst(req){
     return res;
   }catch(err){
     const hit = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./'));
+    if(hit) return hit;
+    throw err;
+  }
+}
+
+async function marketFirst(req){
+  const cache = await caches.open(VERSION);
+  try{
+    const res = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+    if(res.ok) cache.put(req, res.clone());
+    return res;
+  }catch(err){
+    const hit = await cache.match(req);
     if(hit) return hit;
     throw err;
   }

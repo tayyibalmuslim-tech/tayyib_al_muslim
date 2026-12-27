@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نشرة سوق العطور</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/cairo@6/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/alexandria@6/index.css">
+<style>
+:root{
+  --paper:#f3f6f5; --sheet:#ffffff; --ink:#1d2b2e; --soft:#4d5d60; --line:#d5dedc;
+  --top:#4a6d12; --top-bg:#eef4dd;
+  --heart:#a02c55; --heart-bg:#fbeaf0;
+  --base:#4b3c86; --base-bg:#ecebf7;
+  --sure:#176046; --sure-bg:#dff1e8; --likely:#7d5200; --likely-bg:#fbefd3; --guess:#55606b; --guess-bg:#e6eaee;
+  --bad:#a3271c; --bad-bg:#fce9e6;
+  --body:"Cairo Variable","Cairo","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --head:"Alexandria Variable","Alexandria","Cairo Variable","Cairo","Segoe UI",Tahoma,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17.5px/1.9 var(--body);text-align:right}
+h1,h2,h3{font-family:var(--head);line-height:1.5;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,40px);font-weight:700}
+h2{font-size:clamp(23px,3.4vw,29px);font-weight:700}
+h3{font-size:20px;font-weight:600}
+p{margin:0 0 14px}
+a{color:#17597f}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #17597f;outline-offset:2px;border-radius:6px}
+[id]{scroll-margin-top:20px}
+
+.wrap{max-width:1120px;margin:0 auto;padding:28px 18px 80px}
+.cols{display:grid;grid-template-columns:minmax(0,780px) 240px;gap:48px;justify-content:center}
+@media (max-width:1020px){.cols{grid-template-columns:minmax(0,780px);gap:24px}}
+
+/* الرأس */
+.mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center;max-width:1068px;margin:0 auto 26px}
+.mast .meta{color:var(--soft);font-size:15.5px}
+.mast .meta b{color:var(--ink)}
+.mast .q{font-size:19px;margin:12px 0 0;max-width:34em}
+.pyr{width:270px;height:auto;display:block}
+.pyr text{font-family:var(--head);font-size:14px;font-weight:600;fill:var(--ink)}
+.pyr .s{font-family:var(--body);font-size:12.5px;font-weight:400;fill:var(--soft)}
+.pyr a:hover text{text-decoration:underline}
+@media (max-width:720px){.mast{grid-template-columns:minmax(0,1fr)}.pyr{width:250px}}
+.ai{max-width:1068px;margin:0 auto 26px;font-size:14.5px;color:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0}
+.flag{max-width:1068px;margin:0 auto 20px;padding:14px 18px;border-radius:12px;background:var(--bad-bg);color:#6e1a12}
+.flag ul{margin:6px 0 0;padding-inline-start:22px}
+.flag.demo{background:#fff3c9;color:#5a4300}
+
+/* الفهرس */
+.toc{font-size:15px;line-height:1.7}
+.toc .in{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-bottom:10px}
+.toc b{display:block;font-family:var(--head);font-size:14.5px;margin:16px 0 4px}
+.toc b:first-child{margin-top:0}
+.toc a{display:block;color:var(--ink);text-decoration:none;padding:4px 0}
+.toc a:hover{text-decoration:underline}
+.toc details{background:none;margin:0}.toc details>div{padding:0}.toc summary{display:none}
+@media (max-width:1020px){.toc{order:-1}.toc .in{position:static;max-height:none;padding:0}.toc details{background:var(--sheet);border-radius:14px}.toc details>div{padding:0 18px 14px}.toc summary{display:block}.toc summary::before{content:"☰ "}.toc a{padding:8px 0}}
+
+/* الطبقات الثلاث */
+.layer{margin:0 0 56px}
+.layer>header{border-radius:14px;padding:14px 20px;margin-bottom:26px}
+.layer>header h2{font-size:22px}
+.layer>header p{margin:2px 0 0;font-size:15.5px;color:var(--ink)}
+.l-top>header{background:var(--top-bg)} .l-top>header h2{color:var(--top)}
+.l-heart>header{background:var(--heart-bg)} .l-heart>header h2{color:var(--heart)}
+.l-base>header{background:var(--base-bg)} .l-base>header h2{color:var(--base)}
+
+.headline{font:600 clamp(20px,2.8vw,25px)/1.8 var(--head);margin:0 0 24px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 28px}
+.num{background:var(--sheet);border-radius:14px;padding:14px 16px}
+.num .l{font-size:15px;color:var(--soft);line-height:1.6}
+.num .v{font:700 27px/1.5 var(--head)}
+.num .w{font-size:14.5px;color:var(--soft)}
+.first{background:var(--top);color:#fff;border-radius:14px;padding:16px 20px;margin:22px 0 0}
+.first a{color:#fff}
+.first b{font-family:var(--head)}
+
+ul.pts{margin:0 0 16px;padding-inline-start:22px}
+ul.pts li{margin-bottom:9px}
+.tag{display:inline-block;font-size:13px;line-height:1.5;padding:1px 9px;border-radius:99px;margin-inline-start:6px;white-space:nowrap}
+.tag.sure{background:var(--sure-bg);color:var(--sure)}
+.tag.likely{background:var(--likely-bg);color:var(--likely)}
+.tag.guess{background:var(--guess-bg);color:var(--guess)}
+.ref{font-size:13px;text-decoration:none;margin-inline-start:4px;padding:2px 4px;white-space:nowrap}
+.ref:hover{text-decoration:underline}
+
+/* الأقسام */
+.sec{padding:0 0 38px;margin:0 0 38px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.sec>h2{color:var(--heart)}
+.ask{color:var(--soft);font-size:18px;margin:4px 0 12px}
+.answer{font-weight:600;font-size:18.5px;margin-bottom:20px}
+.blk{margin:0 0 22px}
+.blk>h3{margin-bottom:10px}
+.box{background:var(--sheet);border-radius:14px;padding:16px 20px}
+.def b{font-family:var(--head)}
+.def .ex{color:var(--soft);margin:6px 0 0}
+.warn{background:var(--bad-bg)}
+.warn b{color:var(--bad)}
+.scroll{overflow-x:auto;background:var(--sheet);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.7}
+th,td{padding:10px 14px;text-align:right;vertical-align:top}
+th{font-family:var(--head);font-size:14.5px;font-weight:600;color:var(--soft);border-bottom:2px solid var(--line)}
+tr+tr td{border-top:1px solid var(--line)}
+td:first-child{font-weight:600}
+.foot{font-size:14.5px;color:var(--soft);margin:8px 0 0}
+.vs{display:flex;flex-wrap:wrap;gap:12px}
+.vs>div{flex:1 1 240px}
+.vs h3{font-size:18px;margin-bottom:6px}
+.vs ul{margin:0;padding-inline-start:20px}
+.verdict{margin:12px 0 0;font-weight:600}
+.chain{display:flex;flex-direction:column;align-items:stretch}
+.chain .st{background:var(--sheet);border-radius:12px;padding:12px 18px}
+.chain .st small{display:block;font-size:14px;color:var(--heart);font-weight:600}
+.chain .ar{height:28px;display:grid;place-items:center;color:var(--heart);font-size:19px;line-height:1}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:0 44px 12px 0}
+.steps li::before{content:counter(s);position:absolute;right:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--heart-bg);color:var(--heart);display:grid;place-items:center;font:600 15px/1 var(--head)}
+.rng .r{display:grid;grid-template-columns:130px minmax(0,1fr) 96px;gap:12px;align-items:center;padding:7px 0;font-size:16px;line-height:1.5}
+.rng .tr{height:16px;border-radius:8px;background:#e8eeec;position:relative}
+.rng .tr i{position:absolute;top:0;bottom:0;border-radius:8px;background:#8aa3a0;min-width:10px}
+.rng .us .tr i{background:var(--heart)}
+.rng .us{font-weight:700}
+.rng .val{font-variant-numeric:tabular-nums}
+@media (max-width:560px){.rng .r{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.rng .tr{grid-column:1/-1;grid-row:2}}
+.forus{background:var(--heart-bg);border-radius:14px;padding:16px 20px;margin:0 0 22px}
+.forus b{font-family:var(--head);color:var(--heart)}
+.forus small{color:var(--soft);font-size:14px}
+.recap h3{font-size:18px;margin-bottom:6px}
+
+/* الأسئلة */
+.quiz{margin:22px 0 0}
+.quiz .qq{font-weight:600;margin-bottom:10px}
+.quiz button{display:block;width:100%;text-align:right;background:var(--sheet);border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;margin:0 0 8px;min-height:46px;line-height:1.7}
+.quiz button:hover{border-color:var(--soft)}
+.quiz button.ok{background:var(--sure-bg);border-color:var(--sure)}
+.quiz button.no{background:var(--bad-bg);border-color:var(--bad)}
+.quiz .why{margin:6px 0 0}
+
+/* القاعدة */
+.part{margin:0 0 42px}
+.part>h2{font-size:23px;margin-bottom:12px;color:var(--base)}
+.part>.hint{color:var(--soft);margin-bottom:14px}
+details{background:var(--sheet);border-radius:12px;margin:0 0 9px}
+summary{cursor:pointer;padding:12px 18px;font-weight:600;min-height:46px}
+details>div{padding:0 18px 14px}
+details>div p:last-child{margin:0}
+.dec{background:var(--sheet);border-radius:14px;padding:18px 20px;margin:0 0 14px}
+.dec .k{display:inline-block;font:600 14.5px/1.6 var(--head);padding:2px 13px;border-radius:99px;margin-bottom:6px}
+.k.do{background:var(--sure-bg);color:var(--sure)} .k.wait{background:var(--likely-bg);color:var(--likely)} .k.avoid{background:var(--bad-bg);color:var(--bad)}
+.dec dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:10px 0 0}
+.dec dt{color:var(--soft);font-size:15.5px} .dec dd{margin:0}
+@media (max-width:560px){.dec dl{grid-template-columns:minmax(0,1fr);gap:0}.dec dd{margin-bottom:8px}}
+.dec label{display:inline-flex;gap:9px;align-items:center;margin-top:10px;min-height:44px;cursor:pointer}
+.dec input{width:20px;height:20px;accent-color:var(--base)}
+.dec.done h3{text-decoration:line-through;color:var(--soft)}
+.src{padding-inline-start:0;list-style:none;margin:0}
+.src li{padding:9px 0;border-top:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}
+.src small{color:var(--soft);font-size:14.5px;display:block}
+@media print{body{background:#fff}.toc,.quiz,.pyr{display:none}.cols{display:block}.box,.dec,.num,details{border:1px solid #ccc}.dec,.num,.chain .st{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<!-- ============ البيانات: ده الجزء الوحيد اللي بيتغيّر في كل عدد ============ -->
+<script type="application/json" id="report">
+__REPORT__
+</script>
+<!-- ============ نهاية البيانات: ممنوع تعديل أي حاجة تحت السطر ده ============ -->
+
+<script>
+(function(){
+"use strict";
+var app=document.getElementById("app"),R,issues=[];
+function el(tag,cls){var e=document.createElement(tag);if(cls)e.className=cls;for(var i=2;i<arguments.length;i++)add(e,arguments[i]);return e}
+function add(e,c){if(c==null||c==="")return;if(Array.isArray(c)){c.forEach(function(x){add(e,x)});return}e.appendChild(c.nodeType?c:document.createTextNode(String(c)))}
+/* النص عادي، والمسموح بس **كلام مهم** */
+function rich(s){return String(s==null?"":s).split(/\*\*(.+?)\*\*/g).map(function(t,i){return i%2?el("strong","",t):t})}
+function list(v){return Array.isArray(v)?v:[]}
+function link(href,text,cls){var a=el("a",cls||"",text);a.href=href;return a}
+function safeUrl(u){return /^https?:\/\//i.test(u||"")?u:""}
+
+try{R=JSON.parse(document.getElementById("report").textContent)}
+catch(e){var f=el("div","flag",el("b","","البيانات فيها غلطة في صيغة JSON، فالتقرير مش هيظهر."),el("p","","ابعت الرسالة دي للإيجنت: "+e.message));f.setAttribute("role","alert");app.appendChild(f);return}
+
+var srcs={};list(R.sources).forEach(function(s){srcs[s.id]=s});
+var CONF={"مؤكد":"sure","مرجّح":"likely","تقدير":"guess"};
+function proof(o,where){
+  var out=[];
+  if(!CONF[o.conf])issues.push(where+": درجة الثقة ناقصة أو مكتوبة غلط (مؤكد / مرجّح / تقدير).");
+  else out.push(el("span","tag "+CONF[o.conf],o.conf));
+  var ids=list(o.src);
+  if(!ids.length&&o.conf!=="تقدير")issues.push(where+": معلومة من غير مصدر.");
+  if(o.conf==="مؤكد"&&ids.length<2&&!(srcs[ids[0]]&&srcs[ids[0]].direct))issues.push(where+": مكتوب «مؤكد» بمصدر واحد مش مباشر.");
+  ids.forEach(function(id){
+    if(!srcs[id]){issues.push(where+": المصدر رقم "+id+" مش موجود في قائمة المصادر.");return}
+    var a=link("#src-"+id,"["+id+"]","ref");a.title=srcs[id].title;out.push(a)});
+  return out}
+function long(t,where){if(String(t||"").split(/\s+/).length>70)issues.push(where+": فقرة أطول من 70 كلمة، محتاجة تتقسم.")}
+function need(v,where){if(!v||(Array.isArray(v)&&!v.length))issues.push(where)}
+function points(items,where){return el("ul","pts",list(items).map(function(p,i){return el("li","",rich(p.text),proof(p,where+" / نقطة "+(i+1)))}))}
+
+var B={
+text:function(b,w){long(b.text,w);return el("p","",rich(b.text),proof(b,w))},
+points:function(b,w){return points(b.items,w)},
+define:function(b){return el("div","box def",el("b","",b.term+": "),rich(b.meaning),b.example?el("p","ex","مثال: ",rich(b.example)):null)},
+table:function(b,w){
+  var cols=list(b.cols);
+  list(b.rows).forEach(function(r,i){if(r.length!==cols.length)issues.push(w+": صف "+(i+1)+" عدد خاناته مش زي عدد الأعمدة.")});
+  return [el("div","scroll",el("table","",el("thead","",el("tr","",cols.map(function(c){return el("th","",c)}))),el("tbody","",list(b.rows).map(function(r){return el("tr","",r.map(function(c){return el("td","",rich(c))}))})))),el("p","foot",rich(b.note),proof(b,w))]},
+versus:function(b,w){function side(s){return el("div","box",el("h3","",s.title),el("ul","",list(s.items).map(function(t){return el("li","",rich(t))})))}
+  return [el("div","vs",side(b.a),side(b.b)),el("p","verdict",rich(b.verdict),proof(b,w))]},
+chain:function(b,w){var c=el("div","chain");list(b.steps).forEach(function(s,i){if(i){var a=el("div","ar","↓");a.setAttribute("aria-hidden","true");c.appendChild(a)}c.appendChild(el("div","st",s.label?el("small","",s.label):null,rich(s.text)))});return [c,el("p","foot",proof(b,w))]},
+steps:function(b){return el("ol","steps",list(b.items).map(function(t){return el("li","",rich(t))}))},
+range:function(b,w){
+  var it=list(b.items),mx=Math.max.apply(null,it.map(function(x){return +x.max||0}))||1;
+  return [el("div","box rng",it.map(function(x){
+    if(!(+x.min<=+x.max))issues.push(w+": السعر الأقل أكبر من الأعلى عند «"+x.name+"».");
+    var i=el("i");i.style.right=(x.min/mx*100)+"%";i.style.width=((x.max-x.min)/mx*100)+"%";
+    if(x.min===x.max){i.style.right="calc("+(x.min/mx*100)+"% - 10px)"}
+    return el("div","r"+(x.ours?" us":""),el("span","",x.name),el("span","tr",i),el("span","val",(x.min===x.max?x.min:x.min+" – "+x.max)+" "+(b.unit||"")))})),
+    el("p","foot",rich(b.note),proof(b,w))]},
+warn:function(b){return el("div","box warn",el("b","","خد بالك: "),rich(b.text))}
+};
+
+function quiz(q,w){
+  var o=list(q.options);
+  if(o.length<2||!(q.correct>=0&&q.correct<o.length)||!q.why)issues.push(w+": سؤال ناقص اختيارات أو إجابة أو شرح.");
+  var why=el("p","why");why.setAttribute("aria-live","polite");
+  var btns=o.map(function(t,i){var b=el("button","",t);b.type="button";b.onclick=function(){
+    btns.forEach(function(x){x.className=""});b.className=i===q.correct?"ok":"no";
+    why.textContent=(i===q.correct?"صح. ":"مش دي، جرّب تاني. ")+(i===q.correct?q.why:"")};return b});
+  return el("div","quiz",el("p","qq",q.q),btns,why)}
+
+function layer(id,cls,title,sub){var s=el("section","layer "+cls,el("header","",el("h2","",title),el("p","",sub)));s.id=id;return s}
+function part(id,title,hint){var s=el("section","part",el("h2","",title),hint?el("p","hint",hint):null);s.id=id;return s}
+
+/* ---------- الرأس ---------- */
+var name=(R.series||"نشرة السوق")+" — العدد "+String(R.issue||0).padStart(2,"0");
+document.title=name+" — "+(R.date||"");
+var mast=el("header","mast",el("div","",
+  el("p","meta",el("b","",name)," · ",R.period),
+  el("h1","",R.title),
+  el("p","q",rich(R.question)),
+  el("p","meta","النطاق: "+(R.scope||""),R.prev?[" · ",link(R.prev,"العدد السابق")]:null)));
+var p=document.createElement("div");
+p.innerHTML='<svg class="pyr" viewBox="0 0 270 190" role="img" aria-label="هرم التقرير: الافتتاحية ثم القلب ثم القاعدة">'
+ +'<a href="#top"><path d="M200 8 L223 58 L177 58 Z" fill="#a9c45c"/><text x="150" y="36" text-anchor="start" direction="rtl">الافتتاحية</text><text class="s" x="150" y="54" text-anchor="start" direction="rtl">الخلاصة في دقيقة</text></a>'
+ +'<a href="#heart"><path d="M174 64 L226 64 L249 116 L151 116 Z" fill="#dd84a4"/><text x="134" y="90" text-anchor="start" direction="rtl">القلب</text><text class="s" x="134" y="108" text-anchor="start" direction="rtl">فهم السوق</text></a>'
+ +'<a href="#base"><path d="M148 122 L252 122 L270 164 Q271 172 262 172 L138 172 Q129 172 130 164 Z" fill="#8f83c8"/><text x="116" y="146" text-anchor="start" direction="rtl">القاعدة</text><text class="s" x="116" y="164" text-anchor="start" direction="rtl">قرارات وتثبيت</text></a></svg>';
+mast.appendChild(p.firstChild);
+
+/* ---------- الافتتاحية ---------- */
+var top=layer("top","l-top","الافتتاحية: الخلاصة في دقيقة","لو معندكش وقت، اقرا الجزء ده بس.");
+top.appendChild(el("p","headline",rich(R.headline)));
+top.appendChild(el("div","nums",list(R.numbers).map(function(n,i){return el("div","num",el("div","l",n.label),el("div","v",n.value),el("div","w",n.was?"كان: "+n.was:"أول قياس"),el("div","",proof(n,"الأرقام / "+(n.label||i+1))))})));
+if(list(R.changes).length)top.appendChild(el("div","blk",el("h3","","إيه اللي اتغيّر عن العدد اللي فات؟"),points(R.changes,"التغييرات")));
+var decs=list(R.decisions),main=decs.filter(function(d){return d.type==="اعمل"})[0];
+if(main)top.appendChild(el("div","first",el("b","","أهم خطوة: "),rich(main.title)," ",link("#decisions","شوف التفاصيل")));
+
+/* ---------- القلب ---------- */
+var heart=layer("heart","l-heart","القلب: فهم السوق","كل قسم بيجاوب سؤال واحد.");
+var ids={};
+list(R.sections).forEach(function(s,i){
+  var w="قسم «"+(s.title||i+1)+"»";
+  if(!s.id||ids[s.id])issues.push(w+": الـ id ناقص أو متكرر.");ids[s.id]=1;
+  need(s.question,w+": السؤال ناقص.");need(s.answer,w+": الإجابة المختصرة ناقصة.");need(s.forUs,w+": «يعني إيه ليك» ناقصة.");need(s.recap,w+": الخلاصة ناقصة.");need(s.quiz,w+": مفيش سؤال فهم.");
+  var x=el("section","sec",el("h2","",s.title),el("p","ask",rich(s.question)),el("p","answer",rich(s.answer)));x.id="s-"+s.id;
+  list(s.blocks).forEach(function(b,j){var bw=w+" / بلوك "+(j+1)+" ("+b.type+")";
+    if(!B[b.type]){issues.push(bw+": نوع بلوك مش معروف.");return}
+    x.appendChild(el("div","blk",b.title?el("h3","",b.title):null,B[b.type](b,bw)))});
+  if(s.forUs)x.appendChild(el("div","forus",el("b","","يعني إيه ليك؟ "),rich(s.forUs)," ",el("small","","(تحليل الإيجنت، مش خبر من السوق)")));
+  x.appendChild(el("div","recap",el("h3","","الخلاصة"),el("ul","pts",list(s.recap).map(function(t){return el("li","",rich(t))}))));
+  list(s.quiz).forEach(function(q){x.appendChild(quiz(q,w))});
+  heart.appendChild(x)});
+
+/* ---------- القاعدة ---------- */
+var base=layer("base","l-base","القاعدة: اللي يثبت معاك","راجع، قرّر، وابدأ.");
+var rec=part("recall","التقرير كله في شاشة","جاوب السؤال في دماغك الأول، وبعدين اضغط عليه وشوف الإجابة.");
+list(R.sections).forEach(function(s){rec.appendChild(el("details","",el("summary","",rich(s.question)),el("div","",el("p","",rich(s.answer)),link("#s-"+s.id,"ارجع للقسم"))))});
+base.appendChild(rec);
+
+var dec=part("decisions","القرارات المقترحة","دي اقتراحات للتفكير، والقرار الأخير ليك.");
+var DK={"اعمل":"do","استنى":"wait","ابعد":"avoid"};
+decs.forEach(function(d,i){
+  var w="قرار «"+(d.title||i+1)+"»";if(!DK[d.type])issues.push(w+": النوع لازم يكون اعمل أو استنى أو ابعد.");
+  need(d.why,w+": السبب ناقص.");need(d.step,w+": أول خطوة ناقصة.");need(d.measure,w+": طريقة القياس ناقصة.");need(d.risk,w+": المخاطرة ناقصة.");
+  var card=el("article","dec",el("span","k "+(DK[d.type]||""),d.type),el("h3","",rich(d.title)));
+  var dl=el("dl");[["ليه؟",d.why],["أول خطوة",d.step],["التكلفة",d.cost],["تعرف منين إنه نجح؟",d.measure],["المخاطرة",d.risk],["قبل",d.by]].forEach(function(r){if(r[1]){dl.appendChild(el("dt","",r[0]));dl.appendChild(el("dd","",rich(r[1])))}});card.appendChild(dl);
+  if(d.type==="اعمل"){
+    var key="market_"+(R.series||"")+"_"+(R.issue||0)+"_"+i,c=el("input");c.type="checkbox";
+    try{c.checked=localStorage.getItem(key)==="1"}catch(e){}
+    var paint=function(){card.classList.toggle("done",c.checked)};paint();
+    c.onchange=function(){paint();try{localStorage.setItem(key,c.checked?"1":"0")}catch(e){}};
+    card.appendChild(el("label","",c,"نفّذتها"))}
+  dec.appendChild(card)});
+base.appendChild(dec);
+
+if(list(R.terms).length){var tr=part("terms","مصطلحات العدد","افتكر المعنى الأول، وبعدين افتح.");list(R.terms).forEach(function(t){tr.appendChild(el("details","",el("summary","",t.term),el("div","",el("p","",rich(t.meaning)),t.example?el("p","","مثال: ",rich(t.example)):null)))});base.appendChild(tr)}
+var gp=part("gaps","اللي لسه مش متأكدين منه");need(R.gaps,"قسم «اللي لسه مش متأكدين منه» فاضي.");
+gp.appendChild(el("ul","pts",list(R.gaps).map(function(t){return el("li","",rich(t))})));base.appendChild(gp);
+var sp=part("sources","المصادر");
+sp.appendChild(el("ol","src",list(R.sources).map(function(s){
+  var u=safeUrl(s.url),li=el("li","","["+s.id+"] ",u?link(u,s.title):s.title,el("small","",[s.kind,s.date,s.note].filter(Boolean).join(" · ")));li.id="src-"+s.id;
+  if(u){li.querySelector("a").target="_blank";li.querySelector("a").rel="noopener"}
+  if(!s.date)issues.push("مصدر "+s.id+": التاريخ ناقص.");
+  if(!u&&!s.note)issues.push("مصدر "+s.id+": لا فيه رابط ولا شرح جه منين.");
+  if(!R.demo&&/وهمي/.test(s.title+(s.note||"")))issues.push("مصدر "+s.id+": لسه من بيانات المثال الوهمية.");
+  return li})));base.appendChild(sp);
+
+/* ---------- الفهرس والتجميع ---------- */
+var tocBox=el("details","",el("summary","","فهرس العدد"),el("div","",el("b","","الافتتاحية"),link("#top","الخلاصة في دقيقة"),el("b","","القلب"),list(R.sections).map(function(s){return link("#s-"+s.id,s.title)}),el("b","","القاعدة"),link("#recall","التقرير كله في شاشة"),link("#decisions","القرارات المقترحة"),list(R.terms).length?link("#terms","مصطلحات العدد"):null,link("#gaps","اللي مش متأكدين منه"),link("#sources","المصادر")));
+var wide=window.matchMedia("(min-width:1021px)"),fit=function(){tocBox.open=wide.matches};fit();if(wide.addEventListener)wide.addEventListener("change",fit);
+var nav=el("nav","toc",el("div","in",tocBox));
+nav.setAttribute("aria-label","فهرس التقرير");
+need(R.numbers,"الأرقام الرئيسية فاضية.");need(R.headline,"الجملة الرئيسية ناقصة.");need(R.sources,"المصادر فاضية.");need(R.decisions,"القرارات فاضية.");
+if(R.demo)app.appendChild(el("div","flag demo",el("b","","ده مثال للشكل بس: كل الأرقام والأسماء والمصادر هنا وهمية. متاخدش منه أي قرار.")));
+if(issues.length){var fl=el("div","flag",el("b","","فحص التقرير لقى "+issues.length+" حاجة ناقصة. ابعتها للإيجنت يصلّحها:"),el("ul","",issues.map(function(t){return el("li","",t)})));fl.id="check";app.appendChild(fl)}
+app.appendChild(mast);
+app.appendChild(el("p","ai","أُعدّ هذا المحتوى بمساعدة الذكاء الاصطناعي، وقد يحتوي أخطاء، ويُرجى مراجعته قبل أي قرار فيه فلوس."));
+app.appendChild(el("div","cols",el("main","",top,heart,base),nav));
+if(location.hash){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+})();
+</script>
+</body>
+</html>

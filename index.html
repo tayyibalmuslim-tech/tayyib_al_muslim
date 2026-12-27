@@ -1015,6 +1015,19 @@
   .dl-post{border-color:var(--warn-line, var(--line));}
   .dl-grp-sum{margin-top:8px;} .dl-grp-sum .dl-prep{margin-bottom:0;}
   a.dl-ib{text-decoration:none; color:inherit;}
+  /* 📰 v66: دراسة السوق */
+  .mk-item{border:1px solid var(--line); border-radius:var(--r-md); padding:12px 14px; margin-top:10px; background:var(--surface-2); line-height:1.8; overflow-wrap:anywhere;}
+  .mk-item.done b{text-decoration:line-through; color:var(--muted);}
+  .mk-item textarea{width:100%; min-height:44px; margin-top:8px; box-sizing:border-box;}
+  .mk-msg{margin-top:8px; padding:8px 12px; border-radius:var(--r-sm); background:var(--surface-3); font-size:14px;}
+  .mk-head{font-size:17px; font-weight:700; line-height:1.8; margin:6px 0 12px;}
+  .mk-nums{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px;}
+  .mk-nums div{border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 12px; font-size:13px; color:var(--muted);}
+  .mk-nums b{display:block; font-size:18px; color:var(--ink);}
+  #mkReader{position:fixed; inset:0; z-index:9000; background:var(--app-bg); display:flex; flex-direction:column;}
+  #mkReader .mk-bar{display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom:1px solid var(--line); background:var(--surface); color:var(--ink); position:static;}
+  #mkReader .mk-bar b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #mkReader iframe{flex:1; width:100%; border:0; background:#fff;}
   /* 📥 v60: طلبات واتساب */
   .wa-card{border:1px solid var(--line); border-radius:var(--r-md); padding:12px 14px; margin-top:10px; background:var(--surface-2);}
   .wa-card.review{border-color:var(--warn-line);}
@@ -1441,7 +1454,7 @@
 </head>
 <body>
 <script>document.documentElement.classList.add('auth-locked');</script>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-sale" viewBox="0 0 24 24"><path d="M6 7.5h12l1 12.5H5L6 7.5z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></symbol><symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/><path d="M12 7v4M10 9.5l2 2 2-2"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol><symbol id="i-debt" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol><symbol id="i-aging" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4 3 5.5 4 9-1 3.5-4 5-4 9M16 3c0 4-3 5.5-4 9 1 3.5 4 5 4 9"/></symbol><symbol id="i-bali" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="1.8"/><path d="M10 7.5h4v2l1 1.2V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8.3l1-1.2v-2z"/></symbol><symbol id="i-bottle" viewBox="0 0 24 24"><rect x="5.5" y="9" width="13" height="12" rx="3"/><path d="M9.5 9V6.5h5V9M10.5 6.5V3.5h3v3"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.4a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5" stroke-width="2.4"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol><symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1 1 8.5 3.7"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20.5h18"/><path d="M6.5 20.5V14M11 20.5V8.5M15.5 20.5V11.5M20 20.5V5.5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2l-5.5 9a2 2 0 0 0 1.7 2.8h11.6a2 2 0 0 0 1.7-2.8L14 9.2V3"/><path d="M7.5 15h9"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="17" height="12" rx="2"/><path d="M16 14h2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H9"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol><symbol id="i-sale" viewBox="0 0 24 24"><path d="M6 7.5h12l1 12.5H5L6 7.5z"/><path d="M9 7.5a3 3 0 0 1 6 0"/></symbol><symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/><path d="M12 7v4M10 9.5l2 2 2-2"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></symbol><symbol id="i-debt" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol><symbol id="i-aging" viewBox="0 0 24 24"><path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4 3 5.5 4 9-1 3.5-4 5-4 9M16 3c0 4-3 5.5-4 9 1 3.5 4 5 4 9"/></symbol><symbol id="i-bali" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="1.8"/><path d="M10 7.5h4v2l1 1.2V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8.3l1-1.2v-2z"/></symbol><symbol id="i-bottle" viewBox="0 0 24 24"><rect x="5.5" y="9" width="13" height="12" rx="3"/><path d="M9.5 9V6.5h5V9M10.5 6.5V3.5h3v3"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.4a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15h.01M12 15h.01M15.5 15h.01M8.5 18h.01M12 18h3.5" stroke-width="2.4"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol><symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15.5A9 9 0 1 1 8.5 3.7"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20.5h18"/><path d="M6.5 20.5V14M11 20.5V8.5M15.5 20.5V11.5M20 20.5V5.5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2l-5.5 9a2 2 0 0 0 1.7 2.8h11.6a2 2 0 0 0 1.7-2.8L14 9.2V3"/><path d="M7.5 15h9"/></symbol><symbol id="i-money" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="17" height="12" rx="2"/><path d="M16 14h2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H9"/></symbol></defs></svg>
 <!-- 🔐 بوابة تسجيل الدخول: البيانات في السحابة مقفولة على حساب صاحب التطبيق بقواعد Firestore -->
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-card">
@@ -1526,6 +1539,7 @@
   <button class="tabBtn" data-tab="log" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>سجل المبيعات</span></button>
   <button class="tabBtn" data-tab="customers" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>العملاء</span></button>
   <button class="tabBtn" data-tab="debts" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-debt"/></svg><span>الديون</span></button>
+  <button class="tabBtn" data-tab="market" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg><span>دراسة السوق</span><span class="nav-badge" data-badge="market" hidden></span></button>
   <div class="navGroupTitle" data-group="prod">الإنتاج</div>
   <button class="tabBtn" data-tab="inventory" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>المخزون</span></button>
   <button class="tabBtn" data-tab="aging" data-group="prod"><svg class="ico" aria-hidden="true"><use href="#i-aging"/></svg><span>التعتيق</span></button>
@@ -2559,6 +2573,8 @@
 
   <!-- ===== SALES LOG TAB ===== -->
   <div class="tab" id="tab-wa"><div id="waBox"></div></div>
+
+  <div class="tab" id="tab-market"><div id="mkBox"></div></div>
 
   <div class="tab" id="tab-log">
     <div class="card">
@@ -4584,7 +4600,7 @@ document.querySelectorAll('.tabBtn').forEach(btn=>{
 // ═══════════════════════════════════════════════════════════════════════
 const NAV_GROUPS = {
   home:     { label:'الرئيسية',  tabs:['dashboard'] },
-  sales:    { label:'البيع',     tabs:['sale','wa','log','customers','debts'] },
+  sales:    { label:'البيع',     tabs:['sale','wa','log','customers','debts','market'] },
   prod:     { label:'الإنتاج',   tabs:['inventory','aging','baliMaking','readyPerfumes','purchases','calc'] },
   money:    { label:'الفلوس',    tabs:['cash','shareholders','analysis'] },
   settings: { label:'الإعدادات', tabs:['sync'] },
@@ -18039,6 +18055,124 @@ const _waTick = () => { try{ if(!document.hidden && waUrl() && !_waBusy && fireb
 setInterval(_waTick, 60000);
 window.addEventListener('tayyib-auth', () => setTimeout(_waTick, 4000));   // أول ما التطبيق يفتح، من غير ما تستنى دقيقة
 document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(_waTick, 1500); });
+</script>
+<script>
+// ════════ 📰 v66: دراسة السوق — أعداد «نشرة سوق العطور» ════════
+// • الأعداد مرفوعة مشفّرة في فولدر market (المستودع علني)، وبتتفك هنا بكود محفوظ مع بياناتك في السحابة.
+// • العدد بيتعرض جوه iframe معزول: ما يقدرش يقرا بيانات التطبيق.
+// • علامة «خلصت» والرد المكتوب بيتحفظوا في DATA.market.st وبيتزامنوا بين الأجهزة.
+(function(){
+let idx = null, err = '', busy = false, showDone = false;
+const box = document.getElementById('mkBox'), E = _uiEsc;
+const ICON = { 'واتساب':'💬', 'موقع':'🌐', 'بيانات':'📂', 'نزول':'🚶', 'قرار':'🤔' };
+const D_CLS = { 'اعمل':'✅', 'استنى':'⏳', 'ابعد':'⛔' };
+const key = () => (DATA.market && DATA.market.key) || '';
+const st = id => (DATA.market && DATA.market.st && DATA.market.st[id]) || {};
+const nn = n => String(n).padStart(2, '0');
+function setSt(id, patch){ DATA.market = DATA.market || {}; DATA.market.st = DATA.market.st || {}; DATA.market.st[id] = Object.assign({}, st(id), patch, { at: todayLocal() }); saveData(DATA); }
+const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
+async function open(name, k){
+  const r = await fetch('market/' + name); if(!r.ok) throw new Error(r.status === 404 ? 'none' : 'net');
+  const raw = b64(await r.text());
+  try{
+    const ck = await crypto.subtle.importKey('raw', b64(k.replace(/-/g, '+').replace(/_/g, '/')), 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(name) }, ck, raw.slice(12))));
+  }catch(e){ throw new Error('key'); }
+}
+const ERR = { key:'الكود مش مظبوط، فالأعداد ما اتفتحتش.', none:'لسه مفيش أعداد اتضافت.', net:'مفيش نت، ومفيش نسخة محفوظة على الجهاز.' };
+const msgOf = e => ERR[e.message] || ERR.net;
+async function load(){
+  if(!key() || busy) return; busy = true;
+  try{ idx = await open('index.enc', key()); err = ''; }catch(e){ err = msgOf(e); }
+  busy = false; badge(); if(!(box.contains(document.activeElement) && document.activeElement.matches('textarea, input'))) render();   // ما نمسحش اللي بيتكتب
+}
+function badge(){
+  const last = idx && idx.issues[0], isNew = !!last && last.issue > (Number(DATA.market && DATA.market.seen) || 0);
+  document.querySelectorAll('[data-badge="market"]').forEach(b => { b.hidden = !isNew; });
+}
+// كل المطلوب من آخر الأعداد (المفتوح الأول)
+function todo(){ return (idx ? idx.issues : []).flatMap(i => (i.actions || []).map((a, n) => ({ a, issue: i.issue, id: `${i.issue}-a${n + 1}` }))); }
+function item(t){
+  const a = t.a, s = st(t.id), tel = a.kind === 'واتساب' ? '2' + a.phone : '';
+  return `<div class="mk-item${s.done ? ' done' : ''}" data-id="${t.id}"><div><b>${ICON[a.kind] || '•'} ${E(a.title)}</b></div><div class="muted">${E(a.why)} · العدد ${nn(t.issue)}</div>
+    ${a.text && !s.done ? `<div class="mk-msg">${E(a.text)}</div>` : ''}
+    ${s.done ? '' : `<textarea data-note aria-label="الرد أو النتيجة: ${E(a.title)}" placeholder="اكتب الرد أو النتيجة هنا">${E(s.note || '')}</textarea>`}
+    ${s.done && s.note ? `<div class="mk-msg">${E(s.note)}</div>` : ''}
+    <div class="wa-btns">${tel && !s.done ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/${E(tel)}?text=${encodeURIComponent(a.text)}">💬 افتح واتساب</a>` : ''}${a.url && /^https:\/\//.test(a.url) && !s.done ? `<a class="btn small" target="_blank" rel="noopener" href="${E(a.url)}">🌐 افتح الموقع</a>` : ''}
+    <button type="button" class="btn small secondary" data-act="done">${s.done ? '↩ رجّعها' : '✓ خلصت'}</button></div></div>`;
+}
+function render(){
+  if(!box) return;
+  if(!key()){
+    box.innerHTML = `<div class="card"><h2>📰 دراسة السوق</h2><p>الأعداد متشفّرة عشان محدش غيرك يقراها. الصق كود الفتح مرة واحدة، وهيتحفظ على كل أجهزتك.</p>
+      <label for="mkKey">كود الفتح</label><input type="password" id="mkKey" autocomplete="off" dir="ltr"><div class="wa-btns"><button type="button" class="btn" data-act="key">افتح</button></div><p id="mkKeyMsg" role="status" style="color:var(--bad)">${E(err)}</p></div>`;
+    return;
+  }
+  if(!idx){ box.innerHTML = `<div class="card"><h2>📰 دراسة السوق</h2><p role="status">${err ? E(err) : 'بيحمّل...'}</p>${err ? '<div class="wa-btns"><button type="button" class="btn small" data-act="reload">جرّب تاني</button><button type="button" class="btn small secondary" data-act="rekey">غيّر الكود</button></div>' : ''}</div>`; return; }
+  const L = idx.issues[0], all = todo(), opn = all.filter(t => !st(t.id).done), dn = all.filter(t => st(t.id).done);
+  box.innerHTML = `
+  <div class="card"><h2>📰 العدد ${nn(L.issue)}: ${E(L.title)}</h2><p class="muted">${E(L.date)} · ${E(L.question)}</p>${err ? `<p class="muted">⚠️ ${E(err)} ده آخر عدد كان مفتوح.</p>` : ''}
+    <p class="mk-head">${E(L.headline)}</p>
+    <div class="mk-nums">${(L.numbers || []).map(n => `<div>${E(n.label)}<b>${E(n.value)}</b>${n.was ? 'كان: ' + E(n.was) + ' · ' : ''}${E(n.conf)}</div>`).join('')}</div>
+    <div class="wa-btns"><button type="button" class="btn" data-open="${L.issue}">📖 اقرا العدد</button><button type="button" class="btn secondary" data-act="guide">📚 الدراسة الكاملة</button><button type="button" class="btn secondary" data-act="reload">🔄 حدّث</button></div>
+    <p class="muted" style="margin-top:10px;">مكتوب بمساعدة الذكاء الاصطناعي وممكن يكون فيه أخطاء. راجعه قبل أي قرار فيه فلوس.</p></div>
+  <div class="card"><h2>🙋 محتاج منك (${opn.length})</h2>${opn.map(item).join('') || '<p class="muted">مفيش حاجة مستنياك.</p>'}
+    <div class="wa-btns">${all.length ? '<button type="button" class="btn secondary" data-act="copy">📋 انسخ الردود للإيجنت</button>' : ''}${dn.length ? `<button type="button" class="btn small secondary" data-act="showDone">${showDone ? 'اخفي' : 'اعرض'} اللي خلص (${dn.length})</button>` : ''}</div>${showDone ? dn.map(item).join('') : ''}</div>
+  <div class="card"><h2>🎯 قرارات العدد ${nn(L.issue)}</h2>${(L.decisions || []).map((d, n) => { const id = `${L.issue}-d${n + 1}`, s = st(id); return `<div class="mk-item${s.done ? ' done' : ''}" data-id="${id}"><div>${D_CLS[d.type] || ''} ${E(d.type)}: <b>${E(d.title)}</b></div><div>${E(d.step)}</div><div class="muted">تعرف إنه نجح لو: ${E(d.measure)}${d.by ? ' · قبل ' + E(d.by) : ''}</div>${d.type === 'اعمل' ? `<textarea data-note aria-label="نتيجة: ${E(d.title)}" placeholder="النتيجة طلعت إيه؟">${E(s.note || '')}</textarea><div class="wa-btns"><button type="button" class="btn small secondary" data-act="done">${s.done ? '↩ رجّعها' : '✓ نفّذتها'}</button></div>` : ''}</div>`; }).join('')}</div>
+  <div class="card"><h2>🗂 كل الأعداد</h2>${idx.issues.map(i => `<div class="mk-item"><div class="wa-top"><div><b>العدد ${nn(i.issue)}: ${E(i.title)}</b><div class="muted">${E(i.date)}</div></div><button type="button" class="btn small secondary" data-open="${i.issue}" aria-label="افتح العدد ${nn(i.issue)}">افتح</button></div></div>`).join('')}
+    <div class="wa-btns"><button type="button" class="btn small secondary" data-act="rekey">🔑 غيّر كود الفتح</button></div></div>`;
+}
+function copyReplies(){
+  const line = (id, title) => { const s = st(id); return `- ${s.done ? '✓ خلصت' : '⏳ لسه'} | ${title}${s.note ? ' | الرد: ' + s.note : ''}`; };
+  const rows = todo().filter(t => st(t.id).done || st(t.id).note).map(t => line(t.id, `[العدد ${nn(t.issue)}] ${t.a.title}`));
+  idx.issues.forEach(i => (i.decisions || []).forEach((d, n) => { const id = `${i.issue}-d${n + 1}`; if(st(id).done || st(id).note) rows.push(line(id, `[قرار العدد ${nn(i.issue)}] ${d.title}`)); }));
+  if(!rows.length){ uiToast('لسه مكتبتش أي رد', 'warn'); return; }
+  uiCopy('ردودي على نشرة سوق العطور. سجّلها في ملف 19 عشان الإيجنت ياخدها في العدد الجاي:\n' + rows.join('\n'), '📋 الردود للإيجنت');
+}
+function reader(title, html, file){
+  close();
+  const url = URL.createObjectURL(new Blob([html], { type:'text/html;charset=utf-8' })), w = document.createElement('div'), back = document.activeElement;
+  w.id = 'mkReader'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', title);
+  w.innerHTML = `<div class="mk-bar"><button type="button" class="btn small secondary" data-x>→ رجوع</button><b>${E(title)}</b><a class="btn small secondary" style="text-decoration:none" download="${E(file)}" href="${url}">⬇️ نزّل</a></div><iframe title="${E(title)}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals" allow="clipboard-write" src="${url}"></iframe>`;
+  document.body.appendChild(w); document.body.style.overflow = 'hidden';
+  w._end = () => { URL.revokeObjectURL(url); w.remove(); document.body.style.overflow = ''; if(back && back.focus) back.focus(); };
+  w.querySelector('[data-x]').onclick = leave; w.querySelector('[data-x]').focus();
+  history.pushState({ mk:1 }, '');
+}
+function close(){ const w = document.getElementById('mkReader'); if(w) w._end(); }
+// بنقفل الأول: اللينكات جوه العدد بتزوّد خطوات في «رجوع»، فـ history.back لوحدها ممكن ما تقفلش
+function leave(){ close(); if(history.state && history.state.mk) history.back(); }
+window.addEventListener('popstate', () => { if(!(history.state && history.state.mk)) close(); });   // زرار الرجوع في الموبايل بيقفل العدد
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && document.getElementById('mkReader')) leave(); });
+async function openIssue(n){
+  try{
+    const [rep, tr] = await Promise.all([open(nn(n) + '.enc', key()), fetch('market/reader.html')]); if(!tr.ok) throw new Error('net');
+    // «نفّذتها» جوه العدد مخفية لأن الإطار المعزول ما بيحفظش. العلامة بتتحط من التبويب.
+    const html = (await tr.text()).replace('</head>', () => '<style>.dec label{display:none!important}</style></head>').replace('__REPORT__', () => JSON.stringify(rep).replace(/<\//g, '<\\/'));
+    reader(`العدد ${nn(n)}: ${rep.title}`, html, `نشرة سوق العطور - العدد ${nn(n)} - ${rep.date}.html`);
+    if(n > (Number(DATA.market.seen) || 0)){ DATA.market.seen = n; saveData(DATA); badge(); }
+  }catch(e){ uiToast(e.message === 'none' ? 'العدد ده مش موجود' : msgOf(e), 'err'); }
+}
+box.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.open) return openIssue(Number(b.dataset.open));
+  const id = (b.closest('[data-id]') || { dataset:{} }).dataset.id, act = b.dataset.act;
+  if(act === 'done'){ const s = st(id); setSt(id, { done: !s.done }); render(); }
+  else if(act === 'reload'){ b.disabled = true; await load(); if(!err) uiToast('✓ ده آخر عدد', 'ok'); }
+  else if(act === 'copy') copyReplies();
+  else if(act === 'showDone'){ showDone = !showDone; render(); }
+  else if(act === 'rekey'){ DATA.market.key = ''; idx = null; err = ''; saveData(DATA); render(); }
+  else if(act === 'guide'){ try{ reader('الدراسة الكاملة', (await open('guide.enc', key())).html, 'دليل تسويق العطور.html'); }catch(x){ uiToast(msgOf(x), 'err'); } }
+  else if(act === 'key'){
+    const v = document.getElementById('mkKey').value.trim(); if(!v) return; b.disabled = true;
+    try{ idx = await open('index.enc', v); DATA.market = Object.assign({ st:{} }, DATA.market, { key: v }); err = ''; saveData(DATA); badge(); render(); }
+    catch(x){ b.disabled = false; document.getElementById('mkKeyMsg').textContent = msgOf(x); }
+  }
+});
+box.addEventListener('change', e => { if(e.target.matches('[data-note]')) setSt(e.target.closest('[data-id]').dataset.id, { note: e.target.value.trim() }); });
+document.querySelector('.tabBtn[data-tab="market"]').addEventListener('click', () => { render(); load(); });
+window.addEventListener('tayyib-auth', () => setTimeout(load, 5000));
+})();
 </script>
 </body>
 </html>
