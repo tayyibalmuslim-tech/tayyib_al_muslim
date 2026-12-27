@@ -44,6 +44,9 @@ def check(r):
         if a.get('kind') == 'واتساب' and not (re.fullmatch(r'01[0125]\d{8}', str(a.get('phone', ''))) and a.get('text')): bad.append(w + 'محتاج phone (01xxxxxxxxx) و text')
         if a.get('url') and not a['url'].startswith('https://'): bad.append(w + 'url لازم يبدأ بـ https://')
         if a.get('kind') == 'موقع' and not a.get('url'): bad.append(w + 'محتاج url')
+    if not isinstance(r.get('videos'), list): bad.append('videos ناقصة (لو مفيش اكتب [])')
+    for i, v in enumerate(r.get('videos') or [], 1):
+        if not v.get('title') or not v.get('why') or not str(v.get('url', '')).startswith('https://'): bad.append(f'videos {i}: محتاج title و why و url يبدأ بـ https://')
     if bad: sys.exit('❌ العدد ما اتضافش:\n- ' + '\n- '.join(bad))
 
 def main():
@@ -57,7 +60,7 @@ def main():
     if len(a) != 1: sys.exit(__doc__)
     r = json.loads(Path(a[0]).read_text(encoding='utf-8')); check(r)
     n = r['issue']; name = f'{n:02d}.enc'; put(name, r)
-    row = {k: r[k] for k in ('issue', 'date', 'title', 'question', 'headline', 'numbers', 'decisions', 'actions', 'gaps')}
+    row = {k: r[k] for k in ('issue', 'date', 'title', 'question', 'headline', 'numbers', 'decisions', 'actions', 'gaps', 'videos')}
     rows = sorted([x for x in idx['issues'] if x['issue'] != n] + [row], key=lambda x: -x['issue'])
     idx['issues'] = rows[:KEEP] + [{k: x[k] for k in ('issue', 'date', 'title', 'question')} for x in rows[KEEP:]]
     put('index.enc', idx); print(f'✅ {name} و index.enc — {len(rows)} عدد')

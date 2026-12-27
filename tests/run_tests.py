@@ -2238,7 +2238,7 @@ window.__K = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
     const c = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv, additionalData: new TextEncoder().encode(name) }, k, new TextEncoder().encode(JSON.stringify(o))));
     let s = ''; [...iv, ...c].forEach(b => s += String.fromCharCode(b)); return btoa(s); };
   const row = (n, t) => ({ issue:n, date:'2030-01-0' + n, title:t, question:'سؤال؟', headline:'خلاصة <img src=x onerror="window.__xss=1">', numbers:[{ label:'رقم', value:'5', was:'', conf:'مؤكد' }], gaps:['x'],
-    decisions:[{ type:'اعمل', title:'تجربة', step:'خطوة', measure:'رقم' }], actions:[{ kind:'واتساب', title:'اسأل مورد', why:'السعر ناقص', phone:'01000000000', text:'السعر كام؟ & الشحن' }, { kind:'موقع', title:'سجّل هنا', why:'محتاج حساب', url:'https://example.com/' }] });
+    decisions:[{ type:'اعمل', title:'تجربة', step:'خطوة', measure:'رقم' }], actions:[{ kind:'واتساب', title:'اسأل مورد', why:'السعر ناقص', phone:'01000000000', text:'السعر كام؟ & الشحن' }, { kind:'موقع', title:'سجّل هنا', why:'محتاج حساب', url:'https://example.com/' }], videos:[{ title:'فيديو تجربة', url:'https://example.com/v', why:'فكرة', stats:'5 مشاهدات' }] });
   window.fetch = async (u, o) => { const n = String(u).split('market/')[1]; if(!n) return real(u, o);
     if(window.__mkOff) throw new TypeError('Failed to fetch');
     if(n === 'reader.html') return new Response('<html><head></head><body><script type="application/json" id="report">__REPORT__<\/script><h1 id="t"></h1><a id="l" href="#t">x</a><script>document.getElementById("t").textContent=JSON.parse(document.getElementById("report").textContent).title;try{parent.document.title;window.leak=1}catch(e){}<\/script></body></html>');
@@ -2256,6 +2256,7 @@ async def t_market(b):
     await page.fill('#mkKey', await page.evaluate('window.__K')); await page.click('[data-act="key"]'); await page.wait_for_timeout(300)
     txt = await page.inner_text('#mkBox')
     check('📰 الكود الصح بيفتح آخر عدد، و«محتاج منك» فيها كل المطلوب', 'العدد 02: التاني' in txt and 'محتاج منك (4)' in txt, txt[:300])
+    check('📰 لينك الفيديو بيظهر', await page.get_attribute('#mkBox a[href="https://example.com/v"]', 'target') == '_blank')
     check('📰 نص العدد بيتعرض كنص مش كود', not await page.evaluate('window.__xss'))
     href = await page.get_attribute('[data-id="2-a1"] a', 'href')
     check('📰 زرار واتساب: الرقم والرسالة جاهزين', href.startswith('https://wa.me/201000000000?text=') and '%26' in href, href)
