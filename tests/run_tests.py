@@ -2050,6 +2050,35 @@ async def t_ship_co(b):
     check('🚚 شركة الشحن من غير أخطاء', not errs, errs[:3])
     await ctx.close()
 
+async def t_ads_meta(b):
+    """📣 v64: كل طلب بيتربط بإعلانه برقم ميتا، والتقرير لكل إعلان لوحده (سيرفر وهمي)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = []; firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK'); window.__uiAuto = {};
+      const K = (id, ad, x) => ({ id, ad, welcome:'', people:0, clicks:0, orders:0, paid:0, deposits:0, sales:0, known:null, ...x });
+      const inbox = { orders:[], humans:[], usage:{ today:0, monthReplies:0, monthUsd:0 }, categories:[], settings:{ mode:'ads', testNumbers:[], depositPct:25, maxRepliesPerDay:500 }, ads:[ K('111', 'تلقائي بدون سعر', { people:10, orders:3, deposits:2, sales:1800, welcome:':اهلا <img src=x onerror="window.__xss=1">', known:{ c:'حملة أ', s:'مجموعة أ', a:'تلقائي بدون سعر' } }), K('222', 'يدوي بدون سعر', { people:5 }), K('', 'من غير إعلان', { people:4 }) ] };
+      let found = null; window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''); calls.push(p); const R = j => ({ ok:true, status:200, json: async () => j }); return p === '/api/inbox' ? R(inbox) : p === '/api/ads/find' ? R({ ad:found }) : R({ ok:true }); };
+      DATA.waBotUrl = 'https://bot.example.dev'; DATA.customers.push({ id:'ca', name:'عميل إعلان', phone:'01012345678', governorate:'القاهرة' });
+      const mk = (id, x) => { const s = { id, date:todayLocal(), customer:'عميل إعلان', customerId:'ca', mode:'multi', oil:'x', qty:1, cost:600, salePrice:900, profit:300, status:'تجهيز', source:'واتساب', paidNow:900, deposit:0, shippingTotal:0, shippingPaid:0, history:[], items:[], orderStatus:'تم التأكيد', ...x }; DATA.sales.push(s); return s; };
+      await waLoad(true); showTab('wa'); await wait(100); const box = document.getElementById('waBody') || document.getElementById('tab-wa'); out.before = [adReportRows().length, adReportRows()[0].name, adReportRows()[0].deposits, box.textContent.includes('اربطه بإعلان عندك')];
+      const a = mk('m1', { deposit:200 }), b = mk('m2'), c = mk('m3', { orderStatus:'ملغي' }); [a, b, c].forEach(s => adAutoLink(s, '111')); out.wait = [a.adMeta, saleAdLabel(a)];
+      window.__uiAuto = { fields:{ x:'__new__' } }; await adMetaLink('111'); window.__uiAuto = {}; const m = adByMeta('111'); out.link = [m && m.name, saleAdLabel(a), saleAdLabel(b, true)];
+      let row = adReportRows().find(x => x.linked); out.row = [row.people, row.orders, row.deposits, row.sales, row.profit];
+      setSaleAd(b, {}); out.hand = [adAutoLink(b, '111'), saleAdLabel(b)];
+      const o = { id:5, ad_id:'111', ad_title:'x' }; out.name = [waAdName(o), waAdName({ ad_id:'222' })]; const d = mk('m4'); adAutoLink(d, '111'); out.auto = saleAdLabel(d, true);
+      found = { ad_id:'111', name:'تلقائي بدون سعر' }; const e = mk('m5'); await adFindForSale('m5'); out.manual = saleAdLabel(e, true); found = null; const f = mk('m6'); await adFindForSale('m6'); out.none = saleAdLabel(f);
+      window.__uiAuto = { fields:{ x:`${m.c}|${m.s}|${m.a}` } }; await adMetaLink('222'); out.two = [adByMeta('222').name, adReportRows().filter(x => x.linked).length, adReportRows().find(x => x.linked).people]; out.xss = !window.__xss; out.txt = box.textContent.includes('نتايج كل إعلان'); return out; }""")
+    check('📣 قبل الربط: كل إعلان لوحده من أرقام البوت', r['before'] == [3, 'تلقائي بدون سعر', 2, True], r['before'])
+    check('📣 البيعة بتحفظ رقم الإعلان لحد ما يتربط', r['wait'] == ['111', ''], r['wait'])
+    check('📣 الربط مرة واحدة بيربط البيعات القديمة', r['link'] == ['تلقائي بدون سعر', 'حملة أ › مجموعة أ › تلقائي بدون سعر', 'تلقائي بدون سعر'], r['link'])
+    check('📣 التقرير: العملاء والطلبات والعربون والمبيعات والربح من غير الملغي', r['row'] == [10, 2, 1, 1800, 600], r['row'])
+    check('📣 لو شلت الإعلان بإيدك مش بيرجع', r['hand'] == [False, ''], r['hand'])
+    check('📣 اسم الإعلان على كارت الطلب، والبيعة الجاية بتتربط لوحدها', r['name'] == ['تلقائي بدون سعر', 'يدوي بدون سعر'] and r['auto'] == 'تلقائي بدون سعر', (r['name'], r['auto']))
+    check('📣 بيعة يدوية: الإعلان اتعرف من رقم العميل', r['manual'] == 'تلقائي بدون سعر' and r['none'] == '', (r['manual'], r['none']))
+    check('📣 رقمين لنفس الإعلان بيتجمعوا', r['two'] == ['تلقائي بدون سعر', 1, 15], r['two'])
+    check('📣 من غير أخطاء ولا كود من رسالة الترحيب', r['xss'] and r['txt'] and not errs, errs[:3])
+    await ctx.close()
+
 async def t_wa_inbox(b):
     """📥 v60: طلبات واتساب — الصندوق، التأكيد، تجهيز البيعة، وشيت الشحن (سيرفر البوت وهمي)"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -2177,7 +2206,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co):
+        for t in (t_auth, t_seed_and_tabs, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
