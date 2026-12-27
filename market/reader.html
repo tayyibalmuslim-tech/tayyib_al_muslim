@@ -302,6 +302,7 @@ decs.forEach(function(d,i){
 base.appendChild(dec);
 
 if(list(R.terms).length){var tr=part("terms","مصطلحات العدد","افتكر المعنى الأول، وبعدين افتح.");list(R.terms).forEach(function(t){tr.appendChild(el("details","",el("summary","",t.term),el("div","",el("p","",rich(t.meaning)),t.example?el("p","","مثال: ",rich(t.example)):null)))});base.appendChild(tr)}
+if(list(R.videos).length){var vp=part("videos","فيديوهات العدد","اتفرّج وخد الفكرة بس. ممكن يكون في الفيديو موسيقى أو ظهور ستات.");vp.appendChild(el("ol","src",list(R.videos).map(function(v,i){var u=safeUrl(v.url);if(!u)issues.push("فيديو "+(i+1)+": اللينك ناقص.");var a=link(u,v.title);a.target="_blank";a.rel="noopener";return el("li","",a,el("small","",[v.stats,v.why].filter(Boolean).join(" · ")))})));base.appendChild(vp)}
 var gp=part("gaps","اللي لسه مش متأكدين منه");need(R.gaps,"قسم «اللي لسه مش متأكدين منه» فاضي.");
 gp.appendChild(el("ul","pts",list(R.gaps).map(function(t){return el("li","",rich(t))})));base.appendChild(gp);
 var sp=part("sources","المصادر");
@@ -314,7 +315,7 @@ sp.appendChild(el("ol","src",list(R.sources).map(function(s){
   return li})));base.appendChild(sp);
 
 /* ---------- الفهرس والتجميع ---------- */
-var tocBox=el("details","",el("summary","","فهرس العدد"),el("div","",el("b","","الافتتاحية"),link("#top","الخلاصة في دقيقة"),el("b","","القلب"),list(R.sections).map(function(s){return link("#s-"+s.id,s.title)}),el("b","","القاعدة"),link("#recall","التقرير كله في شاشة"),link("#decisions","القرارات المقترحة"),list(R.terms).length?link("#terms","مصطلحات العدد"):null,link("#gaps","اللي مش متأكدين منه"),link("#sources","المصادر")));
+var tocBox=el("details","",el("summary","","فهرس العدد"),el("div","",el("b","","الافتتاحية"),link("#top","الخلاصة في دقيقة"),el("b","","القلب"),list(R.sections).map(function(s){return link("#s-"+s.id,s.title)}),el("b","","القاعدة"),link("#recall","التقرير كله في شاشة"),link("#decisions","القرارات المقترحة"),list(R.terms).length?link("#terms","مصطلحات العدد"):null,list(R.videos).length?link("#videos","فيديوهات العدد"):null,link("#gaps","اللي مش متأكدين منه"),link("#sources","المصادر")));
 var wide=window.matchMedia("(min-width:1021px)"),fit=function(){tocBox.open=wide.matches};fit();if(wide.addEventListener)wide.addEventListener("change",fit);
 var nav=el("nav","toc",el("div","in",tocBox));
 nav.setAttribute("aria-label","فهرس التقرير");
