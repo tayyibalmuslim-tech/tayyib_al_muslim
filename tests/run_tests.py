@@ -1988,7 +1988,7 @@ async def t_ship_co(b):
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
     r = await page.evaluate("async () => {" + SALE_SET + """
       const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = [], toasts = [], T0 = window.uiToast; window.uiToast = uiToast = (m, o) => { toasts.push(String(m)); return T0(m, o); };
-      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK'); window.__uiAuto = {}; const last = () => toasts.join('|');
+      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK'); window.__uiAuto = {}; DATA.shipCo = 'bosta'; const last = () => toasts.join('|');
       const srv = { stopBad:false, down:false, bad:'' }, inbox = { orders:[], humans:[], usage:{ today:0, monthReplies:0, monthUsd:0 }, categories:[], ads:[], settings:{ mode:'test', testNumbers:[], depositPct:25, maxRepliesPerDay:500 }, shipping:true };
       window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op && op.body ? JSON.parse(op.body) : null; if(srv.down) throw new TypeError('Failed to fetch'); const R = (s, j) => ({ ok:s < 400, status:s, json: async () => j }); if(p !== '/api/inbox') calls.push([p, body]);
         if(p === '/api/inbox') return R(200, inbox);
@@ -2048,6 +2048,85 @@ async def t_ship_co(b):
     check('🚚 المنطقة بالبحث (ة/ه) وإجبارية', r['pick0'] == 'المنصوره' and r['pick'] == ['حي الجامعه — المنصوره'] and r['must'] == 1 and r['area'] == 'a2', (r['pick0'], r['pick'], r['must'], r['area']))
     check('🚚 المحافظة اتغيرت: المنطقة القديمة ما تنفعش', 'المنطقة' in r['gov'], r['gov'])
     check('🚚 شركة الشحن من غير أخطاء', not errs, errs[:3])
+    await ctx.close()
+
+async def t_ship_pick(b):
+    """🚚 v67: بوسطة ولا QP — السؤال مع «تم التأكيد»، الشركة الأساسية في الإعدادات، وشحنات QP (سيرفر وهمي)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("async () => {" + SALE_SET + """
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = [], toasts = [], T0 = window.uiToast; window.uiToast = uiToast = (m, o) => { toasts.push(String(m)); return T0(m, o); };
+      const asked = [], D0 = uiDialog; window.uiDialog = uiDialog = o => { if((o.fields || []).some(f => f.key === 'co' || f.key === 'via')) asked.push(o.fields.find(f => f.key === 'co' || f.key === 'via')); return D0(o); };
+      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK'); window.__uiAuto = {}; const last = () => toasts.join('|');
+      const srv = { old:false, qp:true, st:1, cost:105, stopBad:false, bad:'' };
+      const wo = (id, x) => ({ id, phone:'+201512345670', status:'review', total:900, deposit:225, received:null, flags:[], created_at:Date.now(), receipt_at:Date.now(), tracking:null, ship_note:null, receipt:{ amount:225 }, data:{ name:'أحمد', phone:'01512345670', governorate:'الجيزة', address:'فيصل 5', lines:[{ product:'S25M', qty:2, label:'استند 25 بلية وسط', app:'استند 25 بلية وسط (2.5 مل)', sum:900 }] }, ...x });
+      const inbox = { orders:[], humans:[], usage:{ today:0, monthReplies:0, monthUsd:0 }, categories:[], ads:[], settings:{ mode:'test', testNumbers:[], depositPct:25, maxRepliesPerDay:500 }, shipping:true };
+      window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op && op.body ? JSON.parse(op.body) : null; const R = (s, j) => ({ ok:s < 400, status:s, json: async () => JSON.parse(JSON.stringify(j)), blob: async () => new Blob(['%PDF']) }); calls.push([p, body]);
+        if(p === '/api/inbox') return R(200, inbox); if(srv.old && p.startsWith('/api/qp/')) return R(404, { error:'مش موجود' });
+        if(p === '/api/ship/areas') return R(200, { list:[{ id:'a1', z:'z', n:'المنصوره', a:'المنصوره' }], guess:{ id:'a1', z:'z', n:'المنصوره', a:'المنصوره' } });
+        if(p === '/api/ship') return R(200, { tracking:'B' + calls.length, cost:124, cod:body.cod }); if(p === '/api/ship/stop') return R(200, { ok:true });
+        if(p === '/api/qp/status') return R(200, { ok:srv.qp }); if(p === '/api/qp/cities') return R(200, { list:[{ n:'دقهلية', p:105 }, { n:'جيزة', p:85 }, { n:'شرم الشيخ', p:140 }], guess: body.gov === 'الجيزة' ? 'جيزة' : 'دقهلية' });
+        if(p === '/api/qp/ship') return srv.bad ? R(400, { error:srv.bad }) : R(200, { tracking:'148' + calls.length, cost:srv.cost, costSrc:'qp', cod:body.cod, st:1 });
+        if(p === '/api/qp/stop') return R(200, srv.stopBad ? { ok:false, error:'Pending بس' } : { ok:true }); if(p === '/api/qp/update') return R(200, { ok:true, cod:body.cod }); if(p === '/api/qp/waybills') return R(200, {});
+        if(p === '/api/qp/track') return R(200, { list: body.refs.map(ref => { const s = DATA.sales.find(x => x.ship && x.ship.ref === ref); return srv.gone ? { ref, tracking:s.ship.tracking, gone:true } : { ref, tracking:s.ship.tracking, st:srv.st, cost:srv.cost, costSrc:'qp', note:srv.note || '' }; }) });
+        const m = p.match('^/api/orders/([0-9]+)/([a-z]+)$'), o = m && inbox.orders.find(x => x.id === +m[1]); if(!o) return R(404, { error:'مش موجود' });
+        if(m[2] === 'sale'){ o.sale_state = { take:'taking', done:'done', undo:'cancelled' }[body.step]; return R(200, { ok:true }); } if(m[2] === 'confirm'){ Object.assign(o, { status:'confirmed', received:body.received }); return R(200, { ok:true, ship:{}, msgErr:null }); }
+        if(m[2] === 'cancel' || m[2] === 'returned'){ o.status = 'cancelled'; return R(200, { ok:true }); } return R(200, {}); };
+      DATA.waBotUrl = 'https://bot.example.dev'; await waLoad(true);
+      DATA.customers.push({ id:'cs1', name:'محل النور', phone:'01012345678', governorate:'الدقهلية', address:'المنصورة شارع الجيش' });
+      const mk = (id, x) => { DATA.sales.push({ id, date:todayLocal(), customer:'محل النور', customerId:'cs1', mode:'multi', oil:'x', qty:2, cost:600, salePrice:900, profit:300, status:'تجهيز', source:'واتساب', paidNow:900, deposit:0, shippingTotal:90, shippingPaid:0, shippingNet:90, history:[], items:[{ id:id + '_0', mode:'none', label:'استند', qty:2, cost:510, salePrice:900, profit:390, componentFlags:{}, rev:{ mode:'none' } }], componentFlags:{}, rev:{ mode:'multi', qty:2 }, orderStatus:'لم يتم التأكيد', shipVia:'self', ...x }); return id; }, S = id => DATA.sales.find(x => x.id === id), hit = p => calls.filter(c => c[0] === p), conf = async (id, f) => { window.__uiAuto = f === null ? { fields:{ co:'' } } : { fields:{ co:f } }; await updateOrderStatus(id, 'تم التأكيد'); await wait(150); window.__uiAuto = {}; };
+      out.def = shipMode();
+      // الاختيار في كل مرة
+      mk('p1', { deposit:200, depositDate:todayLocal() }); await conf('p1', 'qp'); let s = S('p1'), b = hit('/api/qp/ship')[0][1];
+      out.qp = [asked.length, asked[0].options.map(o => o.value).join(), hit('/api/ship').length, s.ship.co, s.shipCo, b.cod, b.governorate, 'areaId' in b && b.areaId, s.shippingTotal, Math.round((s.salePrice - s.cost - s.profit) * 100)];
+      mk('p2', { shipVia:'company' }); await conf('p2', 'bosta'); out.bosta = [hit('/api/ship').length, S('p2').ship.co === undefined, saleCo(S('p2')), asked[1].value];
+      mk('p3', { shipVia:'company' }); await conf('p3', 'self'); out.self = [hit('/api/ship').length + hit('/api/qp/ship').length, S('p3').shipVia, S('p3').orderStatus];
+      mk('p4', { shipVia:'company' }); await conf('p4', null); out.later = [S('p4').orderStatus, !!S('p4').ship, shipLine(S('p4')).includes('اختار شركة الشحن')]; window.__uiAuto = { fields:{ co:'qp' } }; await shipRegister('p4'); window.__uiAuto = {}; out.later2 = saleCo(S('p4')) === 'qp' && !!S('p4').ship;
+      // من نافذة التعديل
+      mk('p5'); openSaleEdit('p5'); document.getElementById('saleEditOrder').value = 'تم التأكيد'; let n = asked.length; window.__uiAuto = { fields:{ co:'qp' } }; await saveSaleEdit(); await wait(200); out.edit = [asked.length - n, S('p5').ship && S('p5').ship.co];
+      mk('p6'); openSaleEdit('p6'); document.getElementById('saleEditOrder').value = 'تم التأكيد'; document.getElementById('saleEditShipVia').value = 'bosta'; n = asked.length; await saveSaleEdit(); await wait(200); out.edit2 = [asked.length - n, saleCo(S('p6')), !!S('p6').ship]; window.__uiAuto = {};
+      // الشركة الأساسية
+      showTab('sync'); await wait(50); out.set = [document.querySelectorAll('#shipCoBox input').length, document.getElementById('shipCoBox').textContent.includes('مربوطة')]; document.querySelector('#shipCoBox input[value=qp]').click(); out.mode = [DATA.shipCo, [...document.getElementById('saleShipVia').options].map(o => o.value).join()];
+      n = asked.length; const q = hit('/api/qp/ship').length; mk('p7', { shipVia:'company' }); await conf('p7', 'bosta'); mk('p8'); await conf('p8', 'bosta'); mk('p9', { shipVia:'company', shipCo:'bosta' }); await conf('p9', 'qp'); out.fixed = [asked.length - n, hit('/api/qp/ship').length - q, S('p7').ship.co, !!S('p8').ship, saleCo(S('p9')), !!S('p9').ship.co];
+      // الحالة والتكلفة
+      srv.st = 2; srv.cost = 110; srv.note = 'مع المندوب'; await qpTrack(true); s = S('p1'); out.track = [s.ship.st, s.shippingTotal, Math.round((s.salePrice - s.cost - s.profit) * 100), s.status, shipLine(s).includes('خرجت للتسليم (مع المندوب)'), shipLine(s).includes('البوليصة')];
+      srv.stopBad = true; await cancelOrReturnSale('p7'); await wait(150); srv.stopBad = false; out.stopBad = [S('p7').ship.stop, last().includes('شحنة QP Express') && last().includes('ما اتلغتش')];
+      srv.st = 3; await qpTrack(true); out.done = [S('p1').ship.st, S('p1').status, last().includes('اتسلّمت — محل النور')]; n = hit('/api/qp/track').length; await qpTrack(true); out.doneOnce = hit('/api/qp/track').length === n;
+      // التحصيل والبوليصة
+      srv.st = 1; mk('p10', { shipVia:'company' }); await conf('p10'); s = S('p10'); s.salePrice = 1000; out.warn = shipLine(s).includes('عدّله عند QP'); await qpFixCod('p10'); out.cod = [hit('/api/qp/update')[0][1].cod, S('p10').ship.cod, shipLine(S('p10')).includes('عدّله')];
+      out.print0 = qpToPrint().length; await qpPrint(); out.print = [hit('/api/qp/waybills')[0][1].refs.length, qpToPrint().length];
+      await shipDrop('p10'); out.drop = [!S('p10').ship, S('p10').shipVia, hit('/api/qp/stop').at(-1)[1].ref]; srv.gone = true; mk('p11', { shipVia:'company' }); await conf('p11'); await qpTrack(true); srv.gone = false; out.gone = shipLine(S('p11')).includes('مش موجودة عندهم');
+      srv.bad = 'رقم غلط'; mk('p12', { shipVia:'company' }); await conf('p12'); srv.bad = ''; out.bad = [!!S('p12').ship, last().includes('رقم غلط')];
+      // نسخة البوت القديمة: مفيش حاجة تروح لبوسطة بالغلط
+      srv.old = true; const b0 = hit('/api/ship').length; mk('p13', { shipVia:'company' }); await conf('p13'); srv.old = false; out.old = [hit('/api/ship').length - b0, !!S('p13').ship, last().includes('worker.js الجديد')];
+      // طلب واتساب
+      setShipCo('ask'); inbox.orders = [wo(31), wo(32), wo(33)]; await waLoad(true); await wait(200); const W = id => DATA.sales.find(x => x.waId === id), cf = id => hit(`/api/orders/${id}/confirm`)[0][1];
+      window.__uiAuto = { fields:{ via:'qp', a:'225' } }; await waConfirm(31); await wait(200); b = hit('/api/qp/ship').at(-1)[1]; out.wa = [cf(31).ship, W(31).ship && W(31).ship.co, b.cod, b.city, b.phone, W(31).deposit, waToShip().length, document.querySelector('[data-wa="31"]').textContent.includes('QP Express')];
+      window.__uiAuto = { fields:{ via:'bosta', a:'225' } }; await waConfirm(32); await wait(200); out.waB = [cf(32).ship, !!cf(32).to, W(32).shipCo];
+      n = hit('/api/qp/stop').length; window.__uiAuto = { answer:'1' }; await cancelOrReturnSale(W(31).id); await wait(300); out.waStop = [hit('/api/qp/stop').length - n, W(31).ship.stop];
+      _qpOn = false; window.__uiAuto = { fields:{ via:'qp', a:'225' } }; await waConfirm(33); await wait(200); out.waOff = [cf(33).ship, W(33).orderStatus, !!W(33).ship, W(33).shipCo]; window.__uiAuto = {};
+      out.wide = document.documentElement.scrollWidth <= innerWidth + 1; return out; }""")
+    check('🚚 الافتراضي: بيسأل في كل مرة', r['def'] == 'ask')
+    check('🚚 «تم التأكيد» سأل، وQP اتسجلت بتحصيل بعد العربون من غير منطقة، والربح مظبوط', r['qp'] == [1, 'bosta,qp,self', 0, 'qp', 'qp', 700, 'الدقهلية', '', 105, 0], r['qp'])
+    check('🚚 اختيار بوسطة بيروح لبوسطة، وآخر اختيار متحدد', r['bosta'] == [1, True, 'bosta', 'qp'], r['bosta'])
+    check('🚚 «من غير شركة شحن»: الطلب متأكد ومفيش شحنة', r['self'] == [2, 'self', 'تم التأكيد'], r['self'])
+    check('🚚 قفلت السؤال: الطلب متأكد والزرار مستنيك', r['later'] == ['تم التأكيد', False, True] and r['later2'], (r['later'], r['later2']))
+    check('🚚 التأكيد من نافذة التعديل بيسأل، ولو اخترت فيها مش بيسأل', r['edit'] == [1, 'qp'] and r['edit2'] == [0, 'bosta', True], (r['edit'], r['edit2']))
+    check('🚚 الإعدادات: 3 اختيارات وبتتحفظ', r['set'] == [3, True] and r['mode'] == ['qp', 'self,company,bosta'], (r['set'], r['mode']))
+    check('🚚 شركة أساسية: من غير سؤال، والاستثناء للبيعة شغال', r['fixed'] == [0, 1, 'qp', False, 'bosta', False], r['fixed'])
+    check('🚚 حالة QP والتكلفة الفعلية بيتحدثوا، والبيعة نفسها زي ما هي', r['track'] == [2, 110, 0, 'تجهيز', True, False], r['track'])
+    check('🚚 QP رفضت الإلغاء: تحذير', r['stopBad'] == ['fail', True], r['stopBad'])
+    check('🚚 اتسلّمت: تنبيه من غير ما البيعة تتقفل، ومش بيسأل عليها تاني', r['done'] == [3, 'تجهيز', True] and r['doneOnce'], (r['done'], r['doneOnce']))
+    check('🚚 تعديل التحصيل عند QP', r['warn'] and r['cod'] == [1000, 1000, False], (r['warn'], r['cod']))
+    check('🚚 البوالص في ملف واحد ومش بتتكرر', r['print0'] == r['print'][0] and r['print'][1] == 0, (r['print0'], r['print']))
+    check('🚚 إلغاء شحنة QP لوحدها', r['drop'] == [True, 'self', 'S-p10'], r['drop'])
+    check('🚚 شحنة اتمسحت من لوحة QP: ظاهرة', r['gone'])
+    check('🚚 QP رفضت: السبب ظاهر', r['bad'] == [False, True], r['bad'])
+    check('🚚 نسخة البوت القديمة: مفيش شحنة عند شركة غلط', r['old'] == [0, False, True], r['old'])
+    check('🚚 واتساب مع QP: البوت مش بيشحن، والتحصيل والمدينة صح', r['wa'] == [False, 'qp', 675, 'جيزة', '01512345670', 225, 0, True], r['wa'])
+    check('🚚 واتساب مع بوسطة زي الأول', r['waB'] == [True, True, 'bosta'], r['waB'])
+    check('🚚 إلغاء طلب واتساب بيلغي شحنة QP', r['waStop'] == [1, 'ok'], r['waStop'])
+    check('🚚 QP مش مربوطة: الطلب بيتأكد ومفيش شحنة', r['waOff'] == [False, 'تم التأكيد', False, 'qp'], r['waOff'])
+    check('🚚 اختيار الشركة من غير أخطاء', r['wide'] and not errs, (r['wide'], errs[:3]))
     await ctx.close()
 
 async def t_ads_meta(b):
@@ -2112,7 +2191,7 @@ async def t_wa_inbox(b):
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
     r = await page.evaluate("async () => {" + SALE_SET + """
       const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = [];
-      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK');
+      firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK'); DATA.shipCo = 'bosta';
       showTab('wa'); out.empty = document.getElementById('waBox').textContent.includes('اربط البوت') && document.querySelector('[data-badge="wa"]').hidden;
       const T = 'استند 25 بلية وسط (2.5 مل)', d = DATA.standTypes[T];
       DATA.saleSources = ['إعلانات فيسبوك', 'صديق', 'أخرى'];
@@ -2280,7 +2359,9 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        only = os.environ.get('ONLY', '').split()   # ONLY='t_ship_co t_ship_pick' = الاختبارات دي بس
+        for t in (t_auth, t_seed_and_tabs, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ship_pick, t_ads_meta, t_orders_import):
+            if only and t.__name__ not in only: continue
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
