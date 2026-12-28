@@ -1051,6 +1051,15 @@
   .cp-tag{flex:none; font-size:12px; font-weight:700; border-radius:999px; padding:2px 9px; background:var(--c-acc); color:#fff;} html[data-theme="dark"] .cp-tag{color:#06251a;}
   .wv-av{flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font-size:20px; font-weight:700; color:#fff; background:#5c6f7a;} .wv-bar .wv-av{width:40px; height:40px; font-size:17px;}
   #cpQ{border-radius:999px; padding-inline:18px;}
+  /* 💬 الشاشة العريضة: العملاء يمين والشات شمال. الموبايل بالطول: القايمة، والشات بيفتح فوقها */
+  .cp-main{display:none;}
+  @media (min-width:700px){
+    .cp-2{display:grid; grid-template-columns:minmax(230px, 330px) minmax(0, 1fr); height:max(460px, calc(100vh - 190px)); border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden;}
+    .cp-side{display:flex; flex-direction:column; min-width:0; min-height:0; border-inline-end:1px solid var(--line);} .cp-side input{flex:none; width:auto; margin:10px;}
+    #cpList{flex:1; min-height:0; overflow-y:auto; padding:0 8px 8px;} .cp-side .ch-p{padding-inline:8px; border-radius:var(--r-sm);} .ch-p[aria-current="true"]{background:var(--surface-2); box-shadow:inset 4px 0 0 0 var(--c-acc);} [dir="rtl"] .ch-p[aria-current="true"]{box-shadow:inset -4px 0 0 0 var(--c-acc);}
+    .cp-main{display:flex; min-width:0; min-height:0; background:var(--c-bg); color:var(--c-ink2);} .cp-empty{margin:auto; padding:20px; text-align:center; font-size:15px; line-height:1.9;}
+  }
+  #waView.dock{position:relative; inset:auto; z-index:0; flex:1; min-width:0; min-height:0;} #waView.dock ~ .cp-empty{display:none;}
   #waView{position:fixed; inset:0; z-index:9000; background:var(--c-bg); color:var(--c-ink); display:flex; flex-direction:column;}
   .wv-bar{display:flex; align-items:center; gap:10px; padding:calc(6px + env(safe-area-inset-top, 0px)) 8px 6px; background:var(--c-bar); color:var(--c-ink); border-bottom:1px solid var(--c-line);}
   .wv-who{flex:1; min-width:0; line-height:1.35;} .wv-who b, .wv-who span{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .wv-who b{font-size:16.5px;} .wv-who span{font-size:12.5px; color:var(--c-ink2);}
@@ -17890,16 +17899,20 @@ async function waBlob(id){
   const r = await fetch(waUrl() + '/api/media', { method:'POST', body:JSON.stringify({ id }), headers:{ Authorization:'Bearer ' + await u.getIdToken(), 'Content-Type':'application/json' } });
   if(!r.ok) throw new Error((await r.json().catch(() => ({}))).error || ('السيرفر رد بـ' + r.status)); return r.blob();
 }
-async function waChat(p, name){
-  if(!/^\+?\d{8,15}$/.test(String(p))) return; let l, follow = null, full = true, more = false;
+const _wvWide = window.matchMedia('(min-width:700px)'); let _wvSeq = 0;
+/** side = اتفتح من قايمة العملاء: على الشاشة العريضة بيظهر جنبها بدل ما يغطي التطبيق */
+async function waChat(p, name, side){
+  if(!/^\+?\d{8,15}$/.test(String(p))) return; const me = ++_wvSeq, back = document.activeElement; let l, follow = null, full = true, more = false;
   try{
     try{ const x = await waCall('/api/chats/view', { phone:String(p) }); l = x.list; follow = x.follow; more = x.more; }
     catch(e){ if(e.message !== 'مش موجود') throw e; full = false; l = await waCall('/api/chat/' + p); }
-  }catch(e){ uiToast(e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message, 'err'); return; }
+  }catch(e){ if(me === _wvSeq) uiToast(e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message, 'err'); return; }
+  if(me !== _wvSeq) return;   // ضغط على عميل تاني قبل ما ده يحمّل
   if(!l.some(m => m.type !== 'hello')){ uiToast('مفيش محادثة للرقم ده عند البوت. البوت بيسجّل من يوم ما اتربط بس.', 'warn'); return; }
   const old = document.getElementById('waView'); if(old) old._close ? old._close() : old.remove();
-  const w = document.createElement('div'), E = _uiEsc, back = document.activeElement, urls = [], ids = l.some(m => m.id), wa = `https://wa.me/${String(p).replace(/\D/g, '')}`, at = {}; l.forEach((m, i) => { if(m.id) at[m.id] = i; });
-  w.id = 'waView'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'شات العميل'); let day = '', prev = '';
+  const w = document.createElement('div'), E = _uiEsc, urls = [], ids = l.some(m => m.id), wa = `https://wa.me/${String(p).replace(/\D/g, '')}`, at = {}; l.forEach((m, i) => { if(m.id) at[m.id] = i; });
+  const pane = side && _wvWide.matches ? document.getElementById('cpMain') : null;
+  w.id = 'waView'; w.dataset.phone = p; if(pane){ w.className = 'dock'; w.setAttribute('role', 'region'); } else { w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); } w.setAttribute('aria-label', 'شات العميل'); let day = '', prev = '';
   const whoOf = m => m.type === 'hello' ? `📣 ترحيب إعلان «${m.ad}»` : m.dir === 'in' ? '' : m.ver === 'مازن' ? '🙋 ردّك إنت' : m.ver ? `🤖 البوت · ${m.ver}${m.how === 'c' ? ' · كلود' : ''}` : '🤖 البوت أو إنت (قبل تسجيل النسخ)';
   const row = (m, i) => {
     const d = new Date(m.at).toLocaleDateString('ar-EG-u-nu-latn', { weekday:'long', day:'numeric', month:'long' }), sep = d === day ? '' : `<div class="wv-day">${E(d)}</div>`; if(sep) prev = ''; day = d;
@@ -17913,9 +17926,10 @@ async function waChat(p, name){
     <div class="wv-list" tabindex="0"><div class="wv-in">${full ? '' : '<div class="wv-day">⚠️ البوت على Cloudflare نسخة قديمة. الصق worker.js الجديد عشان الترحيب والصور والصوت يظهروا</div>'}${more ? '<div class="wv-day">دي آخر 400 رسالة بس</div>' : ''}${l.map(row).join('')}${fl ? `<div class="wv-day st">${fl}</div>` : ''}</div></div>
     <button type="button" class="wv-dn" data-dn hidden aria-label="انزل لآخر الشات">⬇</button><div class="wv-ft"><a href="${wa}" target="_blank" rel="noopener">رد عليه من واتساب</a></div>`;
   const b = w.querySelector('.wv-list'); let seen = null, zoom = null;
-  const unzoom = () => { if(!zoom) return; zoom.remove(); zoom = null; }, close = () => { unzoom(); if(seen) seen.disconnect(); urls.forEach(u => URL.revokeObjectURL(u)); w.remove(); document.removeEventListener('keydown', key); if(back && back.focus) back.focus(); };
-  const key = e => { if(e.key !== 'Escape' || document.querySelector('.ui-overlay')) return; if(zoom) unzoom(); else close(); }; w._close = close;
-  document.body.appendChild(w); document.addEventListener('keydown', key); w.querySelector('[data-x]').onclick = close;
+  const unzoom = () => { if(!zoom) return; zoom.remove(); zoom = null; }, close = () => { unzoom(); if(seen) seen.disconnect(); urls.forEach(u => URL.revokeObjectURL(u)); w.remove(); document.removeEventListener('keydown', key); _wvWide.removeEventListener('change', fit); if(pane) _cpMark(''); if(back && back.focus) back.focus({ preventScroll:true }); };
+  const fit = () => { if(pane && !_wvWide.matches && w.classList.contains('dock')){ w.classList.remove('dock'); w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); document.body.appendChild(w); down(); } };   // الموبايل اتلف بالطول
+  const key = e => { if(e.key !== 'Escape' || document.querySelector('.ui-overlay') || (w.classList.contains('dock') && !w.offsetParent)) return; if(zoom) unzoom(); else close(); }; w._close = close;
+  if(pane) pane.prepend(w); else document.body.appendChild(w); document.addEventListener('keydown', key); _wvWide.addEventListener('change', fit); w.querySelector('[data-x]').onclick = close;
   if(ids) w.querySelector('[data-dl]').onclick = () => chDownload(p);
   const load = async box => {   // 🖼 الملف بيتحمّل من سيرفر البوت بتسجيل دخولك، والرابط الأصلي مش بيخرج منه
     if(box.dataset.busy) return; box.dataset.busy = 1; const m = l[+box.dataset.m], k = box.dataset.k, btn = box.querySelector('[data-load]'), lab = btn.querySelector('span'), was = lab.textContent; lab.textContent = 'بيحمّل…';
@@ -17931,7 +17945,7 @@ async function waChat(p, name){
   b.addEventListener('click', async e => {
     const go = e.target.closest('[data-go]'), z = e.target.closest('[data-zoom]'), ld = e.target.closest('[data-load]'), btn = e.target.closest('[data-note]');
     if(go){ const x = w.querySelector(`[data-i="${go.dataset.go}"]`); if(x){ x.scrollIntoView({ block:'center' }); x.classList.add('fl'); setTimeout(() => x.classList.remove('fl'), 1200); } return; }
-    if(z){ zoom = document.createElement('div'); zoom.className = 'wv-zoom'; zoom.setAttribute('role', 'dialog'); zoom.setAttribute('aria-label', 'الصورة كاملة'); const im = new Image(), c = document.createElement('button'); im.src = z.querySelector('img').src; im.alt = z.querySelector('img').alt; c.type = 'button'; c.textContent = '✕'; c.setAttribute('aria-label', 'اقفل الصورة'); zoom.append(im, c); zoom.onclick = () => { unzoom(); z.focus(); }; w.append(zoom); c.focus(); return; }
+    if(z){ zoom = document.createElement('div'); zoom.className = 'wv-zoom'; zoom.setAttribute('role', 'dialog'); zoom.setAttribute('aria-label', 'الصورة كاملة'); const im = new Image(), c = document.createElement('button'); im.src = z.querySelector('img').src; im.alt = z.querySelector('img').alt; c.type = 'button'; c.textContent = '✕'; c.setAttribute('aria-label', 'اقفل الصورة'); zoom.append(im, c); zoom.onclick = () => { unzoom(); z.focus(); }; (w.classList.contains('dock') ? document.body : w).append(zoom); c.focus(); return; }
     if(ld){ load(ld.closest('[data-m]')); return; }
     if(!btn) return; const i = +btn.closest('[data-p]').dataset.p, m = l[i];   // ✏️ التعليق على الرسالة
     const r = await uiDialog({ title: m.note ? '✏️ تعديل التعليق' : '✏️ تعليق على الرسالة', message: '«' + String(m.body).replace(/\s+/g, ' ').slice(0, 160) + '»', okText:'حفظ', fields:[{ key:'t', type:'textarea', label:'تعليقك (العميل مش بيشوفه)', value: m.note || '', rows:4, hint: m.note ? 'سيبه فاضي واحفظ عشان تمسحه' : '' }] }); if(!r) return;
@@ -17940,7 +17954,7 @@ async function waChat(p, name){
   });
   const dn = w.querySelector('[data-dn]'), down = () => { b.scrollTop = b.scrollHeight; }; dn.onclick = down; b.addEventListener('scroll', () => { dn.hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 200; }, { passive:true });
   w.querySelectorAll('.wv-ph img').forEach(im => { im.loading = 'eager'; im.addEventListener('load', () => { if(dn.hidden) down(); }); im.addEventListener('error', () => { im.closest('.wv-ph').outerHTML = '<div class="wv-f"><i aria-hidden="true">🖼</i><span>الصورة ما اتحمّلتش. جرّب تفتح الشات تاني</span></div>'; }); });
-  down(); w.querySelector('[data-x]').focus();
+  down(); (pane ? b : w.querySelector('[data-x]')).focus({ preventScroll:true });
 }
 // رقم العميل في التطبيق ← رقمه عند البوت (موبايل مصري بس)
 function waPhone(p){ const d = _uiDigits(String(p || '')).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '').replace(/^0(?=1\d{9}$)/, ''); return /^1\d{9}$/.test(d) ? '+20' + d : ''; }
@@ -18223,9 +18237,9 @@ let _cp = { q:'', list:[], next:null, err:'', busy:false }, _cpSeq = 0, _cpTimer
 function _cpWhen(t){ if(!t) return ''; const d = new Date(t), n = new Date(), k = x => x.toDateString(); if(k(d) === k(n)) return _wvHm(t); n.setDate(n.getDate() - 1); return k(d) === k(n) ? 'امبارح' : d.toLocaleDateString('ar-EG-u-nu-latn', { day:'numeric', month:'numeric', year:'2-digit' }); }
 function renderPeople(){
   const box = document.getElementById('chPeople'); if(!box) return; if(!waUrl()){ box.innerHTML = ''; return; }
-  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><input type="search" id="cpQ" placeholder="🔍 دوّر باسم أو رقم أو كلمة" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div>`;
+  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><div class="cp-2"><div class="cp-side"><input type="search" id="cpQ" placeholder="🔍 دوّر باسم أو رقم أو كلمة" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div><div class="cp-main" id="cpMain"><div class="cp-empty">👉 اختار عميل من القايمة<br>والشات بتاعه يظهر هنا</div></div></div></div>`;
   const E = _uiEsc;
-  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" onclick="cpOpen(${i})">${_wvAv(c.name)}<span class="cp-b"><span class="cp-r"><b>${c.name ? E(c.name) : `<span dir="ltr">${E(c.phone)}</span>`}</b><time>${E(_cpWhen(c.last_at))}</time></span><span class="cp-r"><span class="ch-l">${d === 'in' ? '' : '✓ '}${E(r.join('|').replace(/\s+/g, ' '))}</span>${c.needs_human ? '<span class="cp-tag">محتاجك</span>' : ''}</span><span class="ch-l" style="font-size:12.5px">${c.name ? `<span dir="ltr">${E(c.phone)}</span> · ` : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span></span></button>`; }).join('')
+  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" data-p="${E(c.phone)}"${c.phone === _cpNow() ? ' aria-current="true"' : ''} onclick="cpOpen(${i})">${_wvAv(c.name)}<span class="cp-b"><span class="cp-r"><b>${c.name ? E(c.name) : `<span dir="ltr">${E(c.phone)}</span>`}</b><time>${E(_cpWhen(c.last_at))}</time></span><span class="cp-r"><span class="ch-l">${d === 'in' ? '' : '✓ '}${E(r.join('|').replace(/\s+/g, ' '))}</span>${c.needs_human ? '<span class="cp-tag">محتاجك</span>' : ''}</span><span class="ch-l" style="font-size:12.5px">${c.name ? `<span dir="ltr">${E(c.phone)}</span> · ` : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span></span></button>`; }).join('')
     + (_cp.busy ? '<p class="muted">بيحمّل…</p>' : _cp.next ? '<div class="wa-btns"><button type="button" class="btn small secondary" onclick="cpLoad(true)">⬇️ عملاء أكتر</button></div>' : !_cp.list.length && !_cp.err ? `<p class="muted">${_cp.q ? 'مفيش نتيجة للبحث ده.' : 'لسه مفيش محادثات متسجلة.'}</p>` : '');
 }
 async function cpLoad(more){
@@ -18235,7 +18249,9 @@ async function cpLoad(more){
   renderPeople();
 }
 function cpSearch(v){ _cp.q = String(v).trim(); clearTimeout(_cpTimer); _cpTimer = setTimeout(() => cpLoad(), 400); }
-function cpOpen(i){ const c = _cp.list[i]; if(c) waChat(c.phone, c.name); }
+const _cpNow = () => { const v = document.querySelector('#cpMain #waView'); return v ? v.dataset.phone : ''; };
+function _cpMark(p){ document.querySelectorAll('#cpList .ch-p').forEach(b => { if(b.dataset.p === p) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+async function cpOpen(i){ const c = _cp.list[i]; if(!c) return; if(_wvWide.matches) _cpMark(c.phone); await waChat(c.phone, c.name, true); _cpMark(_cpNow()); }
 const CH_METRICS = [['orders', 'عملوا طلب'], ['paid', 'دفعوا عربون'], ['bad', 'محادثات فيها غلطة', true], ['silent', 'آخر رسالة من غير رد', true]];
 function renderChats(){
   const box = document.getElementById('chBox'); if(!box) return; const E = _uiEsc, I = _waInt;
