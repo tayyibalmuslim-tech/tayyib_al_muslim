@@ -1041,14 +1041,42 @@
   .ch-row{display:flex; justify-content:space-between; gap:12px; font-size:14px; line-height:1.9; border-bottom:1px solid var(--line);}
   .ch-row:last-child{border-bottom:0;} .ch-row b{white-space:nowrap;}
   .ch-bar{height:6px; border-radius:3px; background:var(--line); margin:2px 0 8px; overflow:hidden;} .ch-bar i{display:block; height:100%; background:var(--accent);}
-  .ch-p{display:block; width:100%; text-align:start; background:none; border:0; border-bottom:1px solid var(--line); padding:10px 2px; color:var(--ink); font:inherit; cursor:pointer; min-height:48px;} .ch-p:hover{background:var(--surface-2);}
-  .ch-p .ch-l{display:block; color:var(--ink-3); font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  #waView{position:fixed; inset:0; z-index:9000; background:var(--app-bg); display:flex; flex-direction:column;}
-  .wv-bar{display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom:1px solid var(--line); background:var(--surface); color:var(--ink);} .wv-bar b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .wv-bar a{text-decoration:none;}
-  .wv-list{flex:1; overflow-y:auto; padding:12px 12px calc(16px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:8px; width:100%; max-width:760px; margin:0 auto; box-sizing:border-box;}
-  .wv-m{max-width:84%; padding:8px 12px; border-radius:var(--r-md); border:1px solid var(--line); background:var(--surface); align-self:flex-start;} .wv-m.out{align-self:flex-end; background:var(--brand-soft);} .wv-m.me{align-self:flex-end; background:var(--warn-soft);}
-  .wv-t{white-space:pre-wrap; overflow-wrap:anywhere; font-size:14.5px; line-height:1.7;} .wv-i{font-size:12px; color:var(--ink-3); margin-top:2px;} .wv-nb{background:none; border:0; padding:8px 0 4px; min-height:32px; color:var(--brand); font:inherit; font-size:13px; font-weight:600; cursor:pointer;} .wv-note{margin-top:6px; padding:6px 10px; border-radius:var(--r-sm); border:1px dashed var(--brand); background:var(--surface); font-size:13.5px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere;}
-  .wv-m.me{border-color:var(--warn-line); border-width:2px;} .wv-day{align-self:center; font-size:12.5px; color:var(--ink-3); padding:4px 10px;}
+  /* 💬 شات بشكل برامج المراسلة: ألوانه منفصلة عن ألوان التطبيق */
+  #waView, #chPeople{--c-bg:#efeae2; --c-bar:#f7f5f2; --c-in:#fff; --c-out:#d9fdd3; --c-me:#fff1cf; --c-ink:#111b21; --c-ink2:#5b6970; --c-line:#e3ded6; --c-acc:#04744a; --c-tick:#0b7fb5; --c-pill:#fff; --c-dot:rgba(90,70,40,.07);}
+  html[data-theme="dark"] #waView, html[data-theme="dark"] #chPeople{--c-bg:#0b141a; --c-bar:#1f2c33; --c-in:#202c33; --c-out:#005c4b; --c-me:#4d3d12; --c-ink:#e9edef; --c-ink2:#a9b6bd; --c-line:#2a3942; --c-acc:#25c277; --c-tick:#6cc8f2; --c-pill:#1d2a31; --c-dot:rgba(255,255,255,.035);}
+  .ch-p{display:flex; align-items:center; gap:12px; width:100%; text-align:start; background:none; border:0; padding:10px 4px; color:var(--ink); font:inherit; cursor:pointer; min-height:68px; box-sizing:border-box;} .ch-p:hover{background:var(--surface-2);}
+  .ch-p .cp-b{flex:1; min-width:0; border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:-10px;}
+  .cp-r{display:flex; justify-content:space-between; align-items:center; gap:8px;} .cp-r>b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; min-width:0;} .cp-r time{font-size:12.5px; color:var(--ink-3); white-space:nowrap;}
+  .ch-p .ch-l{display:block; color:var(--ink-3); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
+  .cp-tag{flex:none; font-size:12px; font-weight:700; border-radius:999px; padding:2px 9px; background:var(--c-acc); color:#fff;} html[data-theme="dark"] .cp-tag{color:#06251a;}
+  .wv-av{flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font-size:20px; font-weight:700; color:#fff; background:#5c6f7a;} .wv-bar .wv-av{width:40px; height:40px; font-size:17px;}
+  #cpQ{border-radius:999px; padding-inline:18px;}
+  #waView{position:fixed; inset:0; z-index:9000; background:var(--c-bg); color:var(--c-ink); display:flex; flex-direction:column;}
+  .wv-bar{display:flex; align-items:center; gap:10px; padding:calc(6px + env(safe-area-inset-top, 0px)) 8px 6px; background:var(--c-bar); color:var(--c-ink); border-bottom:1px solid var(--c-line);}
+  .wv-who{flex:1; min-width:0; line-height:1.35;} .wv-who b, .wv-who span{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .wv-who b{font-size:16.5px;} .wv-who span{font-size:12.5px; color:var(--c-ink2);}
+  .wv-ic{flex:none; width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:var(--c-ink); font:inherit; font-size:20px; cursor:pointer; text-decoration:none;} .wv-ic:hover{background:var(--c-line);} .wv-ic svg{width:22px; height:22px;}
+  .wv-list{flex:1; overflow-y:auto; background:radial-gradient(var(--c-dot) 1.5px, transparent 1.6px) 0 0/22px 22px var(--c-bg); outline-offset:-3px;}
+  .wv-in{display:flex; flex-direction:column; gap:3px; width:100%; max-width:820px; min-height:100%; margin:0 auto; padding:10px 12px 14px; box-sizing:border-box;}
+  .wv-m{position:relative; max-width:min(82%, 520px); min-width:92px; padding:6px 9px 5px; border-radius:10px; background:var(--c-in); align-self:flex-start; box-shadow:0 1px 1px rgba(0,0,0,.13); box-sizing:border-box;}
+  .wv-m.out{align-self:flex-end; background:var(--c-out);} .wv-m.me{align-self:flex-end; background:var(--c-me);}
+  .wv-m.hd{margin-top:8px;} .wv-m.in.hd{border-start-start-radius:0;} .wv-m.out.hd, .wv-m.me.hd{border-start-end-radius:0;}
+  .wv-m.hd::before{content:""; position:absolute; top:0; width:8px; height:11px; background:inherit;} .wv-m.in.hd::before{inset-inline-start:-7px; clip-path:polygon(0 0, 100% 0, 0 100%);} .wv-m.out.hd::before, .wv-m.me.hd::before{inset-inline-end:-7px; clip-path:polygon(0 0, 100% 0, 100% 100%);}
+  .wv-w{font-size:12.5px; font-weight:700; color:var(--c-acc); margin-bottom:1px; overflow-wrap:anywhere;} .wv-m.me .wv-w{color:#8a5300;} html[data-theme="dark"] .wv-m.out .wv-w{color:#8be0bd;} html[data-theme="dark"] .wv-m.me .wv-w{color:#f0c668;}
+  .wv-t{white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; line-height:1.6;} .wv-t a{color:var(--c-tick);} .wv-t.off{font-style:italic; color:var(--c-ink2);}
+  .wv-i{display:flex; align-items:center; justify-content:flex-end; gap:5px; font-size:11.5px; color:var(--c-ink2); min-height:18px;} html[data-theme="dark"] .wv-m.out .wv-i{color:#b9d8cf;} .wv-tk.rd{color:var(--c-tick);} .wv-tk.er{color:var(--danger); font-weight:700;}
+  .wv-nb{background:none; border:0; margin-inline-end:auto; padding:4px 6px 4px 2px; min-height:32px; min-width:32px; text-align:start; color:var(--c-ink2); font:inherit; font-size:12.5px; cursor:pointer;} .wv-nb:hover{text-decoration:underline;} html[data-theme="dark"] .wv-m.out .wv-nb{color:#b9d8cf;}
+  .wv-note{margin:4px 0 2px; padding:6px 10px; border-radius:8px; border:1px dashed var(--c-acc); background:var(--c-pill); font-size:13.5px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .wv-day{align-self:center; max-width:92%; box-sizing:border-box; font-size:12.5px; color:var(--c-ink2); background:var(--c-pill); border-radius:8px; padding:5px 12px; margin:8px 0 4px; box-shadow:0 1px 1px rgba(0,0,0,.1); text-align:center; overflow-wrap:anywhere;} .wv-day.st{margin-top:12px;}
+  .wv-q{display:block; width:100%; box-sizing:border-box; text-align:start; border:0; border-inline-start:4px solid var(--c-acc); border-radius:6px; background:rgba(0,0,0,.06); color:var(--c-ink2); font:inherit; font-size:13px; line-height:1.5; padding:5px 8px; margin-bottom:4px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .wv-ph{display:block; width:100%; min-width:200px; padding:0; border:0; border-radius:8px; overflow:hidden; background:rgba(0,0,0,.08); margin-bottom:4px; cursor:zoom-in;} .wv-ph img{display:block; width:100%; max-height:340px; object-fit:cover; object-position:top;}
+  .wv-f{display:flex; align-items:center; gap:10px; width:100%; min-width:190px; min-height:48px; box-sizing:border-box; padding:8px 10px; margin-bottom:4px; border:0; border-radius:8px; background:rgba(0,0,0,.06); color:var(--c-ink); font:inherit; font-size:14px; text-align:start; text-decoration:none; cursor:pointer; overflow-wrap:anywhere;} .wv-f i{flex:none; font-style:normal; font-size:20px;} .wv-f[disabled]{cursor:default; opacity:.75;}
+  html[data-theme="dark"] :is(.wv-q, .wv-ph, .wv-f){background:rgba(0,0,0,.22);}
+  .wv-m audio{display:block; width:250px; max-width:100%; margin-bottom:4px;} .wv-m video{display:block; width:100%; max-height:340px; border-radius:8px; margin-bottom:4px;}
+  .wv-rc{position:absolute; bottom:-11px; inset-inline-start:10px; font-size:14px; line-height:1; padding:3px 6px; border-radius:999px; background:var(--c-pill); box-shadow:0 1px 2px rgba(0,0,0,.25);} .wv-m.rx{margin-bottom:13px;}
+  .wv-m.fl{outline:3px solid var(--c-acc);}
+  .wv-dn{position:absolute; inset-inline-end:14px; bottom:calc(78px + env(safe-area-inset-bottom, 0px)); width:44px; height:44px; border:0; border-radius:50%; background:var(--c-pill); color:var(--c-ink); font-size:18px; box-shadow:0 1px 4px rgba(0,0,0,.3); cursor:pointer;} .wv-dn[hidden]{display:none;}
+  .wv-ft{padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background:var(--c-bar); border-top:1px solid var(--c-line);} .wv-ft a{display:block; max-width:820px; margin:0 auto; min-height:44px; box-sizing:border-box; padding:10px 18px; border-radius:999px; background:var(--c-acc); color:#fff; font-weight:700; text-align:center; text-decoration:none;} html[data-theme="dark"] .wv-ft a{color:#06251a;}
+  .wv-zoom{position:fixed; inset:0; z-index:9100; display:grid; place-items:center; background:rgba(0,0,0,.92); overflow:auto;} .wv-zoom img{max-width:100%; max-height:100vh; max-height:100dvh; object-fit:contain;} .wv-zoom button{position:fixed; top:calc(10px + env(safe-area-inset-top, 0px)); inset-inline-start:10px; width:48px; height:48px; border:0; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; font-size:22px; cursor:pointer;}
   .ch-ver{direction:ltr; unicode-bidi:isolate; font-weight:700; white-space:nowrap;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
@@ -17829,28 +17857,90 @@ async function waTrack(id){
 }
 function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
 function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
-const _wvNote = m => (m.note ? `<div class="wv-note"><b>✏️ تعليقك:</b> ${_uiEsc(m.note)}</div>` : '') + `<button type="button" class="wv-nb" data-note>${m.note ? 'عدّل التعليق' : '✏️ علّق'}</button>`;
-// 💬 شات العميل كامل. شغال مع أي نسخة من البوت
+// 💬 شات العميل كامل بشكل برامج المراسلة. شغال مع البوت القديم كمان (من غير الترحيب والصور)
+const _wvNote = m => m.note ? `<div class="wv-note"><b>✏️ تعليقك:</b> ${_uiEsc(m.note)}</div>` : '';
+const _wvPen = m => `<button type="button" class="wv-nb" data-note>${m.note ? 'عدّل التعليق' : '✏️ علّق'}</button>`;
+const _wvHm = t => new Date(t).toLocaleTimeString('ar-EG-u-nu-latn', { hour:'numeric', minute:'2-digit' });
+/** *تخين* و_مايل_ و~مشطوب~ زي واتساب، والروابط بتتفتح. النص بيتأمّن الأول */
+function _wvText(t){
+  return _uiEsc(String(t)).replace(/https:\/\/[^\s<>"'&]+(?:&amp;[^\s<>"'&]+)*/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
+    .replace(/(^|[\s(،])\*([^*\n<>]+)\*(?=$|[\s).،؟!:])/gm, '$1<b>$2</b>').replace(/(^|[\s(،])~([^~\n<>]+)~(?=$|[\s).،؟!:])/gm, '$1<s>$2</s>').replace(/(^|[\s(،])_([^_\n<>]+)_(?=$|[\s).،؟!:])/gm, '$1<i>$2</i>');
+}
+const _wvAv = name => { const c = [...String(name || '').replace(/[^\p{L}\p{N}]/gu, '')][0]; return `<span class="wv-av" aria-hidden="true">${c ? _uiEsc(c) : '👤'}</span>`; };
+const _wvTick = m => m.dir !== 'out' || m.type === 'hello' ? '' : m.st === 'read' ? '<span class="wv-tk rd" role="img" aria-label="اتقرت">✓✓</span>' : m.st === 'delivered' ? '<span class="wv-tk" role="img" aria-label="وصلت">✓✓</span>' : m.st === 'failed' ? '<span class="wv-tk er">⚠️ ما وصلتش</span>' : '<span class="wv-tk" role="img" aria-label="اتبعتت">✓</span>';
+const _wvKind = m => { const k = String(m.mime || '').split('/')[0]; return ['image', 'audio', 'video'].includes(k) ? k : m.type === 'sticker' ? 'image' : m.type === 'voice' ? 'audio' : 'file'; };
+/** الجزء اللي فوق الكلام: صورة أو صوت أو فيديو أو ملف أو مكان */
+function _wvMedia(m, i){
+  if(m.img && /^\/img\/[\w.-]+$/.test(m.img)) return `<button type="button" class="wv-ph" data-zoom aria-label="كبّر الصورة"><img src="${_uiEsc(waUrl() + m.img)}" alt="الصورة اللي البوت بعتها" loading="lazy"></button>`;
+  if(m.mime !== undefined){ const k = _wvKind(m), t = { image:['🖼', 'الصورة'], audio:['▶️', 'اسمع الرسالة الصوتية'], video:['▶️', 'شغّل الفيديو'], file:['📄', m.file || 'نزّل الملف'] }[k]; return `<div data-m="${i}" data-k="${k}"><button type="button" class="wv-f" data-load><i aria-hidden="true">${t[0]}</i><span>${_uiEsc(t[1])}</span></button></div>`; }
+  if(m.loc && isFinite(m.loc.lat) && isFinite(m.loc.lng)) return `<a class="wv-f" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+m.loc.lat},${+m.loc.lng}"><i aria-hidden="true">📍</i><span>${_uiEsc(m.loc.name || 'افتح المكان على الخريطة')}</span></a>`;
+  if(Array.isArray(m.people)) return m.people.map(p => `<div class="wv-f"><i aria-hidden="true">👤</i><span>${_uiEsc(p.name || 'جهة اتصال')}<br><span dir="ltr">${_uiEsc(p.phone || '')}</span></span></div>`).join('');
+  return '';
+}
+/** الكلام من غير «[صورة]» لو الصورة نفسها ظاهرة. fake = كلود كتب «[صورة]» ومفيش صورة اتبعتت */
+function _wvBody(m){
+  let t = String(m.body || ''); const fake = m.dir === 'out' && m.how === 'c' && m.type === 'text' && /^\[صورة\]/.test(t), shown = m.img || m.mime !== undefined || m.loc || m.people;
+  if(shown) t = t.replace(/^\[(صورة|فيديو|ملف|استيكر|رسالة صوتية|موقع على الخريطة|جهة اتصال)\]\s*/, '').replace(/^\[🎤[^\]]*\]\s*/, '');
+  const off = ['revoked', 'unsupported'].includes(m.type) || t === '[رسالة من مازن]';
+  if(m.type === 'revoked') t = '🚫 الرسالة دي اتمسحت'; if(t === '[رسالة من مازن]') t = '📎 صوت أو صورة منك. اتبعتت قبل التحديث، فمحتواها مش متسجل';
+  return (t ? `<div class="wv-t${off ? ' off' : ''}">${_wvText(t)}</div>` : '') + (fake ? '<div class="wv-note">⚠️ البوت كتب «[صورة]» ومفيش صورة اتبعتت للعميل</div>' : '') + (m.old ? `<div class="wv-t off">قبل التعديل: ${_uiEsc(m.old)}</div>` : '');
+}
+async function waBlob(id){
+  const u = firebase.auth().currentUser; if(!u) throw new Error('سجّل دخول الأول');
+  const r = await fetch(waUrl() + '/api/media', { method:'POST', body:JSON.stringify({ id }), headers:{ Authorization:'Bearer ' + await u.getIdToken(), 'Content-Type':'application/json' } });
+  if(!r.ok) throw new Error((await r.json().catch(() => ({}))).error || ('السيرفر رد بـ' + r.status)); return r.blob();
+}
 async function waChat(p, name){
-  if(!/^\+?\d{8,15}$/.test(String(p))) return; let l;
-  try{ l = await waCall('/api/chat/' + p); }catch(e){ uiToast(e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message, 'err'); return; }
-  if(!l.length){ uiToast('مفيش محادثة للرقم ده عند البوت. البوت بيسجّل من يوم ما اتربط بس.', 'warn'); return; }
-  const old = document.getElementById('waView'); if(old) old.remove();
-  const w = document.createElement('div'), E = _uiEsc, back = document.activeElement; w.id = 'waView'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'شات العميل'); let day = '';
-  w.innerHTML = `<div class="wv-bar"><button type="button" class="btn small secondary" data-x>✕ قفل</button><b>${E(name || 'عميل')} <span dir="ltr" class="muted">${E(p)}</span></b>${l[0].id ? '<button type="button" class="btn small secondary" data-dl aria-label="تصدير المحادثة">⬇️</button>' : ''}<a class="btn small" href="https://wa.me/${String(p).replace(/\D/g, '')}" target="_blank" rel="noopener">رد عليه</a></div><div class="wv-list" tabindex="0">${l.map((m, i) => {
-    const t = new Date(m.at), d = t.toLocaleDateString('ar-EG-u-nu-latn', { weekday:'long', day:'numeric', month:'long' }), sep = d === day ? '' : `<div class="wv-day">${E(d)}</div>`; day = d;
-    const who = m.dir === 'in' ? '👤 العميل' : m.ver === 'مازن' ? '🙋 ردّك إنت' : m.ver ? `🤖 البوت · ${m.ver}${m.how === 'c' ? ' · كلود' : ''}` : '🤖 البوت أو إنت (قبل تسجيل النسخ)';
-    return `${sep}<div class="wv-m ${m.dir === 'in' ? 'in' : m.ver === 'مازن' ? 'me' : 'out'}"><div class="wv-t">${E(m.body)}</div><div class="wv-i">${E(who)} · ${E(t.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'numeric', minute:'2-digit' }))}</div>${m.id ? `<div data-n="${i}">${_wvNote(m)}</div>` : ''}</div>`; }).join('')}</div>`;
-  const close = () => { w.remove(); document.removeEventListener('keydown', key); if(back && back.focus) back.focus(); }, key = e => { if(e.key === 'Escape' && !document.querySelector('.ui-overlay')) close(); };
+  if(!/^\+?\d{8,15}$/.test(String(p))) return; let l, follow = null, full = true, more = false;
+  try{
+    try{ const x = await waCall('/api/chats/view', { phone:String(p) }); l = x.list; follow = x.follow; more = x.more; }
+    catch(e){ if(e.message !== 'مش موجود') throw e; full = false; l = await waCall('/api/chat/' + p); }
+  }catch(e){ uiToast(e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message, 'err'); return; }
+  if(!l.some(m => m.type !== 'hello')){ uiToast('مفيش محادثة للرقم ده عند البوت. البوت بيسجّل من يوم ما اتربط بس.', 'warn'); return; }
+  const old = document.getElementById('waView'); if(old) old._close ? old._close() : old.remove();
+  const w = document.createElement('div'), E = _uiEsc, back = document.activeElement, urls = [], ids = l.some(m => m.id), wa = `https://wa.me/${String(p).replace(/\D/g, '')}`, at = {}; l.forEach((m, i) => { if(m.id) at[m.id] = i; });
+  w.id = 'waView'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'شات العميل'); let day = '', prev = '';
+  const whoOf = m => m.type === 'hello' ? `📣 ترحيب إعلان «${m.ad}»` : m.dir === 'in' ? '' : m.ver === 'مازن' ? '🙋 ردّك إنت' : m.ver ? `🤖 البوت · ${m.ver}${m.how === 'c' ? ' · كلود' : ''}` : '🤖 البوت أو إنت (قبل تسجيل النسخ)';
+  const row = (m, i) => {
+    const d = new Date(m.at).toLocaleDateString('ar-EG-u-nu-latn', { weekday:'long', day:'numeric', month:'long' }), sep = d === day ? '' : `<div class="wv-day">${E(d)}</div>`; if(sep) prev = ''; day = d;
+    if(m.type === 'hello' && !m.body){ prev = ''; return `${sep}<div class="wv-day">📣 دخل من إعلان «${E(m.ad)}»، ونص ترحيبه مش متسجل</div>`; }
+    const who = whoOf(m), side = m.dir === 'in' ? 'in' : m.ver === 'مازن' ? 'me' : 'out', hd = prev !== side + who; prev = side + who;
+    const q = m.re ? l[at[m.re]] : null, sub = m.type === 'hello' && m.guess ? '<div class="wv-t off">النص ده من نفس الإعلان عند عميل تاني</div>' : '';
+    return `${sep}<div class="wv-m ${side}${hd ? ' hd' : ''}${m.react ? ' rx' : ''}" data-i="${i}">${hd && who ? `<div class="wv-w">${E(who)}</div>` : ''}${m.re ? `<button type="button" class="wv-q"${q ? ` data-go="${at[m.re]}"` : ' disabled'}>↩️ ${q ? E(String(q.body).replace(/^\[صورة\]\s*/, '🖼 ').replace(/\*/g, '').replace(/\s+/g, ' ').slice(0, 90)) : 'رد على رسالة قديمة'}</button>` : ''}${_wvMedia(m, i)}${_wvBody(m)}${sub}<div data-n="${i}">${m.id ? _wvNote(m) : ''}</div><div class="wv-i">${m.id ? `<span data-p="${i}" style="margin-inline-end:auto">${_wvPen(m)}</span>` : ''}${m.old ? '<span>اتعدّلت</span>' : ''}<time>${E(_wvHm(m.at))}</time>${_wvTick(m)}</div>${m.react ? `<span class="wv-rc" role="img" aria-label="تفاعل">${E(m.react)}</span>` : ''}</div>`;
+  };
+  const fl = !follow ? '' : follow.s === 'sent' ? '⏰ رسالة المتابعة اتبعتت' : follow.s === 'due' ? `⏰ المتابعة هتتبعت ${E(waTime(follow.at))} لو ما ردش` : `⏰ المتابعة مش هتتبعت: ${E(follow.why)}`;
+  w.innerHTML = `<div class="wv-bar"><button type="button" class="wv-ic" data-x aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>${_wvAv(name)}<div class="wv-who"><b>${E(name || 'عميل')}</b><span dir="ltr" style="text-align:right">${E(p)}</span></div>${ids ? '<button type="button" class="wv-ic" data-dl aria-label="تصدير المحادثة">⬇️</button>' : ''}</div>
+    <div class="wv-list" tabindex="0"><div class="wv-in">${full ? '' : '<div class="wv-day">⚠️ البوت على Cloudflare نسخة قديمة. الصق worker.js الجديد عشان الترحيب والصور والصوت يظهروا</div>'}${more ? '<div class="wv-day">دي آخر 400 رسالة بس</div>' : ''}${l.map(row).join('')}${fl ? `<div class="wv-day st">${fl}</div>` : ''}</div></div>
+    <button type="button" class="wv-dn" data-dn hidden aria-label="انزل لآخر الشات">⬇</button><div class="wv-ft"><a href="${wa}" target="_blank" rel="noopener">رد عليه من واتساب</a></div>`;
+  const b = w.querySelector('.wv-list'); let seen = null, zoom = null;
+  const unzoom = () => { if(!zoom) return; zoom.remove(); zoom = null; }, close = () => { unzoom(); if(seen) seen.disconnect(); urls.forEach(u => URL.revokeObjectURL(u)); w.remove(); document.removeEventListener('keydown', key); if(back && back.focus) back.focus(); };
+  const key = e => { if(e.key !== 'Escape' || document.querySelector('.ui-overlay')) return; if(zoom) unzoom(); else close(); }; w._close = close;
   document.body.appendChild(w); document.addEventListener('keydown', key); w.querySelector('[data-x]').onclick = close;
-  if(l[0].id) w.querySelector('[data-dl]').onclick = () => chDownload(p);
-  w.querySelector('.wv-list').addEventListener('click', async e => {   // ✏️ التعليق على الرسالة
-    const btn = e.target.closest('[data-note]'); if(!btn) return; const box = btn.closest('[data-n]'), m = l[+box.dataset.n];
+  if(ids) w.querySelector('[data-dl]').onclick = () => chDownload(p);
+  const load = async box => {   // 🖼 الملف بيتحمّل من سيرفر البوت بتسجيل دخولك، والرابط الأصلي مش بيخرج منه
+    if(box.dataset.busy) return; box.dataset.busy = 1; const m = l[+box.dataset.m], k = box.dataset.k, btn = box.querySelector('[data-load]'), lab = btn.querySelector('span'), was = lab.textContent; lab.textContent = 'بيحمّل…';
+    try{
+      const f = await waBlob(m.id); if(!w.isConnected) return; const ok = k === 'image' ? /^image\/(jpeg|png|webp|gif)$/ : k === 'audio' ? /^audio\// : k === 'video' ? /^video\// : null; if(ok && !ok.test(f.type)) throw new Error('نوع الملف مش مدعوم');
+      const u = URL.createObjectURL(f); urls.push(u);
+      if(k === 'image'){ const x = document.createElement('button'), im = new Image(); x.type = 'button'; x.className = 'wv-ph'; x.dataset.zoom = ''; x.setAttribute('aria-label', 'كبّر الصورة'); im.alt = m.dir === 'in' ? 'صورة من العميل' : 'صورة منك'; const low = b.scrollHeight - b.scrollTop - b.clientHeight < 60; im.onload = () => { if(low) b.scrollTop = b.scrollHeight; }; im.src = u; x.append(im); box.replaceChildren(x); }
+      else if(k === 'audio' || k === 'video'){ const x = document.createElement(k); x.controls = true; x.src = u; x.onerror = () => uiToast('المتصفح ده مش بيشغّل النوع ده. افتحه من واتساب.', 'err'); box.replaceChildren(x); x.play && x.play().catch(() => {}); }
+      else { const x = document.createElement('a'); x.href = u; x.download = m.file || 'ملف'; x.click(); lab.textContent = was; delete box.dataset.busy; }
+    }catch(e){ lab.textContent = (e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message) + '. اضغط تجرّب تاني'; delete box.dataset.busy; }
+  };
+  if(window.IntersectionObserver){ seen = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ seen.unobserve(e.target); load(e.target); } }), { root:b, rootMargin:'300px' }); w.querySelectorAll('[data-k="image"]').forEach(x => seen.observe(x)); }
+  b.addEventListener('click', async e => {
+    const go = e.target.closest('[data-go]'), z = e.target.closest('[data-zoom]'), ld = e.target.closest('[data-load]'), btn = e.target.closest('[data-note]');
+    if(go){ const x = w.querySelector(`[data-i="${go.dataset.go}"]`); if(x){ x.scrollIntoView({ block:'center' }); x.classList.add('fl'); setTimeout(() => x.classList.remove('fl'), 1200); } return; }
+    if(z){ zoom = document.createElement('div'); zoom.className = 'wv-zoom'; zoom.setAttribute('role', 'dialog'); zoom.setAttribute('aria-label', 'الصورة كاملة'); const im = new Image(), c = document.createElement('button'); im.src = z.querySelector('img').src; im.alt = z.querySelector('img').alt; c.type = 'button'; c.textContent = '✕'; c.setAttribute('aria-label', 'اقفل الصورة'); zoom.append(im, c); zoom.onclick = () => { unzoom(); z.focus(); }; w.append(zoom); c.focus(); return; }
+    if(ld){ load(ld.closest('[data-m]')); return; }
+    if(!btn) return; const i = +btn.closest('[data-p]').dataset.p, m = l[i];   // ✏️ التعليق على الرسالة
     const r = await uiDialog({ title: m.note ? '✏️ تعديل التعليق' : '✏️ تعليق على الرسالة', message: '«' + String(m.body).replace(/\s+/g, ' ').slice(0, 160) + '»', okText:'حفظ', fields:[{ key:'t', type:'textarea', label:'تعليقك (العميل مش بيشوفه)', value: m.note || '', rows:4, hint: m.note ? 'سيبه فاضي واحفظ عشان تمسحه' : '' }] }); if(!r) return;
     try{ m.note = (await waCall('/api/notes', { id:m.id, note:r.t })).note; }catch(x){ uiToast(x.message === 'مش موجود' ? 'التعليقات محتاجة worker.js الجديد.' : x.message, 'err'); return; }
-    box.innerHTML = _wvNote(m); uiToast(m.note ? 'التعليق اتحفظ ✓' : 'التعليق اتمسح', 'ok');
+    w.querySelector(`[data-n="${i}"]`).innerHTML = _wvNote(m); w.querySelector(`[data-p="${i}"]`).innerHTML = _wvPen(m); uiToast(m.note ? 'التعليق اتحفظ ✓' : 'التعليق اتمسح', 'ok');
   });
-  const b = w.querySelector('.wv-list'); b.scrollTop = b.scrollHeight; w.querySelector('[data-x]').focus();
+  const dn = w.querySelector('[data-dn]'), down = () => { b.scrollTop = b.scrollHeight; }; dn.onclick = down; b.addEventListener('scroll', () => { dn.hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 200; }, { passive:true });
+  w.querySelectorAll('.wv-ph img').forEach(im => { im.loading = 'eager'; im.addEventListener('load', () => { if(dn.hidden) down(); }); im.addEventListener('error', () => { im.closest('.wv-ph').outerHTML = '<div class="wv-f"><i aria-hidden="true">🖼</i><span>الصورة ما اتحمّلتش. جرّب تفتح الشات تاني</span></div>'; }); });
+  down(); w.querySelector('[data-x]').focus();
 }
 // رقم العميل في التطبيق ← رقمه عند البوت (موبايل مصري بس)
 function waPhone(p){ const d = _uiDigits(String(p || '')).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '').replace(/^0(?=1\d{9}$)/, ''); return /^1\d{9}$/.test(d) ? '+20' + d : ''; }
@@ -18129,11 +18219,13 @@ function _chLists(){
 }
 // 💬 كل العملاء: بحث وفتح الشات. القايمة لوحدها عشان الكتابة في البحث ما تتقطعش مع تحديث التحليل
 let _cp = { q:'', list:[], next:null, err:'', busy:false }, _cpSeq = 0, _cpTimer = 0;
+/** زي قوايم الشات: الساعة لو النهارده، وامبارح، وبعدها التاريخ */
+function _cpWhen(t){ if(!t) return ''; const d = new Date(t), n = new Date(), k = x => x.toDateString(); if(k(d) === k(n)) return _wvHm(t); n.setDate(n.getDate() - 1); return k(d) === k(n) ? 'امبارح' : d.toLocaleDateString('ar-EG-u-nu-latn', { day:'numeric', month:'numeric', year:'2-digit' }); }
 function renderPeople(){
   const box = document.getElementById('chPeople'); if(!box) return; if(!waUrl()){ box.innerHTML = ''; return; }
-  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><input type="search" id="cpQ" placeholder="🔍 اسم أو رقم أو كلمة من الكلام" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div>`;
+  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><input type="search" id="cpQ" placeholder="🔍 دوّر باسم أو رقم أو كلمة" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div>`;
   const E = _uiEsc;
-  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" onclick="cpOpen(${i})"><span class="wa-top"><b>${E(c.name || 'عميل')} <span dir="ltr" class="muted">${E(c.phone)}</span></b><span class="muted">${E(waTime(c.last_at))}</span></span><span class="ch-l">${d === 'in' ? '👤' : '🤖'} ${E(r.join('|').replace(/\s+/g, ' '))}</span><span class="ch-l">${c.needs_human ? '🙋 محتاجك · ' : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span></button>`; }).join('')
+  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" onclick="cpOpen(${i})">${_wvAv(c.name)}<span class="cp-b"><span class="cp-r"><b>${c.name ? E(c.name) : `<span dir="ltr">${E(c.phone)}</span>`}</b><time>${E(_cpWhen(c.last_at))}</time></span><span class="cp-r"><span class="ch-l">${d === 'in' ? '' : '✓ '}${E(r.join('|').replace(/\s+/g, ' '))}</span>${c.needs_human ? '<span class="cp-tag">محتاجك</span>' : ''}</span><span class="ch-l" style="font-size:12.5px">${c.name ? `<span dir="ltr">${E(c.phone)}</span> · ` : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span></span></button>`; }).join('')
     + (_cp.busy ? '<p class="muted">بيحمّل…</p>' : _cp.next ? '<div class="wa-btns"><button type="button" class="btn small secondary" onclick="cpLoad(true)">⬇️ عملاء أكتر</button></div>' : !_cp.list.length && !_cp.err ? `<p class="muted">${_cp.q ? 'مفيش نتيجة للبحث ده.' : 'لسه مفيش محادثات متسجلة.'}</p>` : '');
 }
 async function cpLoad(more){
