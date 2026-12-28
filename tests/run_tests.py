@@ -2248,6 +2248,53 @@ window.__K = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 })();
 """
 
+async def t_chats(b):
+    """🧠 v68: تحليل المحادثات — مقارنة النسخ، التحميل الخام، ونسخ التحليل (سيرفر وهمي)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    r = await page.evaluate("""async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, calls = []; firebase.auth().currentUser.getIdToken = () => Promise.resolve('TOK');
+      DATA.waBotUrl = ''; showTab('chats'); await wait(50); const box = document.getElementById('chBox'); out.empty = box.textContent.includes('اربط البوت');
+      DATA.waBotUrl = 'https://bot.example.dev'; const N = Date.now(), X = '<img src=x onerror="window.__xss=1">';
+      const C = (i, ver, x) => ({ id:'c' + i, phone:'+2010000' + String(i).padStart(5, '0'), start_at:N - i * 6e4, last_in:N, ver, mixed:0, facts:JSON.stringify({ vers:[ver], words:ver === 'V3-aaaa' ? 20 : 50, repeats:ver === 'V3-aaaa' ? 0 : 1, silent:0, asked:0, blocked:0 }), ai:JSON.stringify({ stage:'بعد السعر', reason:'السعر غالي', mistakes:[], missing:[], fix:'', summary:'سأل ومشي' }), ords:'[]', ...x });
+      const paid = JSON.stringify([{ s:'confirmed', t:1200, r:300 }]), chats = [];
+      for(let i = 0; i < 60; i++) chats.push(C(i, 'V3-aaaa', i < 24 ? { ords:paid } : {})); for(let i = 60; i < 120; i++) chats.push(C(i, 'قديم', i < 64 ? { ords:JSON.stringify([{ s:'awaiting', t:450, r:null }]) } : {}));
+      chats[30].ai = JSON.stringify({ stage:'بعد السعر', reason:'مش فاهم العرض', mistakes:[{ kind:'ما جاوبش السؤال', customer:X, bot:'رد' }], missing:['ينفع أختار الروايح؟' + X], fix:'وضّح العدد', summary:X });
+      chats.push(C(200, 'V3-aaaa', { mixed:1, ords:paid }), C(201, 'V3-aaaa', { phone:'+201099999999', ords:paid }));
+      let mode = 'ok', left = 9; const sent = [];
+      window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op.body ? JSON.parse(op.body) : null; calls.push([p, body, op.headers.Authorization]); const R = (s, j) => ({ ok:s < 400, status:s, json:async () => JSON.parse(JSON.stringify(j)) });
+        if(mode === 'old') return R(404, { error:'مش موجود' });
+        if(p === '/api/chats/report') return R(200, { ver:'V3-aaaa', note:'قواعد', chats, versions:[{ ver:'V3-aaaa', note:'قواعد', at:N }], blocked:[{ at:N, ver:'V3-aaaa', why:'سعر مش معروف 333', body:'الوسط 333 ج' }], waiting:left, tests:['+201099999999'] });
+        if(p === '/api/chats/people'){ const P = i => ({ phone:'+2010000' + String(i).padStart(5, '0'), name:'عميل ' + i + X, category:'محل بيسأل', needs_human: i === 1 ? '❓' : null, last_at:N - i, last:'in|سلام ' + X, n:3 }); return R(200, body.q ? { list:[P(1)], next:null } : body.before ? { list:[P(3)], next:null } : { list:[P(1), P(2)], next:N - 2 }); }
+        if(p === '/api/chats/analyze'){ left = Math.max(0, left - 4); return R(200, { done:4, left }); }
+        if(p === '/api/chats/export') return R(200, body.after ? { list:[{ 'العميل':'م-2' }], next:null } : { list:[{ 'العميل':'م-1' }], next:'z' });
+        if(p.startsWith('/api/chat/')) return R(200, [{ dir:'in', body:'سلام ' + X, ver:'V3-aaaa', at:N - 9e4 }, { dir:'out', body:'أهلاً', ver:'V3-aaaa', how:'c', at:N - 6e4 }, { dir:'out', body:'أنا', ver:'مازن', at:N }]);
+        return R(404, { error:'x' }); };
+      mode = 'old'; await chLoad(); out.old = box.textContent.includes('worker.js'); mode = 'ok'; const before = JSON.stringify(DATA);
+      await chLoad(); const t = box.textContent, vc = [...box.querySelectorAll('.wa-card')].find(x => x.textContent.includes('شغالة دلوقتي')).textContent.replace(/\\s+/g, ' ');
+      out.ver = [vc.includes('محادثات60'), vc.includes('24 · 40%'), vc.includes('1,200 ج'), vc.includes('✅ تحسّن')]; out.xss = !window.__xss && !box.querySelector('img'); out.wide = document.documentElement.scrollWidth <= innerWidth + 1;
+      out.diff = [_chDiff({ n:60, paid:24 }, { n:60, paid:0 }, 'paid'), _chDiff({ n:60, bad:24 }, { n:60, bad:2 }, 'bad', true), _chDiff({ n:60, paid:3 }, { n:60, paid:2 }, 'paid'), _chDiff({ n:10, paid:9 }, { n:60, paid:0 }, 'paid')];
+      const txt = chReportText(); out.txt = [txt.includes('ذكاء الاصطناعي') || txt.includes('بالذكاء الاصطناعي'), txt.includes('مقارنة بـقديم: ✅ تحسّن'), txt.includes('ينفع أختار الروايح؟'), txt.includes('333'), !/\\+?2010/.test(txt)];
+      const oc = HTMLAnchorElement.prototype.click, ob = URL.createObjectURL; let blob = null, name = ''; URL.createObjectURL = b => { blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = function(){ name = this.download; };
+      await chDownload(); HTMLAnchorElement.prototype.click = oc; URL.createObjectURL = ob; const f = JSON.parse(await blob.text()); out.file = [name.startsWith('محادثات_البوت_'), f['المحادثات'].length, f['النسخ'][0]['الكود'], !JSON.stringify(f).includes('السعر غالي')];
+      await chAnalyze(); out.an = [left, calls.filter(c => c[0] === '/api/chats/analyze').length]; await chDays(7); out.days = calls.filter(c => c[0] === '/api/chats/report').at(-1)[1].days; out.auth = calls.every(c => c[2] === 'Bearer TOK');
+      await cpLoad(); const pl = document.getElementById('cpList'); out.people = [pl.querySelectorAll('.ch-p').length, pl.textContent.includes('عملاء أكتر'), pl.textContent.includes('محتاجك')]; await cpLoad(true); out.more = pl.querySelectorAll('.ch-p').length; cpSearch('منى'); await wait(550); out.search = [calls.filter(c => c[0] === '/api/chats/people').at(-1)[1].q, pl.querySelectorAll('.ch-p').length];
+      pl.querySelector('.ch-p').click(); await wait(120); const wv = document.getElementById('waView'); out.chat = wv ? wv.textContent : ''; out.viewWide = wv.scrollWidth <= innerWidth + 1 && !wv.querySelector('img'); document.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' })); out.closed = !document.getElementById('waView');
+      out.ph = [waPhone('01000000001'), waPhone('+20 100 000 0001'), waPhone('٠١٠٠٠٠٠٠٠٠١'), waPhone('123')]; DATA.customers.push({ id:'cpT', name:'عميل شات', phone:'01000000001' }, { id:'cpT2', name:'أرضي', phone:'022222' }); renderCustomers(); out.cust = [...document.querySelectorAll('#customersTable button')].filter(b => b.textContent.includes('الشات') && b.getAttribute('onclick') === "waChat('+201000000001')").length; DATA.customers = DATA.customers.filter(c => !String(c.id).startsWith('cpT'));
+      out.same = JSON.stringify(DATA) === before; return out; }""")
+    check('🧠 من غير ربط أو بوت قديم: رسالة واضحة', r['empty'] and r['old'], r)
+    check('🧠 مقارنة النسخ: العدد والعربون والمتوسط، من غير رقم التجربة ولا المختلط', all(r['ver']), r['ver'])
+    check('🧠 تحسّن أو تدهور بس لما العدد يكفي', r['diff'] == ['✅ تحسّن', '⚠️ تدهور', '➖ مفيش فرق مؤكد', 'العدد لسه قليل، متحكمش'], r['diff'])
+    check('🧠 نسخ التحليل: كامل ومن غير أرقام عملاء', all(r['txt']), r['txt'])
+    check('🧠 التحميل: كل الصفحات، بالنسخ، ومن غير تحليل', r['file'] == [True, 2, 'V3-aaaa', True], r['file'])
+    check('🧠 «حلّل اللي مستني» بيكمّل لحد ما يخلص، والفترة بتتغيّر', r['an'] == [1, 2] or r['an'][0] == 0, (r['an'], r['days'])); check('🧠 الفترة والدخول', r['days'] == 7 and r['auth'], r['days'])
+    check('🧠 المحادثة: كل رسالة عليها النسخة ومين كتبها', 'البوت · V3-aaaa · كلود' in r['chat'] and 'مازن ·' in r['chat'] and r['viewWide'] and r['closed'], r['chat'])
+    check('💬 شات كل عميل: القايمة والمزيد والبحث', r['people'] == [2, True, True] and r['more'] == 3 and r['search'] == ['منى', 1], (r['people'], r['more'], r['search']))
+    check('💬 زرار الشات في صفحة العملاء، للموبايل المصري بس', r['ph'] == ['+201000000001'] * 3 + [''] and r['cust'] == 1, (r['ph'], r['cust']))
+    check('🧠 مفيش كود بيتنفذ، ولا زيادة عرض، ولا حاجة اتحفظت في البيانات', r['xss'] and r['wide'] and r['same'] and not errs, (r['xss'], r['wide'], r['same'], errs[:3]))
+    if os.environ.get('SHOT'):
+        await page.evaluate("() => { chDays(30); window.scrollTo(0, 0); cpSearch(''); }"); await page.wait_for_timeout(400); await page.screenshot(path=os.environ['SHOT'], full_page=True)
+    await ctx.close()
+
 async def t_market(b):
     ctx, page, errs, _ = await seeded(b, init=MARKET_FAKE)
     await page.click('.tabBtn[data-tab="market"]'); await page.wait_for_timeout(200)
@@ -2280,7 +2327,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
