@@ -1047,7 +1047,8 @@
   .wv-bar{display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom:1px solid var(--line); background:var(--surface); color:var(--ink);} .wv-bar b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .wv-bar a{text-decoration:none;}
   .wv-list{flex:1; overflow-y:auto; padding:12px 12px calc(16px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:8px; width:100%; max-width:760px; margin:0 auto; box-sizing:border-box;}
   .wv-m{max-width:84%; padding:8px 12px; border-radius:var(--r-md); border:1px solid var(--line); background:var(--surface); align-self:flex-start;} .wv-m.out{align-self:flex-end; background:var(--brand-soft);} .wv-m.me{align-self:flex-end; background:var(--warn-soft);}
-  .wv-t{white-space:pre-wrap; overflow-wrap:anywhere; font-size:14.5px; line-height:1.7;} .wv-i{font-size:12px; color:var(--ink-3); margin-top:2px;} .wv-day{align-self:center; font-size:12.5px; color:var(--ink-3); padding:4px 10px;}
+  .wv-t{white-space:pre-wrap; overflow-wrap:anywhere; font-size:14.5px; line-height:1.7;} .wv-i{font-size:12px; color:var(--ink-3); margin-top:2px;} .wv-nb{background:none; border:0; padding:8px 0 4px; min-height:32px; color:var(--brand); font:inherit; font-size:13px; font-weight:600; cursor:pointer;} .wv-note{margin-top:6px; padding:6px 10px; border-radius:var(--r-sm); border:1px dashed var(--brand); background:var(--surface); font-size:13.5px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .wv-m.me{border-color:var(--warn-line); border-width:2px;} .wv-day{align-self:center; font-size:12.5px; color:var(--ink-3); padding:4px 10px;}
   .ch-ver{direction:ltr; unicode-bidi:isolate; font-weight:700; white-space:nowrap;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
@@ -17828,6 +17829,7 @@ async function waTrack(id){
 }
 function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
 function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
+const _wvNote = m => (m.note ? `<div class="wv-note"><b>✏️ تعليقك:</b> ${_uiEsc(m.note)}</div>` : '') + `<button type="button" class="wv-nb" data-note>${m.note ? 'عدّل التعليق' : '✏️ علّق'}</button>`;
 // 💬 شات العميل كامل. شغال مع أي نسخة من البوت
 async function waChat(p, name){
   if(!/^\+?\d{8,15}$/.test(String(p))) return; let l;
@@ -17835,12 +17837,20 @@ async function waChat(p, name){
   if(!l.length){ uiToast('مفيش محادثة للرقم ده عند البوت. البوت بيسجّل من يوم ما اتربط بس.', 'warn'); return; }
   const old = document.getElementById('waView'); if(old) old.remove();
   const w = document.createElement('div'), E = _uiEsc, back = document.activeElement; w.id = 'waView'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'شات العميل'); let day = '';
-  w.innerHTML = `<div class="wv-bar"><button type="button" class="btn small secondary" data-x>✕ قفل</button><b>${E(name || 'عميل')} <span dir="ltr" class="muted">${E(p)}</span></b><a class="btn small" href="https://wa.me/${String(p).replace(/\D/g, '')}" target="_blank" rel="noopener">رد عليه</a></div><div class="wv-list" tabindex="0">${l.map(m => {
+  w.innerHTML = `<div class="wv-bar"><button type="button" class="btn small secondary" data-x>✕ قفل</button><b>${E(name || 'عميل')} <span dir="ltr" class="muted">${E(p)}</span></b>${l[0].id ? '<button type="button" class="btn small secondary" data-dl aria-label="تصدير المحادثة">⬇️</button>' : ''}<a class="btn small" href="https://wa.me/${String(p).replace(/\D/g, '')}" target="_blank" rel="noopener">رد عليه</a></div><div class="wv-list" tabindex="0">${l.map((m, i) => {
     const t = new Date(m.at), d = t.toLocaleDateString('ar-EG-u-nu-latn', { weekday:'long', day:'numeric', month:'long' }), sep = d === day ? '' : `<div class="wv-day">${E(d)}</div>`; day = d;
-    const who = m.dir === 'in' ? 'العميل' : m.ver === 'مازن' ? 'مازن' : 'البوت' + (m.ver ? ` · ${m.ver}` : '') + (m.how === 'c' ? ' · كلود' : '');
-    return `${sep}<div class="wv-m ${m.dir === 'in' ? 'in' : m.ver === 'مازن' ? 'me' : 'out'}"><div class="wv-t">${E(m.body)}</div><div class="wv-i">${E(who)} · ${E(t.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'numeric', minute:'2-digit' }))}</div></div>`; }).join('')}</div>`;
-  const close = () => { w.remove(); document.removeEventListener('keydown', key); if(back && back.focus) back.focus(); }, key = e => { if(e.key === 'Escape') close(); };
-  document.body.appendChild(w); document.addEventListener('keydown', key); w.querySelector('[data-x]').onclick = close; const b = w.querySelector('.wv-list'); b.scrollTop = b.scrollHeight; w.querySelector('[data-x]').focus();
+    const who = m.dir === 'in' ? '👤 العميل' : m.ver === 'مازن' ? '🙋 ردّك إنت' : m.ver ? `🤖 البوت · ${m.ver}${m.how === 'c' ? ' · كلود' : ''}` : '🤖 البوت أو إنت (قبل تسجيل النسخ)';
+    return `${sep}<div class="wv-m ${m.dir === 'in' ? 'in' : m.ver === 'مازن' ? 'me' : 'out'}"><div class="wv-t">${E(m.body)}</div><div class="wv-i">${E(who)} · ${E(t.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'numeric', minute:'2-digit' }))}</div>${m.id ? `<div data-n="${i}">${_wvNote(m)}</div>` : ''}</div>`; }).join('')}</div>`;
+  const close = () => { w.remove(); document.removeEventListener('keydown', key); if(back && back.focus) back.focus(); }, key = e => { if(e.key === 'Escape' && !document.querySelector('.ui-overlay')) close(); };
+  document.body.appendChild(w); document.addEventListener('keydown', key); w.querySelector('[data-x]').onclick = close;
+  if(l[0].id) w.querySelector('[data-dl]').onclick = () => chDownload(p);
+  w.querySelector('.wv-list').addEventListener('click', async e => {   // ✏️ التعليق على الرسالة
+    const btn = e.target.closest('[data-note]'); if(!btn) return; const box = btn.closest('[data-n]'), m = l[+box.dataset.n];
+    const r = await uiDialog({ title: m.note ? '✏️ تعديل التعليق' : '✏️ تعليق على الرسالة', message: '«' + String(m.body).replace(/\s+/g, ' ').slice(0, 160) + '»', okText:'حفظ', fields:[{ key:'t', type:'textarea', label:'تعليقك (العميل مش بيشوفه)', value: m.note || '', rows:4, hint: m.note ? 'سيبه فاضي واحفظ عشان تمسحه' : '' }] }); if(!r) return;
+    try{ m.note = (await waCall('/api/notes', { id:m.id, note:r.t })).note; }catch(x){ uiToast(x.message === 'مش موجود' ? 'التعليقات محتاجة worker.js الجديد.' : x.message, 'err'); return; }
+    box.innerHTML = _wvNote(m); uiToast(m.note ? 'التعليق اتحفظ ✓' : 'التعليق اتمسح', 'ok');
+  });
+  const b = w.querySelector('.wv-list'); b.scrollTop = b.scrollHeight; w.querySelector('[data-x]').focus();
 }
 // رقم العميل في التطبيق ← رقمه عند البوت (موبايل مصري بس)
 function waPhone(p){ const d = _uiDigits(String(p || '')).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '').replace(/^0(?=1\d{9}$)/, ''); return /^1\d{9}$/.test(d) ? '+20' + d : ''; }
@@ -18123,7 +18133,7 @@ function renderPeople(){
   const box = document.getElementById('chPeople'); if(!box) return; if(!waUrl()){ box.innerHTML = ''; return; }
   if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><input type="search" id="cpQ" placeholder="🔍 اسم أو رقم أو كلمة من الكلام" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div>`;
   const E = _uiEsc;
-  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" onclick="cpOpen(${i})"><span class="wa-top"><b>${E(c.name || 'عميل')} <span dir="ltr" class="muted">${E(c.phone)}</span></b><span class="muted">${E(waTime(c.last_at))}</span></span><span class="ch-l">${d === 'in' ? '👤' : '🤖'} ${E(r.join('|').replace(/\s+/g, ' '))}</span><span class="ch-l">${c.needs_human ? '🙋 محتاجك · ' : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة</span></button>`; }).join('')
+  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" onclick="cpOpen(${i})"><span class="wa-top"><b>${E(c.name || 'عميل')} <span dir="ltr" class="muted">${E(c.phone)}</span></b><span class="muted">${E(waTime(c.last_at))}</span></span><span class="ch-l">${d === 'in' ? '👤' : '🤖'} ${E(r.join('|').replace(/\s+/g, ' '))}</span><span class="ch-l">${c.needs_human ? '🙋 محتاجك · ' : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span></button>`; }).join('')
     + (_cp.busy ? '<p class="muted">بيحمّل…</p>' : _cp.next ? '<div class="wa-btns"><button type="button" class="btn small secondary" onclick="cpLoad(true)">⬇️ عملاء أكتر</button></div>' : !_cp.list.length && !_cp.err ? `<p class="muted">${_cp.q ? 'مفيش نتيجة للبحث ده.' : 'لسه مفيش محادثات متسجلة.'}</p>` : '');
 }
 async function cpLoad(more){
@@ -18145,10 +18155,11 @@ function renderChats(){
   const lines = l => l.length ? l.slice(0, 8).map(x => `<div class="ch-row"><span>${E(x.t)}</span><span class="ch-ver muted">${E(x.ver)}</span></div>`).join('') : '<p class="muted">مفيش</p>';
   box.innerHTML = head(`${_chErr ? `<p style="color:var(--bad)">⚠️ ${E(_chErr)}</p>` : ''}
       <div class="wa-line">🏷 النسخة الشغالة: <span class="ch-ver">${E(_ch.ver)}</span> <span class="muted">${E(_ch.note)}</span></div>
+      ${_ch.cron === undefined ? '' : _ch.cron ? '<div class="wa-line">⏰ التذكيرات والمتابعات: <b style="color:var(--good)">شغالة</b></div>' : '<div class="wa-rec"><b>⏰ التذكيرات والمتابعات واقفة</b><div>من Cloudflare: tayyib-bot ← Settings ← Trigger events ← Add ← Cron، واكتب <span dir="ltr">*/2 * * * *</span></div></div>'}
       <div class="wa-line">اتحلل <b>${I(L.n)}</b> محادثة · مستني <b>${I(_ch.waiting)}</b></div>
       <div class="wa-btns" role="group" aria-label="الفترة">${days.map(d => `<button type="button" class="btn small ${d === _chDays ? '' : 'secondary'}" aria-pressed="${d === _chDays}" onclick="chDays(${d})"${dis}>${d} يوم</button>`).join('')}</div>
-      <div class="wa-btns"><button type="button" class="btn" onclick="chDownload()"${dis}>⬇️ نزّل المحادثات</button><button type="button" class="btn secondary" onclick="chCopy()"${dis}>📋 انسخ تحليل البوت</button>${_ch.waiting ? `<button type="button" class="btn secondary" onclick="chAnalyze()"${dis}>🧠 حلّل اللي مستني (${I(_ch.waiting)})</button>` : ''}</div>
-      <div class="wa-line" role="status"><b>${E(_chWork)}</b></div><p class="muted">${'التحميل خام من غير تحليل، والأسماء والأرقام والعناوين متشالة. التحليل بالذكاء الاصطناعي وممكن يغلط.'}</p>`)
+      <div class="wa-btns"><button type="button" class="btn" onclick="chDownload()"${dis}>⬇️ صدّر المحادثات</button><button type="button" class="btn secondary" onclick="chCopy()"${dis}>📋 انسخ تحليل البوت</button>${_ch.waiting ? `<button type="button" class="btn secondary" onclick="chAnalyze()"${dis}>🧠 حلّل اللي مستني (${I(_ch.waiting)})</button>` : ''}</div>
+      <div class="wa-line" role="status"><b>${E(_chWork)}</b></div><p class="muted">${'التصدير بيسألك: مع تعليقاتك أو تحليل البوت ولا من غيرهم. الأسماء والأرقام والعناوين متشالة. التحليل بالذكاء الاصطناعي وممكن يغلط.'}</p>`)
     + `<div class="card"><h2>🏷 مقارنة النسخ</h2>${v.length ? v.map((x, i) => { const s = x.s, o = v[i + 1]; return `<div class="wa-card"><div class="wa-top"><b class="ch-ver">${E(x.ver)}</b><span class="muted">${x.ver === _ch.ver ? '● شغالة دلوقتي' : ''}</span></div>${x.note ? `<div class="wa-line muted">${E(x.note)}</div>` : ''}
         <div class="ch-row"><span>محادثات</span><b>${I(s.n)}</b></div>${CH_METRICS.map(([k, t, down]) => `<div class="ch-row"><span>${t}${o ? ` <span class="muted">(${_chDiff(s, o.s, k, down)})</span>` : ''}</span><b>${I(s[k])} · ${_chPct(s[k], s.n)}%</b></div>`).join('')}
         <div class="ch-row"><span>متوسط الطلب</span><b>${s.avg ? I(s.avg) + ' ج' : '—'}</b></div><div class="ch-row"><span>متوسط كلمات رد البوت</span><b>${I(s.words)}</b></div><div class="ch-row"><span>رسايل مكررة</span><b>${I(s.repeats)}</b></div><div class="ch-row"><span>أسئلة راحت ليك</span><b>${I(s.asked)}</b></div><div class="ch-row"><span>ردود الحراسة منعتها</span><b>${I(s.blocked)}</b></div></div>`; }).join('') : '<p class="muted">أول ما تتحلل محادثات هتظهر هنا.</p>'}${v.length > 1 ? `<p class="muted">الكلام اللي بين القوسين مقارنة بالنسخة اللي تحتها، ومش بيظهر حكم قبل ${CH_MIN} محادثة لكل نسخة.</p>` : ''}${cur ? '' : '<p class="muted">النسخة الشغالة لسه مفيش محادثات متحللة عليها.</p>'}</div>`
@@ -18165,21 +18176,30 @@ function chAnalyze(){ return _chBusy('بيحلل…', async say => {
   let n = 0; for(let i = 0; i < 200; i++){ const x = await _chCall('/api/chats/analyze', {}); n += x.done; if(!x.done || !x.left) break; say(`بيحلل… خلص ${n} وفاضل ${x.left}. سيب الصفحة مفتوحة.`); }
   await chLoad(); uiToast(`🧠 اتحلل ${n} محادثة`, 'ok');
 }); }
-function chDownload(){ return _chBusy('بيجهّز الملف…', async say => {
-  const list = []; let after = null, i = 0; do{ const x = await _chCall('/api/chats/export', { days:_chDays, after }); list.push(...x.list); after = x.next; say(`بيجهّز الملف… ${list.length} عميل`); }while(after && ++i < 500);
-  if(!list.length){ uiToast('مفيش محادثات في الفترة دي', 'warn'); return; }
-  const file = { 'النوع':'محادثات بوت طيب المسلم — خام من غير تحليل', 'اتحمّل يوم':new Date().toISOString(), 'الفترة بالأيام':_chDays, 'النسخة الشغالة':_ch ? _ch.ver : '', 'النسخ':_ch ? _ch.versions.map(v => ({ 'الكود':v.ver, 'فيها إيه':v.note, 'بدأت':new Date(v.at).toISOString() })) : [], 'ملاحظة':'الأسماء والأرقام والعناوين متشالة. «قديم» = قبل تسجيل النسخ.', 'المحادثات':list };
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type:'application/json' })); a.download = `محادثات_البوت_${todayLocal()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  uiToast(`⬇️ نزل ${list.length} عميل`, 'ok');
-}); }
+// ⬇️ تصدير: المحادثات بس، أو مع تعليقاتك، أو مع تحليل البوت، أو الاتنين. phone = عميل واحد
+async function chDownload(phone){
+  const o = await uiDialog({ title: phone ? '⬇️ تصدير المحادثة دي' : '⬇️ تصدير المحادثات', okText:'نزّل', fields:[
+    { key:'w', type:'choice', label:'الملف يبقى فيه إيه؟', value:'raw', options:[{ value:'raw', label:'💬 المحادثات بس' }, { value:'notes', label:'✏️ مع تعليقاتي' }, { value:'ai', label:'🧠 مع تحليل البوت' }, { value:'both', label:'✏️🧠 الاتنين' }] },
+    ...(phone ? [] : [{ key:'s', type:'choice', label:'أنهي عملاء؟', value:'all', options:[{ value:'all', label:`كلهم (آخر ${_chDays} يوم)` }, { value:'noted', label:'اللي علّقت عليهم بس' }] }])] }); if(!o) return;
+  const opt = { days: phone ? 90 : _chDays, notes: o.w === 'notes' || o.w === 'both', ai: o.w === 'ai' || o.w === 'both', noted: o.s === 'noted', ...(phone ? { phone } : {}) };
+  return _chBusy('بيجهّز الملف…', async say => {
+    const list = []; let after = null, i = 0; do{ const x = await _chCall('/api/chats/export', { ...opt, after }); list.push(...x.list); after = x.next; say(`بيجهّز الملف… ${list.length} عميل`); }while(after && ++i < 500);
+    if(!list.length){ uiToast(opt.noted ? 'لسه ما علّقتش على محادثات في الفترة دي' : 'مفيش محادثات في الفترة دي', 'warn'); return; }
+    const has = opt.notes && opt.ai ? 'مع تعليقات مازن وتحليل البوت' : opt.notes ? 'مع تعليقات مازن' : opt.ai ? 'مع تحليل البوت' : 'من غير تعليقات أو تحليل';
+    const file = { 'النوع':'محادثات بوت طيب المسلم — ' + has, 'اتحمّل يوم':new Date().toISOString(), 'الفترة بالأيام':opt.days, 'النسخة الشغالة':_ch ? _ch.ver : '', 'النسخ':_ch ? _ch.versions.map(v => ({ 'الكود':v.ver, 'فيها إيه':v.note, 'بدأت':new Date(v.at).toISOString() })) : [], 'ملاحظة':'الأسماء والأرقام والعناوين متشالة. «قديم» = قبل تسجيل النسخ.' + (opt.ai ? ' تحليل البوت بالذكاء الاصطناعي وممكن يكون فيه أخطاء.' : ''), 'المحادثات':list };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type:'application/json' })); a.download = `محادثات_البوت_${phone ? 'عميل_' : ''}${{ raw:'', notes:'بتعليقاتي_', ai:'بالتحليل_', both:'بتعليقاتي_والتحليل_' }[o.w]}${todayLocal()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    uiToast(`⬇️ نزل ${list.length} عميل`, 'ok');
+  });
+}
 function chReportText(){
   const L = _chLists(), v = _chVers(), cnt = (l, n) => l.length ? l.map(([k, c]) => `- ${k}: ${c} (${_chPct(c, n)}%)`).join('\n') : '- مفيش', ls = l => l.length ? l.map(x => `- [${x.ver}] ${x.t}`).join('\n') : '- مفيش';
   return [`# تحليل محادثات البوت — ${todayLocal()} (آخر ${_chDays} يوم)`, '⚠️ التحليل بالذكاء الاصطناعي وممكن يكون فيه أخطاء.', `النسخة الشغالة: ${_ch.ver} — ${_ch.note}`, `اتحلل ${L.n} محادثة، ومستني ${_ch.waiting}.`,
     '\n## مقارنة النسخ', ...v.map((x, i) => { const s = x.s, o = v[i + 1]; return `### ${x.ver}${x.note ? ` — ${x.note}` : ''}\n- محادثات: ${s.n}\n${CH_METRICS.map(([k, t, d]) => `- ${t}: ${s[k]} (${_chPct(s[k], s.n)}%)${o ? ` — مقارنة بـ${o.ver}: ${_chDiff(s, o.s, k, d)}` : ''}`).join('\n')}\n- متوسط الطلب: ${s.avg || '—'} ج\n- متوسط كلمات الرد: ${s.words}\n- رسايل مكررة: ${s.repeats}\n- أسئلة راحت لمازن: ${s.asked}\n- ردود الحراسة منعتها: ${s.blocked}`; }),
     `\n## اللي ما دفعوش وقفوا فين (${L.lost})`, cnt(L.stages, L.lost), '\n## السبب', cnt(L.reasons, L.lost), '\n## غلطات البوت', cnt(L.mistakes, L.n), ...L.ex.map(m => `- [${m.ver}] ${m.kind}: العميل «${m.customer}» ← البوت «${m.bot}»`),
-    '\n## أسئلة ملهاش إجابة عند البوت', ls(L.missing), '\n## اقتراحات التعديل', ls(L.fixes), '\n## ردود الحراسة منعتها', _ch.blocked.length ? _ch.blocked.slice(0, 20).map(b => `- [${b.ver}] ${b.why}: «${String(b.body).replace(/\s+/g, ' ').slice(0, 160)}»`).join('\n') : '- مفيش'].join('\n');
+    '\n## أسئلة ملهاش إجابة عند البوت', ls(L.missing), '\n## اقتراحات التعديل', ls(L.fixes), '\n## ردود الحراسة منعتها', _ch.blocked.length ? _ch.blocked.slice(0, 20).map(b => `- [${b.ver}] ${b.why}: «${String(b.body).replace(/\s+/g, ' ').slice(0, 160)}»`).join('\n') : '- مفيش',
+    ...((_ch.notes || []).length ? ['\n## تعليقات مازن', ..._ch.notes.map(n => `- ${n.ver ? `[${n.ver}] ` : ''}${n.dir === 'in' ? 'العميل' : n.ver === 'مازن' ? 'مازن' : 'البوت'} «${String(n.body).replace(/\s+/g, ' ').slice(0, 160)}» ← ${n.note}`)] : [])].join('\n');
 }
-function chCopy(){ if(!_ch || !_ch.chats.length){ uiToast('لسه مفيش محادثات متحللة. اضغط «حلّل اللي مستني» الأول.', 'warn'); return; } return uiCopy(chReportText(), '📋 تحليل البوت'); }
+function chCopy(){ if(!_ch || !(_ch.chats.length || (_ch.notes || []).length)){ uiToast('لسه مفيش محادثات متحللة. اضغط «حلّل اللي مستني» الأول.', 'warn'); return; } return uiCopy(chReportText(), '📋 تحليل البوت'); }
 document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderPeople(); cpLoad(); renderChats(); chLoad(); });
 </script>
 <script>
