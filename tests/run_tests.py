@@ -2264,9 +2264,10 @@ async def t_chats(b):
       window.fetch = async (u, op) => { const p = String(u).replace('https://bot.example.dev', ''), body = op.body ? JSON.parse(op.body) : null; calls.push([p, body, op.headers.Authorization]); const R = (s, j) => ({ ok:s < 400, status:s, json:async () => JSON.parse(JSON.stringify(j)) });
         if(mode === 'old') return R(404, { error:'مش موجود' });
         if(p === '/api/chats/report') return R(200, { ver:'V3-aaaa', note:'قواعد', chats, versions:[{ ver:'V3-aaaa', note:'قواعد', at:N }], blocked:[{ at:N, ver:'V3-aaaa', why:'سعر مش معروف 333', body:'الوسط 333 ج' }], waiting:left, tests:['+201099999999'] });
+        if(p === '/api/chats/people'){ const P = i => ({ phone:'+2010000' + String(i).padStart(5, '0'), name:'عميل ' + i + X, category:'محل بيسأل', needs_human: i === 1 ? '❓' : null, last_at:N - i, last:'in|سلام ' + X, n:3 }); return R(200, body.q ? { list:[P(1)], next:null } : body.before ? { list:[P(3)], next:null } : { list:[P(1), P(2)], next:N - 2 }); }
         if(p === '/api/chats/analyze'){ left = Math.max(0, left - 4); return R(200, { done:4, left }); }
         if(p === '/api/chats/export') return R(200, body.after ? { list:[{ 'العميل':'م-2' }], next:null } : { list:[{ 'العميل':'م-1' }], next:'z' });
-        if(p.startsWith('/api/chat/')) return R(200, [{ dir:'in', body:'سلام', ver:'V3-aaaa' }, { dir:'out', body:'أهلاً', ver:'V3-aaaa', how:'c' }, { dir:'out', body:'أنا', ver:'مازن' }]);
+        if(p.startsWith('/api/chat/')) return R(200, [{ dir:'in', body:'سلام ' + X, ver:'V3-aaaa', at:N - 9e4 }, { dir:'out', body:'أهلاً', ver:'V3-aaaa', how:'c', at:N - 6e4 }, { dir:'out', body:'أنا', ver:'مازن', at:N }]);
         return R(404, { error:'x' }); };
       mode = 'old'; await chLoad(); out.old = box.textContent.includes('worker.js'); mode = 'ok'; const before = JSON.stringify(DATA);
       await chLoad(); const t = box.textContent, vc = [...box.querySelectorAll('.wa-card')].find(x => x.textContent.includes('شغالة دلوقتي')).textContent.replace(/\\s+/g, ' ');
@@ -2276,7 +2277,9 @@ async def t_chats(b):
       const oc = HTMLAnchorElement.prototype.click, ob = URL.createObjectURL; let blob = null, name = ''; URL.createObjectURL = b => { blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = function(){ name = this.download; };
       await chDownload(); HTMLAnchorElement.prototype.click = oc; URL.createObjectURL = ob; const f = JSON.parse(await blob.text()); out.file = [name.startsWith('محادثات_البوت_'), f['المحادثات'].length, f['النسخ'][0]['الكود'], !JSON.stringify(f).includes('السعر غالي')];
       await chAnalyze(); out.an = [left, calls.filter(c => c[0] === '/api/chats/analyze').length]; await chDays(7); out.days = calls.filter(c => c[0] === '/api/chats/report').at(-1)[1].days; out.auth = calls.every(c => c[2] === 'Bearer TOK');
-      let msg = ''; const D = window.uiDialog; window.uiDialog = uiDialog = async o => { msg = o.message; return null; }; waChat('+201000000001'); await wait(80); window.uiDialog = uiDialog = D; out.chat = msg;
+      await cpLoad(); const pl = document.getElementById('cpList'); out.people = [pl.querySelectorAll('.ch-p').length, pl.textContent.includes('عملاء أكتر'), pl.textContent.includes('محتاجك')]; await cpLoad(true); out.more = pl.querySelectorAll('.ch-p').length; cpSearch('منى'); await wait(550); out.search = [calls.filter(c => c[0] === '/api/chats/people').at(-1)[1].q, pl.querySelectorAll('.ch-p').length];
+      pl.querySelector('.ch-p').click(); await wait(120); const wv = document.getElementById('waView'); out.chat = wv ? wv.textContent : ''; out.viewWide = wv.scrollWidth <= innerWidth + 1 && !wv.querySelector('img'); document.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' })); out.closed = !document.getElementById('waView');
+      out.ph = [waPhone('01000000001'), waPhone('+20 100 000 0001'), waPhone('٠١٠٠٠٠٠٠٠٠١'), waPhone('123')]; DATA.customers.push({ id:'cpT', name:'عميل شات', phone:'01000000001' }, { id:'cpT2', name:'أرضي', phone:'022222' }); renderCustomers(); out.cust = [...document.querySelectorAll('#customersTable button')].filter(b => b.textContent.includes('الشات') && b.getAttribute('onclick') === "waChat('+201000000001')").length; DATA.customers = DATA.customers.filter(c => !String(c.id).startsWith('cpT'));
       out.same = JSON.stringify(DATA) === before; return out; }""")
     check('🧠 من غير ربط أو بوت قديم: رسالة واضحة', r['empty'] and r['old'], r)
     check('🧠 مقارنة النسخ: العدد والعربون والمتوسط، من غير رقم التجربة ولا المختلط', all(r['ver']), r['ver'])
@@ -2284,10 +2287,12 @@ async def t_chats(b):
     check('🧠 نسخ التحليل: كامل ومن غير أرقام عملاء', all(r['txt']), r['txt'])
     check('🧠 التحميل: كل الصفحات، بالنسخ، ومن غير تحليل', r['file'] == [True, 2, 'V3-aaaa', True], r['file'])
     check('🧠 «حلّل اللي مستني» بيكمّل لحد ما يخلص، والفترة بتتغيّر', r['an'] == [1, 2] or r['an'][0] == 0, (r['an'], r['days'])); check('🧠 الفترة والدخول', r['days'] == 7 and r['auth'], r['days'])
-    check('🧠 المحادثة: كل رسالة عليها النسخة ومين كتبها', '[V3-aaaa · كلود] أهلاً' in r['chat'] and '🙋 مازن: أنا' in r['chat'], r['chat'])
+    check('🧠 المحادثة: كل رسالة عليها النسخة ومين كتبها', 'البوت · V3-aaaa · كلود' in r['chat'] and 'مازن ·' in r['chat'] and r['viewWide'] and r['closed'], r['chat'])
+    check('💬 شات كل عميل: القايمة والمزيد والبحث', r['people'] == [2, True, True] and r['more'] == 3 and r['search'] == ['منى', 1], (r['people'], r['more'], r['search']))
+    check('💬 زرار الشات في صفحة العملاء، للموبايل المصري بس', r['ph'] == ['+201000000001'] * 3 + [''] and r['cust'] == 1, (r['ph'], r['cust']))
     check('🧠 مفيش كود بيتنفذ، ولا زيادة عرض، ولا حاجة اتحفظت في البيانات', r['xss'] and r['wide'] and r['same'] and not errs, (r['xss'], r['wide'], r['same'], errs[:3]))
     if os.environ.get('SHOT'):
-        await page.evaluate("() => { chDays(30); window.scrollTo(0, 0); }"); await page.wait_for_timeout(400); await page.screenshot(path=os.environ['SHOT'], full_page=True)
+        await page.evaluate("() => { chDays(30); window.scrollTo(0, 0); cpSearch(''); }"); await page.wait_for_timeout(400); await page.screenshot(path=os.environ['SHOT'], full_page=True)
     await ctx.close()
 
 async def t_market(b):

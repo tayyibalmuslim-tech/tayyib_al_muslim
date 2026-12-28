@@ -1041,6 +1041,13 @@
   .ch-row{display:flex; justify-content:space-between; gap:12px; font-size:14px; line-height:1.9; border-bottom:1px solid var(--line);}
   .ch-row:last-child{border-bottom:0;} .ch-row b{white-space:nowrap;}
   .ch-bar{height:6px; border-radius:3px; background:var(--line); margin:2px 0 8px; overflow:hidden;} .ch-bar i{display:block; height:100%; background:var(--accent);}
+  .ch-p{display:block; width:100%; text-align:start; background:none; border:0; border-bottom:1px solid var(--line); padding:10px 2px; color:var(--ink); font:inherit; cursor:pointer; min-height:48px;} .ch-p:hover{background:var(--surface-2);}
+  .ch-p .ch-l{display:block; color:var(--ink-3); font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #waView{position:fixed; inset:0; z-index:9000; background:var(--app-bg); display:flex; flex-direction:column;}
+  .wv-bar{display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom:1px solid var(--line); background:var(--surface); color:var(--ink);} .wv-bar b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .wv-bar a{text-decoration:none;}
+  .wv-list{flex:1; overflow-y:auto; padding:12px 12px calc(16px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:8px; width:100%; max-width:760px; margin:0 auto; box-sizing:border-box;}
+  .wv-m{max-width:84%; padding:8px 12px; border-radius:var(--r-md); border:1px solid var(--line); background:var(--surface); align-self:flex-start;} .wv-m.out{align-self:flex-end; background:var(--brand-soft);} .wv-m.me{align-self:flex-end; background:var(--warn-soft);}
+  .wv-t{white-space:pre-wrap; overflow-wrap:anywhere; font-size:14.5px; line-height:1.7;} .wv-i{font-size:12px; color:var(--ink-3); margin-top:2px;} .wv-day{align-self:center; font-size:12.5px; color:var(--ink-3); padding:4px 10px;}
   .ch-ver{direction:ltr; unicode-bidi:isolate; font-weight:700; white-space:nowrap;}
   .nav-badge.bad{background:var(--danger);}
   @media (max-width:1023px){
@@ -1540,7 +1547,7 @@
   <div class="navGroupTitle" data-group="sales">البيع</div>
   <button class="tabBtn" data-tab="sale" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-sale"/></svg><span>تسجيل بيع</span></button>
   <button class="tabBtn" data-tab="wa" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>طلبات واتساب</span><span class="nav-badge bad" data-badge="wa" hidden></span></button>
-  <button class="tabBtn" data-tab="chats" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>تحليل المحادثات</span></button>
+  <button class="tabBtn" data-tab="chats" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>المحادثات</span></button>
   <button class="tabBtn" data-tab="log" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>سجل المبيعات</span></button>
   <button class="tabBtn" data-tab="customers" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>العملاء</span></button>
   <button class="tabBtn" data-tab="debts" data-group="sales"><svg class="ico" aria-hidden="true"><use href="#i-debt"/></svg><span>الديون</span></button>
@@ -2578,7 +2585,7 @@
 
   <!-- ===== SALES LOG TAB ===== -->
   <div class="tab" id="tab-wa"><div id="waBox"></div></div>
-  <div class="tab" id="tab-chats"><div id="chBox"></div></div>
+  <div class="tab" id="tab-chats"><div id="chPeople"></div><div id="chBox"></div></div>
 
   <div class="tab" id="tab-market"><div id="mkBox"></div></div>
 
@@ -12736,6 +12743,7 @@ function renderCustomers(){
       h += `<tr><td>${c.name}</td><td>${c.phone ? `<span dir="ltr">${c.phone}</span>${contactBtns(c.phone)}` : '—'}</td><td>${c.contactMethod||'—'}</td><td>${c.storeType||'—'}</td><td>${c.governorate||'—'}</td><td>${_uiEsc(custAddress(c))||'—'}</td><td>${custFollowCell(c, _fuMap)}</td><td>${statusPillHtml(c.status)}</td><td>${c.notes||'—'}</td><td>${c.dateAdded||'—'}</td>
         <td style="white-space:nowrap;"><button class="btn secondary small" onclick="inlineEditCustomer('${c.id}')">تعديل</button>
         <button class="btn small" style="background:var(--good);color:var(--surface);" onclick="goToSaleWithCustomer('${c.id}')">+ بيعة</button>
+        ${waUrl() && waPhone(c.phone) ? `<button class="btn secondary small" onclick="waChat('${waPhone(c.phone)}')">💬 الشات</button>` : ''}
         <button class="btn secondary small" onclick="custShipDialog('${c.id}')">🚚 بيانات الشحن${custShipMissing(c).length ? '' : ' ✓'}</button>
         <button class="btn secondary small" onclick="removeCustomer('${c.id}')">حذف</button></td></tr>`;
     }
@@ -17820,7 +17828,22 @@ async function waTrack(id){
 }
 function waResume(p){ _waDo(async () => { await waCall(`/api/contact/${p}/resume`, {}); await waLoad(true); }); }
 function waImage(id){ _waDo(async () => { const r = await waCall('/api/receipt/' + id), el = document.querySelector(`[data-wa="${id}"] .wa-img`); if(!el || !/^image\/(jpeg|png|webp|gif)$/.test(r.mime)) return; const im = new Image(); im.alt = 'صورة التحويل'; im.src = `data:${r.mime};base64,${r.b64}`; el.replaceChildren(im); }); }
-function waChat(p){ _waDo(async () => { const l = await waCall('/api/chat/' + p); uiDialog({ alertOnly:true, title:'💬 المحادثة', message: l.map(m => `${m.dir === 'in' ? '👤' : m.ver === 'مازن' ? '🙋 مازن:' : `🤖${m.ver ? ` [${m.ver}${m.how === 'c' ? ' · كلود' : ''}]` : ''}`} ${m.body}`).join('\n\n') || 'مفيش رسايل', okText:'قفل' }); }); }
+// 💬 شات العميل كامل. شغال مع أي نسخة من البوت
+async function waChat(p, name){
+  if(!/^\+?\d{8,15}$/.test(String(p))) return; let l;
+  try{ l = await waCall('/api/chat/' + p); }catch(e){ uiToast(e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message, 'err'); return; }
+  if(!l.length){ uiToast('مفيش محادثة للرقم ده عند البوت. البوت بيسجّل من يوم ما اتربط بس.', 'warn'); return; }
+  const old = document.getElementById('waView'); if(old) old.remove();
+  const w = document.createElement('div'), E = _uiEsc, back = document.activeElement; w.id = 'waView'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'شات العميل'); let day = '';
+  w.innerHTML = `<div class="wv-bar"><button type="button" class="btn small secondary" data-x>✕ قفل</button><b>${E(name || 'عميل')} <span dir="ltr" class="muted">${E(p)}</span></b><a class="btn small" href="https://wa.me/${String(p).replace(/\D/g, '')}" target="_blank" rel="noopener">رد عليه</a></div><div class="wv-list" tabindex="0">${l.map(m => {
+    const t = new Date(m.at), d = t.toLocaleDateString('ar-EG-u-nu-latn', { weekday:'long', day:'numeric', month:'long' }), sep = d === day ? '' : `<div class="wv-day">${E(d)}</div>`; day = d;
+    const who = m.dir === 'in' ? 'العميل' : m.ver === 'مازن' ? 'مازن' : 'البوت' + (m.ver ? ` · ${m.ver}` : '') + (m.how === 'c' ? ' · كلود' : '');
+    return `${sep}<div class="wv-m ${m.dir === 'in' ? 'in' : m.ver === 'مازن' ? 'me' : 'out'}"><div class="wv-t">${E(m.body)}</div><div class="wv-i">${E(who)} · ${E(t.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'numeric', minute:'2-digit' }))}</div></div>`; }).join('')}</div>`;
+  const close = () => { w.remove(); document.removeEventListener('keydown', key); if(back && back.focus) back.focus(); }, key = e => { if(e.key === 'Escape') close(); };
+  document.body.appendChild(w); document.addEventListener('keydown', key); w.querySelector('[data-x]').onclick = close; const b = w.querySelector('.wv-list'); b.scrollTop = b.scrollHeight; w.querySelector('[data-x]').focus();
+}
+// رقم العميل في التطبيق ← رقمه عند البوت (موبايل مصري بس)
+function waPhone(p){ const d = _uiDigits(String(p || '')).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '').replace(/^0(?=1\d{9}$)/, ''); return /^1\d{9}$/.test(d) ? '+20' + d : ''; }
 function _waShipRow(o){ const d = o.data; return { 'رقم الطلب': 'TM-' + o.id, 'الاسم': d.ship && d.ship.name || d.name, 'الموبايل': d.ship && d.ship.phone || d.phone, 'المحافظة': d.governorate, 'العنوان': [d.ship && d.ship.address || d.address, d.ship && d.ship.building && 'عمارة ' + d.ship.building, d.ship && d.ship.floor && 'الدور ' + d.ship.floor, d.ship && d.ship.apartment && 'شقة ' + d.ship.apartment, d.ship && d.ship.landmark].filter(Boolean).join('، '), 'المحتوى': d.lines.map(l => `${l.qty} × ${l.label}`).join(' + ') + (d.mix ? ` (${d.mix})` : ''), 'التحصيل': o.total - (o.received || 0) }; }
 function waCopyShip(id){ const o = _waOrder(id); if(o) uiCopy(Object.entries(_waShipRow(o)).map(([k, v]) => `${k}: ${v}`).join('\n'), '📋 بيانات الشحن'); }
 function waSheetCsv(list){
@@ -18094,10 +18117,27 @@ function _chLists(){
   const l = _ch.chats.filter(c => c.ai.stage), lost = l.filter(c => !_chPaid(c));
   return { n:l.length, lost:lost.length, stages:_chCount(lost.map(c => c.ai.stage)), reasons:_chCount(lost.map(c => c.ai.reason)), mistakes:_chCount(l.flatMap(c => (c.ai.mistakes || []).map(m => m.kind))), missing:l.flatMap(c => (c.ai.missing || []).map(t => ({ t, ver:c.ver }))).slice(0, 25), fixes:l.filter(c => c.ai.fix).map(c => ({ t:c.ai.fix, ver:c.ver })).slice(0, 25), ex:l.flatMap(c => (c.ai.mistakes || []).map(m => ({ ...m, ver:c.ver }))).slice(0, 25) };
 }
+// 💬 كل العملاء: بحث وفتح الشات. القايمة لوحدها عشان الكتابة في البحث ما تتقطعش مع تحديث التحليل
+let _cp = { q:'', list:[], next:null, err:'', busy:false }, _cpSeq = 0, _cpTimer = 0;
+function renderPeople(){
+  const box = document.getElementById('chPeople'); if(!box) return; if(!waUrl()){ box.innerHTML = ''; return; }
+  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><input type="search" id="cpQ" placeholder="🔍 اسم أو رقم أو كلمة من الكلام" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div>`;
+  const E = _uiEsc;
+  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); return `<button type="button" class="ch-p" onclick="cpOpen(${i})"><span class="wa-top"><b>${E(c.name || 'عميل')} <span dir="ltr" class="muted">${E(c.phone)}</span></b><span class="muted">${E(waTime(c.last_at))}</span></span><span class="ch-l">${d === 'in' ? '👤' : '🤖'} ${E(r.join('|').replace(/\s+/g, ' '))}</span><span class="ch-l">${c.needs_human ? '🙋 محتاجك · ' : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة</span></button>`; }).join('')
+    + (_cp.busy ? '<p class="muted">بيحمّل…</p>' : _cp.next ? '<div class="wa-btns"><button type="button" class="btn small secondary" onclick="cpLoad(true)">⬇️ عملاء أكتر</button></div>' : !_cp.list.length && !_cp.err ? `<p class="muted">${_cp.q ? 'مفيش نتيجة للبحث ده.' : 'لسه مفيش محادثات متسجلة.'}</p>` : '');
+}
+async function cpLoad(more){
+  if(!waUrl()){ renderPeople(); return; } const me = ++_cpSeq, q = _cp.q; _cp.busy = true; if(!more) _cp.next = null; renderPeople();
+  try{ const x = await _chCall('/api/chats/people', { q, before: more ? _cp.next : null }); if(me !== _cpSeq) return; _cp = { q, list: more ? _cp.list.concat(x.list) : x.list, next:x.next, err:'', busy:false }; }
+  catch(e){ if(me !== _cpSeq) return; _cp.busy = false; _cp.err = e.message; }
+  renderPeople();
+}
+function cpSearch(v){ _cp.q = String(v).trim(); clearTimeout(_cpTimer); _cpTimer = setTimeout(() => cpLoad(), 400); }
+function cpOpen(i){ const c = _cp.list[i]; if(c) waChat(c.phone, c.name); }
 const CH_METRICS = [['orders', 'عملوا طلب'], ['paid', 'دفعوا عربون'], ['bad', 'محادثات فيها غلطة', true], ['silent', 'آخر رسالة من غير رد', true]];
 function renderChats(){
   const box = document.getElementById('chBox'); if(!box) return; const E = _uiEsc, I = _waInt;
-  const head = b => `<div class="card"><div class="wa-top"><h2>🧠 تحليل المحادثات</h2>${waUrl() ? `<button type="button" class="btn small secondary" onclick="chLoad()">🔄 تحديث</button>` : ''}</div>${b}</div>`;
+  const head = b => `<div class="card"><div class="wa-top"><h2>🧠 تحليل المحادثات</h2>${waUrl() ? `<button type="button" class="btn small secondary" onclick="cpLoad();chLoad()">🔄 تحديث</button>` : ''}</div>${b}</div>`;
   if(!waUrl()){ box.innerHTML = head(`<p>لسه مش متوصل بالبوت.</p><button type="button" class="btn" onclick="waSetup()">🔗 اربط البوت</button>`); return; }
   if(!_ch){ box.innerHTML = head(_chErr ? `<p style="color:var(--bad)">⚠️ ${E(_chErr)}</p>` : '<p class="muted">بيحمّل…</p>'); return; }
   const v = _chVers(), L = _chLists(), days = [7, 14, 30, 90], cur = v.find(x => x.ver === _ch.ver), dis = _chWork ? ' disabled' : '';
@@ -18140,7 +18180,7 @@ function chReportText(){
     '\n## أسئلة ملهاش إجابة عند البوت', ls(L.missing), '\n## اقتراحات التعديل', ls(L.fixes), '\n## ردود الحراسة منعتها', _ch.blocked.length ? _ch.blocked.slice(0, 20).map(b => `- [${b.ver}] ${b.why}: «${String(b.body).replace(/\s+/g, ' ').slice(0, 160)}»`).join('\n') : '- مفيش'].join('\n');
 }
 function chCopy(){ if(!_ch || !_ch.chats.length){ uiToast('لسه مفيش محادثات متحللة. اضغط «حلّل اللي مستني» الأول.', 'warn'); return; } return uiCopy(chReportText(), '📋 تحليل البوت'); }
-document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderChats(); chLoad(); });
+document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderPeople(); cpLoad(); renderChats(); chLoad(); });
 </script>
 <script>
 // ════════ 📰 v66: دراسة السوق — أعداد «نشرة سوق العطور» ════════
