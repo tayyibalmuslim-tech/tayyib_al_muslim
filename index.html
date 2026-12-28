@@ -2614,7 +2614,7 @@
 
   <!-- ===== SALES LOG TAB ===== -->
   <div class="tab" id="tab-wa"><div id="waBox"></div></div>
-  <div class="tab" id="tab-chats"><div id="chPeople"></div><div id="chBox"></div></div>
+  <div class="tab" id="tab-chats"><div id="chPeople"></div><div id="chStyles"></div><div id="chBox"></div></div>
 
   <div class="tab" id="tab-market"><div id="mkBox"></div></div>
 
@@ -18292,7 +18292,41 @@ function chReportText(){
     ...((_ch.notes || []).length ? ['\n## تعليقات مازن', ..._ch.notes.map(n => `- ${n.ver ? `[${n.ver}] ` : ''}${n.dir === 'in' ? 'العميل' : n.ver === 'مازن' ? 'مازن' : 'البوت'} «${String(n.body).replace(/\s+/g, ' ').slice(0, 160)}» ← ${n.note}`)] : [])].join('\n');
 }
 function chCopy(){ if(!_ch || !(_ch.chats.length || (_ch.notes || []).length)){ uiToast('لسه مفيش محادثات متحللة. اضغط «حلّل اللي مستني» الأول.', 'warn'); return; } return uiCopy(chReportText(), '📋 تحليل البوت'); }
-document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderPeople(); cpLoad(); renderChats(); chLoad(); });
+// ════════ 🎭 تجربة الشخصيات: كل عميل جديد بياخد شخصية بالقرعة، والنتيجة أرقام مجمّعة من سيرفر البوت ════════
+let _st = null, _stErr = '', _stOpen = 0;
+const ST_KEEP = [0, 5, 2], ST_GOAL2 = 75;
+const _stRate = x => { const n = x.n - x.wait; return n ? x.rep / n : 0; };
+const _stSort = l => [...l].sort((a, b) => _stRate(b) - _stRate(a) || b.orders - a.orders || a.id - b.id);
+/** الجولة خلصت لما كل شخصية شغالة توصل العدد، ومحدش من عملائها لسه في الـ12 ساعة بتوعه */
+const _stDone = s => { const a = s.list.filter(x => x.active); return a.every(x => x.n >= s.goal && !x.wait); };
+function renderStyles(){
+  const box = document.getElementById('chStyles'); if(!box) return; const E = _uiEsc, I = _waInt; if(!waUrl()){ box.innerHTML = ''; return; }
+  const head = b => `<div class="card"><h2>🎭 تجربة الشخصيات</h2>${b}</div>`;
+  if(!_st){ box.innerHTML = head(_stErr ? `<p class="muted">${E(_stErr)}</p>` : '<p class="muted">بيحمّل…</p>'); return; }
+  const act = _stSort(_st.list.filter(x => x.active)), off = _st.list.filter(x => !x.active), least = Math.min(...act.map(x => x.n)), done = _st.at && _stDone(_st), keep = act.length > 5 ? ST_KEEP[1] : act.length > 2 ? ST_KEEP[2] : 0;
+  const row = (x, i) => `<div class="wa-card"><div class="wa-top"><b>${x.active && _st.at ? `${i + 1}. ` : ''}${E(x.name)}</b><span class="muted">${x.active ? '' : 'خرجت من التجربة'}</span></div>
+      <div class="ch-row"><span>ردوا بعد السعر</span><b>${I(x.rep)} من ${I(x.n - x.wait)} · ${Math.round(_stRate(x) * 100)}%</b></div><div class="ch-bar"><i style="width:${Math.round(_stRate(x) * 100)}%"></i></div>
+      <div class="ch-row"><span>بعتوا بياناتهم</span><b>${I(x.data)}</b></div><div class="ch-row"><span>طلبات · عربون</span><b>${I(x.orders)} · ${I(x.paid)}</b></div><div class="ch-row"><span>مبيعات متأكدة</span><b>${I(x.sum)} ج</b></div>${x.wait ? `<div class="wa-line muted">${I(x.wait)} لسه ما كمّلوش 12 ساعة، ومش محسوبين</div>` : ''}
+      <div class="wa-btns"><button type="button" class="btn small secondary" aria-expanded="${_stOpen === x.id}" onclick="stShow(${x.id})">${_stOpen === x.id ? 'اقفل الرسالة' : '👁 الرسالة'}</button><button type="button" class="btn small secondary" onclick="stTest(${x.id})">🧪 جرّبها</button></div>
+      ${_stOpen === x.id ? `<div class="wa-rec" style="white-space:pre-line">${E(x.say)}</div>${x.style ? `<p class="muted"><b>أسلوبه بعد كده:</b> ${E(x.style)}</p>` : ''}` : ''}</div>`;
+  box.innerHTML = head(`${_stErr ? `<p style="color:var(--bad)">⚠️ ${E(_stErr)}</p>` : ''}
+      <div class="wa-line">الحالة: <b>${_st.on ? 'شغالة' : 'مقفولة'}</b>${_st.at ? ` · الجولة <b>${I(_st.round)}</b> · أقل شخصية وصلت <b>${I(least)}</b> من ${I(_st.goal)} عميل` : ''}</div>
+      <p class="muted">${_st.at ? 'الترتيب بنسبة اللي كتبوا حاجة بعد رسالة السعر. الأعداد الصغيرة فيها حظ كتير، فمتحكمش قبل ما الجولة تخلص.' : 'كل عميل جديد ياخد رسالة سعر بشخصية مختلفة، ويكمّل بيها. راجع الرسايل من «👁 الرسالة» قبل ما تشغّل.'}</p>
+      <div class="wa-btns"><button type="button" class="btn ${_st.on ? 'secondary' : ''}" onclick="stToggle()">${_st.on ? '⏸ وقّف التجربة' : '▶️ شغّل التجربة'}</button><button type="button" class="btn secondary" onclick="stLoad()">🔄 تحديث</button>${done && keep ? `<button type="button" class="btn" onclick="stNext(${keep})">🏁 كمّل بأحسن ${keep}</button>` : ''}</div>
+      ${act.map(row).join('')}${off.map(row).join('')}`);
+}
+async function stLoad(){ if(!waUrl()){ _st = null; renderStyles(); return; } try{ _st = await _chCall('/api/styles', {}); _stErr = ''; }catch(e){ _stErr = e.message; } renderStyles(); }
+function stShow(id){ _stOpen = _stOpen === id ? 0 : id; renderStyles(); }
+function stToggle(){ return _waDo(async () => {
+  const on = !_st.on; if(!await uiConfirm(on ? 'تشغّل تجربة الشخصيات؟\nمن دلوقتي كل عميل جديد هياخد رسالة سعر بشخصية مختلفة. العملاء القدام مش هيتغيّر عليهم حاجة.' : 'توقف التجربة؟\nالعملاء الجداد هياخدوا الرسالة الحالية، واللي بدأ بشخصية هيكمّل بيها. النتايج محفوظة.')) return;
+  _st = await _chCall('/api/styles', { on }); renderStyles(); uiToast(on ? '🎭 التجربة اشتغلت' : 'التجربة وقفت', 'ok');
+}); }
+function stTest(id){ return _waDo(async () => { await _chCall('/api/styles', { test:id }); uiToast('ابعت «الأسعار» من رقم التجربة، وهيرد بالشخصية دي', 'ok'); }); }
+function stNext(k){ return _waDo(async () => {
+  const best = _stSort(_st.list.filter(x => x.active)).slice(0, k); if(!await uiConfirm(`تكمّل بأحسن ${k}؟\n${best.map(x => `${x.name}: ${Math.round(_stRate(x) * 100)}%`).join('\n')}\nالباقي هيخرج من التجربة، ونتايجه محفوظة.`)) return;
+  _st = await _chCall('/api/styles', { active:best.map(x => x.id), goal: k === 5 ? ST_GOAL2 : _st.goal * 3 }); renderStyles(); uiToast(`الجولة ${_st.round} بدأت`, 'ok');
+}); }
+document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderPeople(); cpLoad(); renderStyles(); stLoad(); renderChats(); chLoad(); });
 </script>
 <script>
 // ════════ 📰 v66: دراسة السوق — أعداد «نشرة سوق العطور» ════════
