@@ -2252,6 +2252,10 @@ async def t_wa_inbox(b):
         await yes(() => waConfirm(23)); await wait(150); const cf = i => JSON.parse(calls.filter(c => c[0].endsWith(`/orders/${i}/confirm`)).at(-1)[3]); S(24)[0].shipVia = 'self'; await yes(() => waConfirm(24)); await wait(150); srv.shipping = false;
         out.via = [cf(23).ship, cf(23).to && cf(23).to.areaId, cf(23).to && cf(23).to.phone, S(23)[0].shipVia, cf(24).ship, cf(24).to === undefined, waToShip().some(o => o.id === 24)];
         srv.stopBad = true; await yes(() => cancelOrReturnSale(S(22)[0].id), '1'); srv.stopBad = false; out.stopBad = [O(22).status, S(22)[0].orderStatus, toasts.some(x => x.includes('بوسطة ما ألغتش'))]; window.uiToast = uiToast = T0; }
+      { const of = window.fetch, dc = [], T0 = window.uiToast, said = []; window.uiToast = uiToast = (m, k) => said.push([String(m), k]); const X = '<img src=x onerror="window.__xss=1">', h0 = srv.humans; srv.humans = [{ ...h0[0], needs_human:'📝 رد', draft:7, ask:'عايز كام؟' + X, said:'اتنين' + X, texts:JSON.stringify(['طلبك اتسجل ✅\\nالعربون 225 ج' + X, '[صورة] الأسعار']) }, h0[0]];
+        window.fetch = async (u, op) => { if(!String(u).includes('/api/draft/')) return of(u, op); dc.push(String(u).split('/api')[1]); srv.humans = h0; const j = dc.length === 1 ? { ok:true, say:'اتبعتت للعميل ✅' } : { ok:false, say:'الرد ده مش مستني' }; return { ok:true, status:200, json:async () => j }; };
+        showTab('wa'); await waLoad(true); const hb = () => [...document.querySelectorAll('#waBox .wa-card')].find(c => c.textContent.includes('البوت هيبعتله')); out.dr = [!!hb() && hb().textContent.includes('العربون 225 ج') && hb().textContent.includes('(مع صورة) الأسعار') && !hb().querySelector('img'), document.querySelectorAll('#waBox [onclick^="waDraft"]').length === 2];
+        document.querySelector('#waBox [onclick*="waDraft(7"]').click(); await wait(250); out.dr.push(dc.join() === '/draft/7/yes', !hb(), said.some(x => x[0].includes('اتبعتت') && x[1] === 'ok')); await waDraft(7, 'no'); out.dr.push(dc[1] === '/draft/7/no' && said.at(-1)[1] === 'warn'); srv.humans = h0; window.fetch = of; window.uiToast = uiToast = T0; }
       out.xss2 = !window.__xss; showTab('log'); await wait(100); out.xss2 = out.xss2 && !window.__xss && !document.querySelector('#tab-log img[src="x"]');
       return out; }""")
     check('📥 من غير ربط: الصندوق بيقول «اربط البوت» ومفيش علامة', r['empty'], r)
@@ -2287,6 +2291,7 @@ async def t_wa_inbox(b):
     check('🚚 تأكيد واتساب: الاختيار والعنوان بيروحوا للبوت', r['via'] == [True, 'f1', '01512345670', 'company', False, True, False], r['via'])
     check('🚚 بوسطة رفضت الإلغاء: تحذير واضح', r['stopBad'] == ['cancelled', 'ملغي', True], r['stopBad'])
     check('📥 شيت الشحن: صفر الموبايل محفوظ والتحصيل = الباقي', '"=""01512345670"""' in r['csv'] and '"675"' in r['csv'] and 'فيصل ""شارع"" 5' in r['csv'], r['csv'])
+    check('📝 رد مستني الموافقة: النص كامل، والزرارين، ومن غير كود بيتنفذ', all(r['dr']), r['dr'])
     check('📥 من غير أخطاء', not errs, errs)
     await ctx.close()
 
