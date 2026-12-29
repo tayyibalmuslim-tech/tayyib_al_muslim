@@ -791,7 +791,8 @@
   /* ══════════ 🎨 (ج) الشاشات ══════════ */
   /* الرئيسية */
   .dash-wrap{display:flex; flex-direction:column; gap:var(--s4);}
-  .kpi-hero{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s3);}
+  .kpi-hero{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--s3);}
+  @media (max-width:1399px){ .kpi-hero{grid-template-columns:repeat(2, minmax(0, 1fr));} }
   .kpi{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--s4); box-shadow:var(--sh-1); min-width:0;}
   .kpi-l{font-size:14px; color:var(--ink-2); font-weight:600;}
   .kpi-v{font-size:26px; font-weight:700; color:var(--ink); margin-top:4px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -6167,11 +6168,14 @@ function renderDashboard(){
   const stickerBalance = Number(DATA.stickerBalance)||0;   // v37.2
   const totalCapital = invTotal + cash.balance + woodBalance + stickerBalance + _street.capital;   // نفس computeTotalCapital
 
-  // 🏠 أهم 3 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
+  // 🏠 أهم 4 أرقام فوق + أزرار سريعة، وبعدها باقي الأرقام أصغر. الأحمر بس لو فيه مشكلة تستاهل.
   const monthKey = today.slice(0, 7);
   const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleCountsInProfit(s));   // 📊 v56 · v58: المؤكد بس
   const monthPostponed = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleIsPendingOrder(s)).length;   // v58: غير المؤكد + المؤجل
   const monthProfit = monthSales.reduce((t,s)=> t + (Number(s.profit)||0), 0);
+  // 🧮 v69: الصافي = ربح مبيعات الشهر − مصروفات الشهر اللي بتخصم من الربح (نفس معادلة «الربح الصافي» في تحليل النتائج) — عرض بس
+  const monthExpenses = DATA.expenses.filter(e=> String(e.date||'').slice(0, 7) === monthKey && e.affectsProfit !== false).reduce((t,e)=> t + (Number(e.amount)||0), 0);
+  const monthNet = monthProfit - monthExpenses;
   const hero = (icon, label, value, tone, sub)=>`<div class="kpi ${tone||''}"><div class="kpi-l">${icon} ${label}</div><div class="kpi-v">${sfmt(value)} <small>جنيه</small></div>${sub ? `<div class="kpi-s">${sub}</div>` : ''}</div>`;
   const mini = (label, value)=>`<div class="kpi-mini"><span>${label}</span><b class="${value < 0 ? 'neg' : ''}">${sfmt(value)}</b> <small class="muted">جنيه</small></div>`;
   const dashCards = document.getElementById('dashCards');
@@ -6184,6 +6188,7 @@ function renderDashboard(){
             ? [_street.orders.length ? `${_street.orders.length} طلب مفتوح` : '', collectSales.length ? `${collectSales.length} مستني تحصيل (${sfmt(collectMoney)})` : '', _street.debts.length ? `${_street.debts.length} دين` : '', _street.oldCount ? `⚠️ ${_street.oldCount} عدّى ${STREET_AGE_WARN_DAYS} يوم` : ''].filter(Boolean).join(' · ')
             : 'مفيش فلوس برّه') +
         hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر` + (monthPostponed ? ` · ⏳ ${monthPostponed} غير مؤكد/مؤجل مش محسوب` : '')) +
+        hero('🧮', 'صافي ربح مبيعات الشهر', monthNet, monthNet < 0 ? 'bad' : 'good', monthExpenses > 0.004 ? `بعد خصم مصروفات ${sfmt(monthExpenses)} جنيه` : 'مفيش مصروفات الشهر ده') +
       `</div>` +
       `<div class="quick-acts">` +
         `<button class="btn" onclick="dashQuick('sale')">＋ بيعة</button>` +

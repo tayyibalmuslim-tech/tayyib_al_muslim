@@ -1423,6 +1423,35 @@ async def t_cancel_postponed(b):
     check('❌ من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_month_net(b):
+    """🧮 كارت «صافي ربح مبيعات الشهر» = ربح المبيعات المؤكدة − المصروفات اللي بتخصم من الربح (زي تحليل النتائج)"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 1280, 'height': 900}})
+    r = await page.evaluate("""() => {
+      const t = todayLocal(), m = t.slice(0, 7), prev = dlAddDays(m + '-01', -1);
+      DATA.sales = DATA.sales.filter(s => String(s.date).slice(0, 7) !== m); DATA.expenses = DATA.expenses.filter(e => String(e.date).slice(0, 7) !== m);
+      const card = l => [...document.querySelectorAll('#dashCards .kpi')].find(k => k.querySelector('.kpi-l').textContent.trim().endsWith(l));
+      const read = () => { renderDashboard(); const k = card('صافي ربح مبيعات الشهر'); return { v: k.querySelector('.kpi-v').textContent, s: k.querySelector('.kpi-s').textContent, bad: k.classList.contains('bad') }; };
+      const cash = () => computeCash().balance;
+      const sale = (id, ord, profit, date) => DATA.sales.push({ id, date: date || t, customer:'عميل', mode:'ready', oil:'زيت', bottle:'30 مل', qty:1, cost:100, salePrice:100 + profit, profit, status:'تجهيز', orderStatus:ord, history:[] });
+      const exp = (id, amount, ap, date) => DATA.expenses.push({ id, date: date || t, category:'تسويق', description:'', amount, affectsProfit:ap, affectsInventory:false });
+      const out = {};
+      sale('n1', 'تم التأكيد', 1000); sale('n2', 'لم يتم التأكيد', 5000); sale('n3', 'ملغي', 7000); sale('n4', 'تم التأكيد', 9000, prev);
+      out.none = read();
+      exp('e1', 300, true); exp('e2', 4000, false); exp('e3', 800, true, prev);
+      const c0 = cash(); out.net = read(); out.cashSame = cash() === c0;
+      document.getElementById('analysisFrom').value = m + '-01'; document.getElementById('analysisTo').value = t; runAnalysis();
+      out.analysis = document.getElementById('analysisSummaryTable').rows[9].cells[1].textContent;
+      out.gross = card('💚 ربح مبيعات الشهر').querySelector('.kpi-v').textContent;
+      exp('e4', 900, true); out.neg = read();
+      out.want = { none: fmt(1000), net: fmt(700), neg: fmt(-200), exp: fmt(300) };
+      return out; }""")
+    w = r['want']
+    check('🧮 صافي ربح الشهر = ربح المؤكد − مصروفات الشهر اللي بتخصم من الربح (1000 − 300 = 700)', r['net']['v'].startswith(w['net'] + ' ') and w['exp'] in r['net']['s'] and r['gross'].startswith(w['none'] + ' '), r)
+    check('🧮 نفس رقم «الربح الصافي» في تحليل النتائج، والكاش ما اتحركش', r['analysis'].startswith(w['net'] + ' ') and r['cashSame'], r)
+    check('🧮 من غير مصروفات = نفس الربح، والسالب بيبقى أحمر', r['none']['v'].startswith(w['none'] + ' ') and 'مفيش مصروفات' in r['none']['s'] and r['neg']['bad'] and r['neg']['v'].startswith(w['neg'] + ' '), r)
+    check('🧮 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_dl_copy(b):
     """📋 زرار «نسخ الطلبية» في كل صف في «مواعيد التسليم» بينسخ نفس نص «📋 نسخ» اللي في السجل"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -2371,7 +2400,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
