@@ -1646,7 +1646,7 @@
       <p class="muted" style="margin-bottom:10px;">اضغط على أي يوم فيه نشاط عشان تشوف تفاصيله الكاملة.</p>
       <div class="cal-legend">
         <span><b>مصروفات</b> = اللي خرج فعلياً من الخزنة</span>
-        <span><b>دفتري</b> = إجمالي البيع / صافي الربح المسجَّل (بغض النظر عن التحصيل)</span>
+        <span><b>دفتري</b> = بيعات اليوم اللي العميل استلمها: إجمالي البيع / صافي الربح (حتى لو الفلوس لسه ما اتحصّلتش)</span>
         <span><b>فعلي</b> = اللي دخل الخزنة فعلاً / نصيبه من الربح</span>
       </div>
       <div id="dashCalendarGrid"></div>
@@ -6056,7 +6056,7 @@ function showDashCalendarDay(dateStr){
   // ── الجزء الأول: المبيعات الدفترية (كل البيعات المسجلة في هذا اليوم، بغض النظر عن التحصيل) ──
   let bookRows;
   if(summary.sales.length===0){
-    bookRows = '<p class="muted">مفيش بيعات جديدة اتسجلت في اليوم ده.</p>';
+    bookRows = '<p class="muted">مفيش بيعات من اليوم ده العميل استلمها لسه.</p>';
   } else {
     bookRows = '<table><tr><th>العميل</th><th>المنتج</th><th>سعر البيع</th><th>الربح الدفتري</th><th>حالة العملية</th></tr>';
     summary.sales.forEach(s=>{
@@ -6120,7 +6120,7 @@ function showDashCalendarDay(dateStr){
       ${expRows}
     </div>
     <div style="margin-bottom:18px;">
-      <h4 style="margin-bottom:8px; color:var(--accent);">📖 المبيعات الدفترية (كل البيعات المسجلة)</h4>
+      <h4 style="margin-bottom:8px; color:var(--accent);">📖 المبيعات الدفترية (اللي العميل استلمها)</h4>
       ${bookRows}
     </div>
     <div>
@@ -6172,6 +6172,7 @@ function renderDashboard(){
   const monthKey = today.slice(0, 7);
   const monthSales = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleCountsInProfit(s));   // 📊 v56 · v58: المؤكد بس
   const monthPostponed = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleIsPendingOrder(s)).length;   // v58: غير المؤكد + المؤجل
+  const monthOpen = DATA.sales.filter(s=> String(s.date||'').slice(0, 7) === monthKey && saleNeedsDelivery(s)).length;   // 📊 v70: مؤكد لسه في مواعيد التسليم
   const monthProfit = monthSales.reduce((t,s)=> t + (Number(s.profit)||0), 0);
   // 🧮 v69: الصافي = ربح مبيعات الشهر − مصروفات الشهر اللي بتخصم من الربح (نفس معادلة «الربح الصافي» في تحليل النتائج) — عرض بس
   const monthExpenses = DATA.expenses.filter(e=> String(e.date||'').slice(0, 7) === monthKey && e.affectsProfit !== false).reduce((t,e)=> t + (Number(e.amount)||0), 0);
@@ -6187,7 +6188,7 @@ function renderDashboard(){
           (_street.orders.length || _street.debts.length)
             ? [_street.orders.length ? `${_street.orders.length} طلب مفتوح` : '', collectSales.length ? `${collectSales.length} مستني تحصيل (${sfmt(collectMoney)})` : '', _street.debts.length ? `${_street.debts.length} دين` : '', _street.oldCount ? `⚠️ ${_street.oldCount} عدّى ${STREET_AGE_WARN_DAYS} يوم` : ''].filter(Boolean).join(' · ')
             : 'مفيش فلوس برّه') +
-        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة من أول الشهر` + (monthPostponed ? ` · ⏳ ${monthPostponed} غير مؤكد/مؤجل مش محسوب` : '')) +
+        hero('💚', 'ربح مبيعات الشهر', monthProfit, monthProfit < 0 ? 'bad' : 'good', `${monthSales.length} بيعة استلمها العميل من أول الشهر` + (monthOpen ? ` · 🚚 ${monthOpen} مؤكد لسه ما اتسلّمش` : '') + (monthPostponed ? ` · ⏳ ${monthPostponed} غير مؤكد/مؤجل مش محسوب` : '')) +
         hero('🧮', 'صافي ربح مبيعات الشهر', monthNet, monthNet < 0 ? 'bad' : 'good', monthExpenses > 0.004 ? `بعد خصم مصروفات ${sfmt(monthExpenses)} جنيه` : 'مفيش مصروفات الشهر ده') +
       `</div>` +
       `<div class="quick-acts">` +
@@ -6294,7 +6295,8 @@ function _dlInt(v){ const n = parseInt(_uiDigits(v), 10); return (n >= 0 && n <=
 function saleIsConfirmed(s){ return !!s && (s.orderStatus || 'تم التأكيد') === 'تم التأكيد'; }
 // 📊 v56: الطلب «طلب التأجيل» أو «ملغي» مش بيدخل في الربح ولا في أي حسبة (اليوم / الأسبوع / الشهر / التقويم / التحليل / إجماليات السجل)
 // 📊 v58: ولا «لم يتم التأكيد» كمان — اللي بيتحسب = «تم التأكيد» بس (الكاش والمخزون والمساهمين ما اتلمسوش)
-function saleCountsInProfit(s){ return !!s && s.orderStatus !== 'ملغي' && saleIsConfirmed(s); }
+// 📊 v70 (قرار مازن 29 ديسمبر 2026): المؤكد اللي لسه «تجهيز» أو «تسليم» بيتحسب في «مواعيد التسليم» بس، وبيدخل الربح أول ما العميل يستلم («تحصيل» أو «منتهي»)
+function saleCountsInProfit(s){ return !!s && s.orderStatus !== 'ملغي' && saleIsConfirmed(s) && !DELIVERY_OPEN_STATUSES.includes(s.status); }
 function saleIsPendingOrder(s){ return !!s && s.orderStatus !== 'ملغي' && !saleIsConfirmed(s); }   // غير مؤكد أو مؤجل
 function saleNeedsDelivery(s){ return !!s && saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status); }
 // العدّ من يوم التأكيد (لو الطلب اتأكد بعد ما اتسجل) — وإلا من تاريخ الطلب
@@ -6544,7 +6546,7 @@ function renderDeliveryDeadlines(){
     if(shipped) stat += cell('ship', '🚚', 'مع الشحن', shipped, `<span class="dl-ship-rem" title="إجمالي المتبقي على العملاء في الطلبات اللي مع شركة الشحن">· متبقي ${fmt(shipRem)}</span>`);
   }
   // 📊 v59: أرقام الطلبات المؤكدة (زي ملخص غير المؤكد والمؤجل اللي تحت) — عرض بس
-  const money = open.length ? { title: `📊 أرقام الطلبات المؤكدة <small>(داخلة في ربح ومبيعات الشهر)</small>`, html: dlMoneyCellsHtml(open, { profitLabel: 'صافي الربح', paid: true }) } : null;
+  const money = open.length ? { title: `📊 أرقام الطلبات المؤكدة <small>(بتدخل في ربح الشهر لما العميل يستلم)</small>`, html: dlMoneyCellsHtml(open, { profitLabel: 'صافي الربح', paid: true }) } : null;
   h += dlPrepNeedsHtml(open.filter(s => s.status === 'تجهيز'), stat, { preStats: money });   // 🧪 v38
   h += '<div class="dl-list">' + rows.map(({ s, i }) => {
     const small = i.left < 0 ? 'تأخير' : i.left === 0 ? 'النهارده' : (i.left === 1 ? 'يوم' : 'أيام');
@@ -13040,12 +13042,12 @@ function renderSalesLog(){
   // totals (تعكس الفلتر الحالي)
   let totalSales=0, totalProfit=0;
   // 📊 v56: الطلب المؤجل بيظهر في السجل بس مش بيتحسب في الإجماليات
-  let _nPost = 0;
-  filtered.forEach(s=>{ if(saleIsPendingOrder(s)){ _nPost++; return; } totalSales += Number(s.salePrice)||0; totalProfit += Number(s.profit)||0; });   // v58: غير المؤكد كمان
+  let _nPost = 0, _nOpen = 0;   // 📊 v70: _nOpen = مؤكد لسه ما اتسلّمش
+  filtered.forEach(s=>{ if(saleIsPendingOrder(s)){ _nPost++; return; } if(saleNeedsDelivery(s)){ _nOpen++; return; } totalSales += Number(s.salePrice)||0; totalProfit += Number(s.profit)||0; });   // v58: غير المؤكد كمان
   document.getElementById('totalSales').textContent = sfmt(totalSales);
   document.getElementById('totalProfit').textContent = sfmt(totalProfit);
   document.getElementById('totalCount').textContent = filtered.length;
-  { const _pn = document.getElementById('totalPostNote'); if(_pn) _pn.textContent = _nPost ? ` (منهم ${_nPost} غير مؤكد/مؤجل مش داخل في الإجمالي)` : ''; }
+  { const _pn = document.getElementById('totalPostNote'); if(_pn) _pn.textContent = (_nPost || _nOpen) ? ` (مش داخل في الإجمالي: ${[_nOpen ? `${_nOpen} مؤكد لسه ما اتسلّمش` : '', _nPost ? `${_nPost} غير مؤكد/مؤجل` : ''].filter(Boolean).join(' · ')})` : ''; }
 
   // group by date
   const byDate = {};
@@ -13069,7 +13071,7 @@ function renderSalesLog(){
     const rows = byDate[date];
     let daySales=0, dayProfit=0, dayOil=0, dayAlcohol=0;
     rows.forEach(s=>{
-      if(!saleIsPendingOrder(s)){ daySales += Number(s.salePrice)||0; dayProfit += Number(s.profit)||0; }   // 📊 v56 · v58
+      if(!saleIsPendingOrder(s) && !saleNeedsDelivery(s)){ daySales += Number(s.salePrice)||0; dayProfit += Number(s.profit)||0; }   // 📊 v56 · v58
       if(s.mode==='multi' && Array.isArray(s.items)){      // v33.5
         s.items.forEach(i=>{ const r=i.rev||{}; dayOil += (Number(r.oilGrams)||0)*(Number(i.qty)||1); dayAlcohol += (Number(r.alcoholMl)||0)*(Number(i.qty)||1); });
       } else {
@@ -13832,7 +13834,8 @@ function runAnalysis(){
   const from = document.getElementById('analysisFrom').value;
   const to = document.getElementById('analysisTo').value;
 
-  const sales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to) && saleCountsInProfit(s));   // 📊 v56 · v58: المؤكد بس
+  const sales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to) && saleCountsInProfit(s));   // 📊 v56 · v58: المؤكد بس · v70: واللي العميل استلمه
+  const pipeSales = DATA.sales.filter(s=> inAnalysisRange(s.date, from, to) && (saleCountsInProfit(s) || saleNeedsDelivery(s)));   // «خط البيع والتحصيل»: كل المؤكد في كل المراحل
   const expenses = DATA.expenses.filter(e=> inAnalysisRange(e.date, from, to));
 
   const totalRevenue = sales.reduce((s,x)=>s+(Number(x.salePrice)||0),0);
@@ -13960,7 +13963,7 @@ function runAnalysis(){
 
   // ---- خط البيع والتحصيل ----
   const byStatus = {};
-  sales.forEach(s=>{
+  pipeSales.forEach(s=>{
     const key = s.status || 'غير محدد';
     if(!byStatus[key]) byStatus[key] = { count:0, revenue:0, profit:0 };
     byStatus[key].count++; byStatus[key].revenue += Number(s.salePrice)||0; byStatus[key].profit += Number(s.profit)||0;
@@ -13977,7 +13980,7 @@ function runAnalysis(){
   });
   h += `<tr><td><b>محصّل (منتهي)</b></td><td></td><td><b>${sfmt(collectedRev)}</b></td><td></td></tr>`;
   h += `<tr><td><b style="color:var(--bad)">في الشارع (حالة تحصيل)</b></td><td></td><td><b style="color:var(--bad)">${sfmt(uncollectedRev)}</b></td><td><b style="color:var(--bad)">${sfmt(uncollectedProfit)}</b></td></tr>`;
-  if(sales.length===0) h += '<tr><td colspan="4" class="muted">لا توجد مبيعات في هذه الفترة</td></tr>';
+  if(pipeSales.length===0) h += '<tr><td colspan="4" class="muted">لا توجد مبيعات في هذه الفترة</td></tr>';
   document.getElementById('analysisPipelineTable').innerHTML = h;
 
   // ---- سرعة التحصيل: متوسط الأيام من التسليم/البيع لحد «منتهي» ----
@@ -14032,7 +14035,7 @@ function runAnalysis(){
 
   const advice = [];
   if(sales.length===0){
-    advice.push('لا توجد أي عمليات بيع مسجّلة في هذه الفترة — حاول تغيير نطاق التاريخ أو راجع نشاط التسويق.');
+    advice.push('مفيش بيعات العميل استلمها في الفترة دي — حاول تغيير نطاق التاريخ أو راجع نشاط التسويق.');
   } else {
     if(margin < 20) advice.push(`هامش الربح في هذه الفترة منخفض نسبيًا (${fmt(margin)}%) — راجع أسعار البيع أو تكلفة المكوّنات.`);
     else if(margin > 50) advice.push(`هامش الربح ممتاز في هذه الفترة (${fmt(margin)}%) — استمر بهذه الأسعار والتكلفة.`);

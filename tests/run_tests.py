@@ -1383,7 +1383,8 @@ async def t_cancel_postponed(b):
       out.dayProfit = d1.totalProfit - base.day; out.dayRev = d1.totalRevenue - base.dayRev;
       out.dayHasPost = d1.sales.some(s => s.id === 'cPost');
       out.kpiNote = (document.getElementById('dashCards') || {}).textContent || '';
-      out.counts = saleCountsInProfit(DATA.sales.find(s => s.id === 'cConf')) && !saleCountsInProfit(DATA.sales.find(s => s.id === 'cPost'));
+      { const x = DATA.sales.find(s => s.id === 'cConf'); x.status = 'تحصيل'; const d = getDaySalesSummary(t); out.dlvProfit = d.totalProfit - base.day; out.dlvRev = d.totalRevenue - base.dayRev; out.countsDlv = saleCountsInProfit(x); x.status = 'تجهيز'; }
+      out.counts = !saleCountsInProfit(DATA.sales.find(s => s.id === 'cConf')) && !saleCountsInProfit(DATA.sales.find(s => s.id === 'cPost'));
       showTab('sales'); renderSalesLog();
       out.logProfit = document.getElementById('totalProfit').textContent;
       out.logNote = (document.getElementById('totalPostNote') || {}).textContent || '';
@@ -1415,7 +1416,7 @@ async def t_cancel_postponed(b):
       out.kept = DATA.sales.find(s => s.id === 'cKeep').orderStatus === 'تم التأكيد';
       window.__uiAuto = { answer: '3' };
       return out; }""")
-    check('📊 الطلب المؤجل مش داخل في ربح/مبيعات اليوم (التقويم) والمؤكد داخل', abs(r['dayProfit'] - 240) < 1e-6 and abs(r['dayRev'] - 300) < 1e-6 and not r['dayHasPost'] and r['counts'], r)
+    check('📊 المؤجل والمؤكد اللي لسه بيتجهّز مش داخلين في ربح/مبيعات اليوم (التقويم)، والمؤكد بيدخل لما يتسلّم (240 / 300)', abs(r['dayProfit']) < 1e-6 and abs(r['dayRev']) < 1e-6 and abs(r['dlvProfit'] - 240) < 1e-6 and abs(r['dlvRev'] - 300) < 1e-6 and r['countsDlv'] and not r['dayHasPost'] and r['counts'], r)
     check('📊 كارت «ربح مبيعات الشهر» بيقول إن فيه مؤجل مش محسوب، وإجمالي السجل من غير المؤجل', 'مش محسوب' in r['kpiNote'] and 'مؤجل' in r['logNote'], {k: r[k] for k in ('logProfit', 'logNote')})
     check('❌ زرار الإلغاء موجود في صف العدّاد وفي صف المؤجل، و📅 ميعاد المتابعة بيتغيّر', r['mainBtn'] and r['postBtn'] and r['postFu'] and r['fu'], r)
     check('❌ الإلغاء من الرئيسية: الطلب بقى «ملغي» بسعر وربح صفر وسبب، واختفى من القايمة (والمؤجل كمان)', r['cancelled'] and r['goneFromMain'] and r['postCancelled'] and abs(r['dayAfter']) < 1e-6, r)
@@ -1424,7 +1425,7 @@ async def t_cancel_postponed(b):
     await ctx.close()
 
 async def t_month_net(b):
-    """🧮 كارت «صافي ربح مبيعات الشهر» = ربح المبيعات المؤكدة − المصروفات اللي بتخصم من الربح (زي تحليل النتائج)"""
+    """🧮 كارت «صافي ربح مبيعات الشهر» = ربح المبيعات اللي العميل استلمها − المصروفات اللي بتخصم من الربح (زي تحليل النتائج)"""
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 1280, 'height': 900}})
     r = await page.evaluate("""() => {
       const t = todayLocal(), m = t.slice(0, 7), prev = dlAddDays(m + '-01', -1);
@@ -1432,10 +1433,10 @@ async def t_month_net(b):
       const card = l => [...document.querySelectorAll('#dashCards .kpi')].find(k => k.querySelector('.kpi-l').textContent.trim().endsWith(l));
       const read = () => { renderDashboard(); const k = card('صافي ربح مبيعات الشهر'); return { v: k.querySelector('.kpi-v').textContent, s: k.querySelector('.kpi-s').textContent, bad: k.classList.contains('bad') }; };
       const cash = () => computeCash().balance;
-      const sale = (id, ord, profit, date) => DATA.sales.push({ id, date: date || t, customer:'عميل', mode:'ready', oil:'زيت', bottle:'30 مل', qty:1, cost:100, salePrice:100 + profit, profit, status:'تجهيز', orderStatus:ord, history:[] });
+      const sale = (id, ord, profit, date, st) => DATA.sales.push({ id, date: date || t, customer:'عميل', mode:'ready', oil:'زيت', bottle:'30 مل', qty:1, cost:100, salePrice:100 + profit, profit, status: st || 'منتهي', orderStatus:ord, history:[] });
       const exp = (id, amount, ap, date) => DATA.expenses.push({ id, date: date || t, category:'تسويق', description:'', amount, affectsProfit:ap, affectsInventory:false });
       const out = {};
-      sale('n1', 'تم التأكيد', 1000); sale('n2', 'لم يتم التأكيد', 5000); sale('n3', 'ملغي', 7000); sale('n4', 'تم التأكيد', 9000, prev);
+      sale('n1', 'تم التأكيد', 1000); sale('n2', 'لم يتم التأكيد', 5000); sale('n3', 'ملغي', 7000); sale('n4', 'تم التأكيد', 9000, prev); sale('n5', 'تم التأكيد', 2500, t, 'تجهيز');
       out.none = read();
       exp('e1', 300, true); exp('e2', 4000, false); exp('e3', 800, true, prev);
       const c0 = cash(); out.net = read(); out.cashSame = cash() === c0;
@@ -1446,10 +1447,40 @@ async def t_month_net(b):
       out.want = { none: fmt(1000), net: fmt(700), neg: fmt(-200), exp: fmt(300) };
       return out; }""")
     w = r['want']
-    check('🧮 صافي ربح الشهر = ربح المؤكد − مصروفات الشهر اللي بتخصم من الربح (1000 − 300 = 700)', r['net']['v'].startswith(w['net'] + ' ') and w['exp'] in r['net']['s'] and r['gross'].startswith(w['none'] + ' '), r)
+    check('🧮 صافي ربح الشهر = ربح اللي اتسلّم − مصروفات الشهر اللي بتخصم من الربح (1000 − 300 = 700)', r['net']['v'].startswith(w['net'] + ' ') and w['exp'] in r['net']['s'] and r['gross'].startswith(w['none'] + ' '), r)
     check('🧮 نفس رقم «الربح الصافي» في تحليل النتائج، والكاش ما اتحركش', r['analysis'].startswith(w['net'] + ' ') and r['cashSame'], r)
     check('🧮 من غير مصروفات = نفس الربح، والسالب بيبقى أحمر', r['none']['v'].startswith(w['none'] + ' ') and 'مفيش مصروفات' in r['none']['s'] and r['neg']['bad'] and r['neg']['v'].startswith(w['neg'] + ' '), r)
     check('🧮 من غير أخطاء', not errs, errs)
+    await ctx.close()
+
+async def t_profit_on_delivery(b):
+    """📦 البيعة المؤكدة بتتحسب في «مواعيد التسليم» بس، وبتدخل الربح أول ما العميل يستلم — في الرئيسية والتقويم والتحليل والسجل، والخزنة على قاعدتها القديمة"""
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 1280, 'height': 900}})
+    r = await page.evaluate("""() => {
+      const t = todayLocal(), m = t.slice(0, 7), out = {};
+      DATA.sales = []; DATA.expenses = DATA.expenses.filter(e => String(e.date).slice(0, 7) !== m);
+      const s = { id:'pd1', date:t, customer:'عميل الاستلام', mode:'ready', oil:'زيت', bottle:'30 مل', qty:1, cost:600, salePrice:1000, profit:400, status:'تجهيز', orderStatus:'تم التأكيد', deliveryDays:3, history:[], items:null };
+      DATA.sales.push(s);
+      const card = l => [...document.querySelectorAll('#dashCards .kpi')].find(k => k.querySelector('.kpi-l').textContent.trim().endsWith(l));
+      const num = x => Number(String(x).replace(/[^0-9.-]/g, ''));
+      const mini = l => [...document.querySelectorAll('#dashCards .kpi-mini')].find(k => k.querySelector('span').textContent.endsWith(l)).querySelector('b').textContent;
+      const snap = () => {
+        renderDashboard(); renderDeliveryDeadlines(); renderSalesLog();
+        document.getElementById('analysisFrom').value = m + '-01'; document.getElementById('analysisTo').value = t; runAnalysis();
+        const d = getDaySalesSummary(t), pipe = [...document.getElementById('analysisPipelineTable').rows].map(x => x.textContent);
+        return { month: num(card('💚 ربح مبيعات الشهر').querySelector('.kpi-v').textContent), net: num(card('صافي ربح مبيعات الشهر').querySelector('.kpi-v').textContent),
+          week: num(mini('ربح آخر 7 أيام')), weekSales: num(mini('مبيعات آخر 7 أيام')),
+          note: card('💚 ربح مبيعات الشهر').querySelector('.kpi-s').textContent, day: d.totalProfit, dayRev: d.totalRevenue, an: num(document.getElementById('analysisSummaryTable').rows[9].cells[1].textContent),
+          log: num(document.getElementById('totalProfit').textContent), logNote: document.getElementById('totalPostNote').textContent, dl: !!document.querySelector('#dashDeliveryBox > .dl-list .dl-row'), dlTxt: (document.querySelector('#dashDeliveryBox > .dl-prep') || {}).textContent || '',
+          pipe: pipe.some(x => x.includes(s.status) && x.includes(sfmt(1000))), cash: computeCash().balance }; };
+      out.prep = snap(); s.status = 'تسليم'; out.ship = snap(); s.status = 'تحصيل'; out.got = snap(); s.status = 'منتهي'; out.done = snap(); s.status = 'تسليم'; out.back = snap();
+      return out; }""")
+    keys = ('month', 'net', 'week', 'day', 'an', 'log')
+    check('📦 «تجهيز» و«تسليم»: صفر في كل الأرقام (الشهر، الصافي، الأسبوع، التقويم، التحليل، السجل)', all(r[k][x] == 0 for k in ('prep', 'ship', 'back') for x in keys + ('weekSales', 'dayRev')), r)
+    check('📦 وموجودة في «مواعيد التسليم» بربحها 400، والكارت والسجل بيقولوا «مؤكد لسه ما اتسلّمش»', all(r[k]['dl'] and '400' in r[k]['dlTxt'] and 'لسه ما اتسلّمش' in r[k]['note'] and 'لسه ما اتسلّمش' in r[k]['logNote'] for k in ('prep', 'ship')), r)
+    check('📦 أول ما العميل يستلم («تحصيل» ثم «منتهي»): 400 ربح و1000 مبيعات في كل الأماكن، وخرجت من مواعيد التسليم', all(r[k][x] == 400 for k in ('got', 'done') for x in keys) and all(r[k]['weekSales'] == 1000 and r[k]['dayRev'] == 1000 and not r[k]['dl'] and 'لسه ما اتسلّمش' not in r[k]['note'] + r[k]['logNote'] for k in ('got', 'done')), r)
+    check('📦 «خط البيع والتحصيل» في التحليل لسه بيعرض كل المراحل، والخزنة على قاعدتها القديمة (الـ 1000 بتدخل عند «منتهي» بس)', all(r[k]['pipe'] for k in ('prep', 'ship', 'got', 'done')) and all(abs(r[k]['cash'] - r['prep']['cash']) < 1e-6 for k in ('ship', 'got', 'back')) and abs(r['done']['cash'] - r['prep']['cash'] - 1000) < 1e-6, r)
+    check('📦 من غير أخطاء', not errs, errs)
     await ctx.close()
 
 async def t_dl_copy(b):
@@ -1543,6 +1574,7 @@ async def t_unconfirmed_out(b):
       DATA.sales.push(mk('qNew', 'لم يتم التأكيد'));
       DATA.sales.push(mk('qNew2', 'لم يتم التأكيد', { mode:'ready', bottle:'30 مل', qty:1, salePrice:150, profit:90, status:'تسليم' }));
       DATA.sales.push(mk('qConf', 'تم التأكيد', { deliveryDays: 4, salePrice:200, profit:120, mode:'ready', bottle:'30 مل', qty:1 }));
+      DATA.sales.push(mk('qDone', 'تم التأكيد', { status:'تحصيل', salePrice:200, profit:120, mode:'ready', bottle:'30 مل', qty:1 }));
       saveData(DATA); showTab('dashboard'); renderDashboard();
       const d1 = getDaySalesSummary(t);
       out.dProf = d1.totalProfit - d0.totalProfit; out.dRev = d1.totalRevenue - d0.totalRevenue;
@@ -1557,7 +1589,7 @@ async def t_unconfirmed_out(b):
       out.sumBeforeList = !!(sum && sum.nextElementSibling && sum.nextElementSibling.classList.contains('dl-list'));
       out.mainPrep = (document.querySelector('#dashDeliveryBox > .dl-prep') || {}).textContent || '';
       return out; }""")
-    check('⏳ «لم يتم التأكيد» مش داخل في ربح/مبيعات اليوم والشهر — المؤكد بس (120 / 200)، والكاش ما اتحركش', abs(r['dProf'] - 120) < 1e-6 and abs(r['dRev'] - 200) < 1e-6 and r['cashSame'], r)
+    check('⏳ «لم يتم التأكيد» مش داخل في ربح/مبيعات اليوم والشهر — المؤكد اللي اتسلّم بس (120 / 200)، والكاش ما اتحركش', abs(r['dProf'] - 120) < 1e-6 and abs(r['dRev'] - 200) < 1e-6 and r['cashSame'], r)
     check('⏳ كارت الشهر وإجمالي السجل بيقولوا إن فيه غير مؤكد مش محسوب', 'غير مؤكد' in r['kpi'] and 'غير مؤكد' in r['logNote'], r['logNote'])
     check('📊 فوق قايمة «لسه ما اتأكدتش» ملخص: إجمالي المبيعات 500 والربح 340 وطلبين', r['sumBeforeList'] and '500' in r['sumTxt'] and '340' in r['sumTxt'] and 'إجمالي المبيعات' in r['sumTxt'] and 'الربح المتوقع' in r['sumTxt'], r['sumTxt'][:200])
     check('🍶 الملخص فيه البلي (10 عبوات 4.5 مل) للي في «تجهيز» بس، وكارت تجهيز المؤكد ما دخلوش', 'البلي' in r['sumTxt'] and '4.5 مل: 10' in r['sumTxt'] and '4.5 مل: 10' not in r['mainPrep'], r)
@@ -2400,7 +2432,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
