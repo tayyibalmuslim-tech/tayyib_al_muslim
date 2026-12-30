@@ -2627,7 +2627,7 @@
 
   <!-- ===== SALES LOG TAB ===== -->
   <div class="tab" id="tab-wa"><div id="waBox"></div></div>
-  <div class="tab" id="tab-chats"><div id="chPeople"></div><div id="chStyles"></div><div id="chBox"></div></div>
+  <div class="tab" id="tab-chats"><div id="chPeople"></div><div id="chStyles"></div><div id="chEval"></div><div id="chBox"></div></div>
 
   <div class="tab" id="tab-market"><div id="mkBox"></div></div>
 
@@ -17797,6 +17797,9 @@ function _waCard(o){
   h += b(`waAct(${o.id},'cancel')`, '❌ إلغاء');
   return h + b(`waChat('${/^\+?\d+$/.test(o.phone) ? o.phone : ''}')`, '💬 المحادثة') + '</div></div>';
 }
+/** 📝 إنت سألت العميل ورد عليك: البوت جهّز رد، ومش هيتبعت غير لما توافق (من هنا أو من واتساب) */
+function _waDraft(x){ let l = []; try{ l = JSON.parse(x.texts || '[]'); }catch(e){} return `<div class="wa-rec"><div>🙋 إنت سألته: ${_uiEsc(x.ask)}</div><div>👤 رد: ${_uiEsc(x.said)}</div><b>🤖 البوت هيبعتله:</b>${l.map(t => `<div style="white-space:pre-line">${_uiEsc(String(t).replace(/^\[صورة\]\s*/, '🖼 (مع صورة) '))}</div>`).join('')}<div class="wa-btns"><button type="button" class="btn small" onclick="waDraft(${Number(x.draft)},'yes')">✅ ابعتها</button><button type="button" class="btn small secondary" onclick="waDraft(${Number(x.draft)},'no')">❌ لأ، هرد أنا</button></div></div>`; }
+function waDraft(id, a){ return _waDo(async () => { const x = await waCall(`/api/draft/${id}/${a}`, {}); uiToast(x.say || 'خلاص الرد ده اتنفّذ', x.ok ? 'ok' : 'warn'); await waLoad(true); }); }
 function waToShip(){ return !_wa ? [] : _wa.orders.filter(o => o.status === 'confirmed' && !o.tracking && _waVia(o, waSaleOf(o.id)) === 'company'); }
 function renderWa(){
   const box = document.getElementById('waBox'); if(!box) return;
@@ -17812,7 +17815,7 @@ function renderWa(){
       <div class="wa-line muted">الشهر ده: ${_waInt(u.monthReplies)} رد · كلود ≈ ${u.monthUsd.toFixed(2)} دولار (واتساب بيتحسب لوحده)</div>
       <div class="wa-btns"><button type="button" class="btn small secondary" onclick="waSettings()">⚙️ إعدادات البوت</button>${ship.length ? `<button type="button" class="btn small secondary" onclick="waSheet()">📄 شيت الشحن (${ship.length})</button>` : ''}</div></div>`
     + (odd.length ? sec('⚠️ اتلغت في واتساب والبيعة لسه شغالة', odd, '') : '') + sec('🧾 راجع التحويل', rev, 'مفيش تحويلات مستنية مراجعة ✅')
-    + `<div class="card"><h2>🙋 عملاء محتاجينك (${hum.length})</h2>${hum.length ? hum.filter(x => /^\+?\d+$/.test(x.phone)).map(x => `<div class="wa-card"><div class="wa-top"><b>${_uiEsc(x.name || 'عميل')}</b><span class="muted">${_uiEsc(waTime(x.last_at))}</span></div><div class="wa-line">📱 <b dir="ltr">${x.phone}</b> · ${_uiEsc(x.needs_human)}</div><div class="wa-btns"><a class="btn small" href="https://wa.me/${x.phone.replace('+', '')}" target="_blank" rel="noopener">رد عليه</a><button type="button" class="btn small secondary" onclick="waChat('${x.phone}')">💬 المحادثة</button><button type="button" class="btn small secondary" onclick="waResume('${x.phone}')">🤖 رجّعه للبوت</button></div></div>`).join('') : '<p class="muted">مفيش حد مستنيك ✅</p>'}</div>`
+    + `<div class="card"><h2>🙋 عملاء محتاجينك (${hum.length})</h2>${hum.length ? hum.filter(x => /^\+?\d+$/.test(x.phone)).map(x => `<div class="wa-card"><div class="wa-top"><b>${_uiEsc(x.name || 'عميل')}</b><span class="muted">${_uiEsc(waTime(x.last_at))}</span></div><div class="wa-line">📱 <b dir="ltr">${x.phone}</b> · ${x.draft ? '📝 رد مستني موافقتك' : _uiEsc(x.needs_human)}</div>${x.draft ? _waDraft(x) : ''}<div class="wa-btns"><a class="btn small${x.draft ? ' secondary' : ''}" href="https://wa.me/${x.phone.replace('+', '')}" target="_blank" rel="noopener">رد عليه</a><button type="button" class="btn small secondary" onclick="waChat('${x.phone}')">💬 المحادثة</button><button type="button" class="btn small secondary" onclick="waResume('${x.phone}')">🤖 رجّعه للبوت</button></div></div>`).join('') : '<p class="muted">مفيش حد مستنيك ✅</p>'}</div>`
     + sec('📦 اتأكدت ومحتاجة شغل', todo, 'مفيش') + sec('⏳ مستنيين العربون', aw, 'مفيش') + (done.length ? sec('✔ خلصت', done, '') : '')
     + adReportHtml() + `<div class="card"><h2>📊 العملاء بيسألوا عن إيه (آخر 30 يوم)</h2><p>${_wa.categories.map(c => `<span class="pill" style="margin:2px">${_uiEsc(c.category)}: ${_waInt(c.n)}</span>`).join('')}</p>${(_wa.reasons || []).length ? `<p><b>ليه مترددين:</b> ${_wa.reasons.map(c => `<span class="pill" style="margin:2px">${_uiEsc(c.reason)}: ${_waInt(c.n)}</span>`).join('')}</p>` : ''}</div>`;
 }
@@ -18331,26 +18334,28 @@ const _stRate = x => { const n = x.n - x.wait; return n ? x.rep / n : 0; };
 const _stSort = l => [...l].sort((a, b) => _stRate(b) - _stRate(a) || b.orders - a.orders || a.id - b.id);
 /** الجولة خلصت لما كل شخصية شغالة توصل العدد، ومحدش من عملائها لسه في الـ12 ساعة بتوعه */
 const _stDone = s => { const a = s.list.filter(x => x.active); return a.every(x => x.n >= s.goal && !x.wait); };
+/** رسالتين بس: الفرق حقيقي ولا صدفة؟ (ثقة 95%) */
+function _stVerdict([a, b]){ const n = a.n - a.wait, m = b.n - b.wait, p = (a.rep + b.rep) / (n + m), z = Math.abs(_stRate(a) - _stRate(b)) / Math.sqrt(p * (1 - p) * (1 / n + 1 / m) || 1); return z >= 1.96 ? `🏆 «${_uiEsc(a.name)}» أحسن، والفرق أكبر من الصدفة` : '🤝 الفرق ممكن يكون صدفة. خليك على الرسالة الحالية أو كمّل التجربة'; }
 function renderStyles(){
   const box = document.getElementById('chStyles'); if(!box) return; const E = _uiEsc, I = _waInt; if(!waUrl()){ box.innerHTML = ''; return; }
   const head = b => `<div class="card"><h2>🎭 تجربة الشخصيات</h2>${b}</div>`;
   if(!_st){ box.innerHTML = head(_stErr ? `<p class="muted">${E(_stErr)}</p>` : '<p class="muted">بيحمّل…</p>'); return; }
   const act = _stSort(_st.list.filter(x => x.active)), off = _st.list.filter(x => !x.active), least = Math.min(...act.map(x => x.n)), done = _st.at && _stDone(_st), keep = act.length > 5 ? ST_KEEP[1] : act.length > 2 ? ST_KEEP[2] : 0;
-  const row = (x, i) => `<div class="wa-card"><div class="wa-top"><b>${x.active && _st.at ? `${i + 1}. ` : ''}${E(x.name)}</b><span class="muted">${x.active ? '' : 'خرجت من التجربة'}</span></div>
+  const row = (x, i) => `<div class="wa-card"><div class="wa-top"><b>${x.active && _st.at ? `${i + 1}. ` : ''}${E(x.name)}</b><span class="muted">${x.active ? '' : 'مش في التجربة'}</span></div>
       <div class="ch-row"><span>ردوا بعد السعر</span><b>${I(x.rep)} من ${I(x.n - x.wait)} · ${Math.round(_stRate(x) * 100)}%</b></div><div class="ch-bar"><i style="width:${Math.round(_stRate(x) * 100)}%"></i></div>
       <div class="ch-row"><span>بعتوا بياناتهم</span><b>${I(x.data)}</b></div><div class="ch-row"><span>طلبات · عربون</span><b>${I(x.orders)} · ${I(x.paid)}</b></div><div class="ch-row"><span>مبيعات متأكدة</span><b>${I(x.sum)} ج</b></div>${x.wait ? `<div class="wa-line muted">${I(x.wait)} لسه ما كمّلوش 12 ساعة، ومش محسوبين</div>` : ''}
       <div class="wa-btns"><button type="button" class="btn small secondary" aria-expanded="${_stOpen === x.id}" onclick="stShow(${x.id})">${_stOpen === x.id ? 'اقفل الرسالة' : '👁 الرسالة'}</button><button type="button" class="btn small secondary" onclick="stTest(${x.id})">🧪 جرّبها</button></div>
       ${_stOpen === x.id ? `<div class="wa-rec" style="white-space:pre-line">${E(x.say)}</div>${x.style ? `<p class="muted"><b>أسلوبه بعد كده:</b> ${E(x.style)}</p>` : ''}` : ''}</div>`;
   box.innerHTML = head(`${_stErr ? `<p style="color:var(--bad)">⚠️ ${E(_stErr)}</p>` : ''}
-      <div class="wa-line">الحالة: <b>${_st.on ? 'شغالة' : 'مقفولة'}</b>${_st.at ? ` · الجولة <b>${I(_st.round)}</b> · أقل شخصية وصلت <b>${I(least)}</b> من ${I(_st.goal)} عميل` : ''}</div>
-      <p class="muted">${_st.at ? 'الترتيب بنسبة اللي كتبوا حاجة بعد رسالة السعر. الأعداد الصغيرة فيها حظ كتير، فمتحكمش قبل ما الجولة تخلص.' : 'كل عميل جديد ياخد رسالة سعر بشخصية مختلفة، ويكمّل بيها. راجع الرسايل من «👁 الرسالة» قبل ما تشغّل.'}</p>
+      <div class="wa-line">الحالة: <b>${_st.on ? 'شغالة' : 'مقفولة'}</b>${_st.at ? ` · الجولة <b>${I(_st.round)}</b> · أقل رسالة وصلت <b>${I(least)}</b> من ${I(_st.goal)} عميل` : ''}</div>
+      <p class="muted">${_st.at ? 'الترتيب بنسبة اللي كتبوا حاجة بعد رسالة السعر. الأعداد الصغيرة فيها حظ كتير، فمتحكمش قبل ما الجولة تخلص.' : 'العملاء الجداد بيتقسموا بالتساوي على الرسايل اللي في التجربة، وكل عميل بيكمّل برسالته. راجع الرسايل من «👁 الرسالة» قبل ما تشغّل.'}</p>
       <div class="wa-btns"><button type="button" class="btn ${_st.on ? 'secondary' : ''}" onclick="stToggle()">${_st.on ? '⏸ وقّف التجربة' : '▶️ شغّل التجربة'}</button><button type="button" class="btn secondary" onclick="stLoad()">🔄 تحديث</button>${done && keep ? `<button type="button" class="btn" onclick="stNext(${keep})">🏁 كمّل بأحسن ${keep}</button>` : ''}</div>
-      ${act.map(row).join('')}${off.map(row).join('')}`);
+      ${done && act.length === 2 ? `<p><b>${_stVerdict(act)}</b></p>` : ''}${act.map(row).join('')}${off.length ? `<details${off.some(x => x.id === _stOpen) ? ' open' : ''}><summary>رسايل تانية مش في التجربة (${I(off.length)})</summary>${off.map(row).join('')}</details>` : ''}`);
 }
 async function stLoad(){ if(!waUrl()){ _st = null; renderStyles(); return; } try{ _st = await _chCall('/api/styles', {}); _stErr = ''; }catch(e){ _stErr = e.message; } renderStyles(); }
 function stShow(id){ _stOpen = _stOpen === id ? 0 : id; renderStyles(); }
 function stToggle(){ return _waDo(async () => {
-  const on = !_st.on; if(!await uiConfirm(on ? 'تشغّل تجربة الشخصيات؟\nمن دلوقتي كل عميل جديد هياخد رسالة سعر بشخصية مختلفة. العملاء القدام مش هيتغيّر عليهم حاجة.' : 'توقف التجربة؟\nالعملاء الجداد هياخدوا الرسالة الحالية، واللي بدأ بشخصية هيكمّل بيها. النتايج محفوظة.')) return;
+  const on = !_st.on; if(!await uiConfirm(on ? 'تشغّل تجربة الشخصيات؟\nمن دلوقتي العملاء الجداد هيتقسموا على رسايل السعر اللي في التجربة. العملاء القدام مش هيتغيّر عليهم حاجة.' : 'توقف التجربة؟\nالعملاء الجداد هياخدوا الرسالة الحالية، واللي بدأ بشخصية هيكمّل بيها. النتايج محفوظة.')) return;
   _st = await _chCall('/api/styles', { on }); renderStyles(); uiToast(on ? '🎭 التجربة اشتغلت' : 'التجربة وقفت', 'ok');
 }); }
 function stTest(id){ return _waDo(async () => { await _chCall('/api/styles', { test:id }); uiToast('ابعت «الأسعار» من رقم التجربة، وهيرد بالشخصية دي', 'ok'); }); }
@@ -18358,7 +18363,31 @@ function stNext(k){ return _waDo(async () => {
   const best = _stSort(_st.list.filter(x => x.active)).slice(0, k); if(!await uiConfirm(`تكمّل بأحسن ${k}؟\n${best.map(x => `${x.name}: ${Math.round(_stRate(x) * 100)}%`).join('\n')}\nالباقي هيخرج من التجربة، ونتايجه محفوظة.`)) return;
   _st = await _chCall('/api/styles', { active:best.map(x => x.id), goal: k === 5 ? ST_GOAL2 : _st.goal * 3 }); renderStyles(); uiToast(`الجولة ${_st.round} بدأت`, 'ok');
 }); }
-document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderPeople(); cpLoad(); renderStyles(); stLoad(); renderChats(); chLoad(); });
+// ════════ 🧪 اختبار البوت الثابت: نفس الحالات بكلود الحقيقي على كل نسخة. السيرفر بيشغّل 4 في كل نداء، ومفيش رسايل بتروح لعملاء ════════
+let _ev = null, _evErr = '', _evRun = false;
+function renderEval(){
+  const box = document.getElementById('chEval'); if(!box) return; if(!waUrl()){ box.innerHTML = ''; return; } const E = _uiEsc, I = _waInt, head = b => `<div class="card"><h2>🧪 اختبار البوت</h2>${b}</div>`;
+  if(!_ev){ box.innerHTML = head(`<p class="muted">${_evErr ? E(_evErr) : 'بيحمّل…'}</p>`); return; }
+  const x = _ev.last, n = x ? x.ok + x.fails.length : 0, bad = x ? [...x.fails].sort((a, b) => b.s - a.s) : [], hard = bad.filter(f => f.s === 5).length;
+  box.innerHTML = head(`<p class="muted">${I(_ev.total)} تجربة بكلود الحقيقي على رسايل شبه رسايل عملائك. مفيش حاجة بتتبعت لحد. شغّله بعد كل نسخة جديدة، وبيصرف حاجة بسيطة من رصيد كلود.</p>
+    ${_evErr ? `<p style="color:var(--bad)">⚠️ ${E(_evErr)}</p>` : ''}
+    ${x ? `<div class="wa-line">النسخة <b dir="ltr">${E(x.ver)}</b> · ${E(waTime(x.at))}${x.done ? '' : ' · <b>لسه ما كملش</b>'}</div><div class="ch-row"><span>نجح</span><b>${I(x.ok)} من ${I(n)}</b></div><div class="ch-bar"><i style="width:${Math.round(n / _ev.total * 100)}%"></i></div>
+      ${x.done ? `<p><b>${hard ? `🔴 ${I(hard)} غلطة خطيرة. متشغّلش النسخة دي على العملاء قبل ما تتصلح` : bad.length ? '🟡 مفيش غلطات خطيرة، بس في حاجات تتراجع' : '🟢 كله نجح'}</b></p>` : ''}${x.blocked ? `<p class="muted">الفلتر منع ${I(x.blocked)} رد، يعني العميل مش هيشوفهم</p>` : ''}` : '<p>لسه ما اتشغّلش على النسخة دي.</p>'}
+    <div class="wa-btns"><button type="button" class="btn" ${_evRun ? 'disabled' : ''} onclick="evRun()">${_evRun ? `بيجرّب… ${I(n)} من ${I(_ev.total)}` : x ? '🔁 شغّله تاني' : '▶️ شغّل الاختبار'}</button>${bad.length && !_evRun ? '<button type="button" class="btn secondary" onclick="evCopy()">📋 انسخ الغلطات</button>' : ''}</div>
+    ${bad.map(f => `<div class="wa-card"><div class="wa-top"><b>${f.s === 5 ? '🔴' : '🟡'} ${E(f.n)}</b></div><div class="wa-line">👤 ${E(f.q)}</div><div class="wa-line">❌ ${E(f.why)}</div>${f.reply ? `<div class="wa-line muted">🤖 ${E(f.reply)}${f.blocked ? ' (الفلتر منعه)' : ''}</div>` : ''}</div>`).join('')}`);
+}
+async function evLoad(){ if(!waUrl() || _evRun){ renderEval(); return; } try{ _ev = await _chCall('/api/eval', {}); _evErr = ''; }catch(e){ _ev = null; _evErr = e.message; } renderEval(); }
+async function evRun(){
+  if(_evRun || !_ev) return; _evRun = true; _evErr = ''; let from = 0, miss = 0; _ev.last = null; renderEval();
+  while(true){
+    try{ _ev = await _chCall('/api/eval', { from }); from = _ev.last.next; miss = 0; if(_ev.last.done) break; }
+    catch(e){ if(++miss > 2){ _evErr = `وقف في النص: ${e.message}`; break; } await new Promise(r => setTimeout(r, 2500 * miss)); }
+    renderEval();
+  }
+  _evRun = false; renderEval(); if(!_evErr) uiToast(_ev.last.fails.length ? `خلص: ${_ev.last.fails.length} محتاجين مراجعة` : '🟢 كله نجح', _ev.last.fails.length ? 'warn' : 'ok');
+}
+function evCopy(){ const x = _ev.last; return uiCopy(`نتيجة اختبار البوت ${x.ver}: ${x.ok} نجح من ${x.ok + x.fails.length}\n\n` + x.fails.map((f, i) => `${i + 1}) [خطورة ${f.s}] ${f.n}\nالعميل: ${f.q}\nالمشكلة: ${f.why}${f.reply ? `\nالرد: ${f.reply}${f.blocked ? ` (الفلتر منعه: ${f.blocked})` : ''}` : ''}`).join('\n\n'), '📋 غلطات الاختبار'); }
+document.querySelector('.tabBtn[data-tab="chats"]').addEventListener('click', () => { renderPeople(); cpLoad(); renderStyles(); stLoad(); renderEval(); evLoad(); renderChats(); chLoad(); });
 </script>
 <script>
 // ════════ 📰 v66: دراسة السوق — أعداد «نشرة سوق العطور» ════════
