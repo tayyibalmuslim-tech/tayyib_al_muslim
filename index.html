@@ -11,6 +11,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="طيب المسلم">
+<script>
+/* 🆕 مساحتين لنفس التطبيق: العادي (بياناتك الأساسية) و ‎?new=1‎ (نسخة جديدة بدأت من الصفر بنفس الأنظمة).
+   كل مفتاح تخزين في النسخة الجديدة بياخد بادئة لوحده، فمستحيل نسخة تقرا أو تكتب بيانات التانية.
+   المشترك بس: تسجيل الدخول والقفل، اسم الجهاز، والوضع الليلي. */
+var SPACE = (function(){ try{ return new URLSearchParams(location.search).has('new') ? 'new' : ''; }catch(e){ return ''; } })();
+var SPACE_PREFIX = 'tayyib@new:';
+var SPACE_DOC = '_space_new';   // مستند النسخة الجديدة في السحابة (بيبدأ بـ _ عشان البحث التلقائي عن بيانات الأساسية يتخطاه)
+var SPACE_SHARED = ['tayyib_theme','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active','tayyib_device_id','tayyib_device_name'];
+function spaceKey(k){ return (SPACE && SPACE_SHARED.indexOf(k) < 0) ? SPACE_PREFIX + k : k; }
+var _LS_NEW = {
+  getItem:function(k){ return localStorage.getItem(spaceKey(k)); },
+  setItem:function(k, v){ localStorage.setItem(spaceKey(k), v); },
+  removeItem:function(k){ localStorage.removeItem(spaceKey(k)); }
+};
+Object.defineProperty(window, 'LS', { get:function(){ return SPACE ? _LS_NEW : window.localStorage; } });
+if(SPACE){
+  document.documentElement.dataset.space = SPACE;
+  document.title = 'نسخة جديدة — طيب المسلم';
+  document.querySelector('link[rel=manifest]').href = 'manifest-new.webmanifest';
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'طيب — جديدة';
+}
+</script>
 <script>try{ if(localStorage.getItem('tayyib_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; }catch(e){}</script>
 <!-- 🔤 خط IBM Plex Sans Arabic — بيتحمّل من غير ما يوقف الصفحة، ومن غير نت بيستخدم خط الجهاز -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1515,6 +1537,15 @@
   }
 
 </style>
+<style>
+  /* 🆕 النسخة الجديدة: لون مختلف عشان ما تتلخبطش مع الأساسية */
+  .space-tag{display:none;}
+  html[data-space] .space-tag{display:inline-block; font-size:12px; font-weight:600; line-height:1.5; padding:1px 9px; border-radius:99px; background:#d9f0ef; color:#124e54; vertical-align:middle; white-space:nowrap;}
+  html[data-space]{--brand:#1f6f78; --brand-strong:#16545b; --brand-soft:#e0f0f1; --brand-ring:rgba(31,111,120,.22);}
+  html[data-space][data-theme="dark"]{--brand:#6fc3cb; --brand-strong:#93d6dc; --brand-soft:#17363a; --brand-ring:rgba(111,195,203,.28);}
+  html[data-space] header{background:#16545b !important;}   /* على الموبايل الاسم مخفي، فاللون هو العلامة */
+  .space-note{background:var(--warn-soft); color:var(--warn); border:1px solid var(--warn-line); border-radius:10px; padding:10px 12px; margin:10px 0; line-height:1.8;}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add('auth-locked');</script>
@@ -1574,7 +1605,7 @@
   <div class="hdr-brand">
     <div class="hdr-logo" aria-hidden="true">🌿</div>
     <div class="hdr-titles">
-      <h1>طيب المسلم</h1>
+      <h1>طيب المسلم <span class="space-tag">نسخة جديدة</span></h1>
       <div class="sub" id="hdrTabTitle">الرئيسية</div>
     </div>
   </div>
@@ -1587,6 +1618,7 @@
       <button type="button" role="menuitem" id="menuThemeBtn" onclick="toggleAccountMenu(); toggleTheme()"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg><span>الوضع الليلي</span></button>
       <button type="button" role="menuitem" onclick="toggleAccountMenu(); lockApp('', true)"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>اقفل التطبيق دلوقتي</button>
       <button type="button" role="menuitem" onclick="toggleAccountMenu(); showTab('sync')"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg>المزامنة والنسخ الاحتياطية</button>
+      <button type="button" role="menuitem" id="menuSpaceBtn" onclick="switchSpace()"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>افتح النسخة الجديدة (من الصفر)</span></button>
       <button type="button" role="menuitem" onclick="toggleAccountMenu(); authLogout()"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>تسجيل خروج</button>
     </div>
   </div>
@@ -3953,20 +3985,22 @@ const BACKUP_KEY = "tayyib_auto_backup";
 
 // محاولة استرجاع بيانات قديمة من مفاتيح سابقة
 function tryRecoverOldData(){
+  if(SPACE) return null;   // 🆕 النسخة الجديدة بتبدأ فاضية ومابتدوّرش على بيانات قديمة
   try {
     // أولاً: دور على مفاتيح قديمة معروفة
     for(const key of OLD_KEYS){
-      const raw = localStorage.getItem(key);
+      const raw = LS.getItem(key);
       if(raw && raw.length > 100){
         try { JSON.parse(raw); return { key, data: raw }; } catch(e){}
       }
     }
     // ثانياً: دور على أي مفتاح فيه بيانات تشبه بيانات التطبيق
-    for(let i=0; i<localStorage.length; i++){
-      const key = localStorage.key(i);
+    for(let i=0; i<LS.length; i++){
+      const key = LS.key(i);
+      if(key.startsWith(SPACE_PREFIX)) continue;   // بيانات النسخة الجديدة مش بيانات قديمة
       if(key === STORAGE_KEY || key === BACKUP_KEY || key.startsWith('tayyib_last') || key.startsWith('tayyib_auto')) continue;
       try {
-        const raw = localStorage.getItem(key);
+        const raw = LS.getItem(key);
         if(raw && raw.length > 500){
           const obj = JSON.parse(raw);
           if(obj && (obj.oils || obj.bottles || obj.sales || obj.customers)){
@@ -3983,7 +4017,7 @@ function tryRecoverOldData(){
 // بيتاخد نسخة تلقائي: عند فتح التطبيق، وقبل أي تحديث/دمج جاي من السحابة، وقبل أي استرجاع.
 // بيحتفظ بآخر 40 نسخة مختلفة، وتقدر تسترجع أو تنزّل أي واحدة كملف.
 const BACKUP_SLOTS_KEY = 'tayyib_backup_slots';   // النظام القديم (بيتنقل لـ IndexedDB مرة واحدة)
-const SNAP_DB_NAME = 'tayyib_snapshots_db', SNAP_STORE = 'snaps', SNAP_MAX = 40;
+const SNAP_DB_NAME = 'tayyib_snapshots_db' + (SPACE ? '_' + SPACE : ''), SNAP_STORE = 'snaps', SNAP_MAX = 40;
 let _lastSnapJson = null;
 
 function _snapDb(){
@@ -4021,32 +4055,32 @@ function _countSales(json){ try{ return (JSON.parse(json).sales||[]).length; }ca
 // نسخة احتياطية من حالة معينة (بيرجع Promise، بس محدش محتاج يستناه)
 function snapshotLocal(reason, json){
   try{
-    json = json || localStorage.getItem(STORAGE_KEY);
+    json = json || LS.getItem(STORAGE_KEY);
     if(!json || json.length <= 200 || json === _lastSnapJson) return Promise.resolve();
     _lastSnapJson = json;
     const devName = (typeof getDeviceName==='function') ? getDeviceName() : '';
     return snapAdd({ time: Date.now(), reason: reason||'نسخة تلقائية', device: devName, sales: _countSales(json), size: json.length, json })
-      .catch(e=>{ console.warn('IndexedDB مش متاح — نسخة واحدة في localStorage:', e); try{ localStorage.setItem(BACKUP_KEY, json); localStorage.setItem('tayyib_backup_time', String(Date.now())); }catch(e2){} });
+      .catch(e=>{ console.warn('IndexedDB مش متاح — نسخة واحدة في localStorage:', e); try{ LS.setItem(BACKUP_KEY, json); LS.setItem('tayyib_backup_time', String(Date.now())); }catch(e2){} });
   }catch(e){ return Promise.resolve(); }
 }
 
 // نقل النسخ القديمة (3 نسخ في localStorage) لـ IndexedDB مرة واحدة — وتوفير مساحة
 async function migrateLegacyBackupSlots(){
-  if(localStorage.getItem('tayyib_slots_migrated')) return;
+  if(LS.getItem('tayyib_slots_migrated')) return;
   try{
-    let slots = []; try{ slots = JSON.parse(localStorage.getItem(BACKUP_SLOTS_KEY)) || []; }catch(e){}
+    let slots = []; try{ slots = JSON.parse(LS.getItem(BACKUP_SLOTS_KEY)) || []; }catch(e){}
     for(const s of slots){ if(s && s.json) await snapAdd({ time: s.time||Date.now(), reason:'نسخة من النظام القديم', device:'', sales:_countSales(s.json), size:s.json.length, json:s.json }); }
-    localStorage.removeItem(BACKUP_SLOTS_KEY);
-    localStorage.setItem('tayyib_slots_migrated', '1');
+    LS.removeItem(BACKUP_SLOTS_KEY);
+    LS.setItem('tayyib_slots_migrated', '1');
   }catch(e){ console.warn('نقل النسخ القديمة فشل (هيتعاد المرة الجاية):', e); }
 }
 
 function autoBackup(){
   try {
-    const current = localStorage.getItem(STORAGE_KEY);
+    const current = LS.getItem(STORAGE_KEY);
     if(!current || current.length <= 200) return;
     // نسخة واحدة سريعة في localStorage (لزرار «استرجاع آخر نسخة»)
-    try{ localStorage.setItem(BACKUP_KEY, current); localStorage.setItem('tayyib_backup_time', String(Date.now())); }catch(e){}
+    try{ LS.setItem(BACKUP_KEY, current); LS.setItem('tayyib_backup_time', String(Date.now())); }catch(e){}
     migrateLegacyBackupSlots().then(()=> snapshotLocal('نسخة تلقائية عند فتح التطبيق', current));
   } catch(e){}
 }
@@ -4088,7 +4122,7 @@ async function downloadBackupSlot(id){
     const blob = new Blob([slot.json], { type:'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    { const _d = new Date(slot.time); a.download = 'tayyib-backup-' + localDateStr(_d) + '-' + String(_d.getHours()).padStart(2,'0') + '-' + String(_d.getMinutes()).padStart(2,'0') + '.json'; }
+    { const _d = new Date(slot.time); a.download = 'tayyib-backup-' + (SPACE ? 'new-' : '') + localDateStr(_d) + '-' + String(_d.getHours()).padStart(2,'0') + '-' + String(_d.getMinutes()).padStart(2,'0') + '.json'; }
     a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
   }catch(e){ alert('فشل التنزيل: '+e.message); }
 }
@@ -4096,9 +4130,9 @@ async function downloadBackupSlot(id){
 // استرجاع من النسخة الاحتياطية السريعة
 async function restoreAutoBackup(){
   try {
-    const backup = localStorage.getItem(BACKUP_KEY);
+    const backup = LS.getItem(BACKUP_KEY);
     if(!backup){ alert('مفيش نسخة احتياطية سريعة محفوظة — استخدم سجل النسخ اللي فوق.'); return; }
-    const time = localStorage.getItem('tayyib_backup_time');
+    const time = LS.getItem('tayyib_backup_time');
     const timeStr = time ? new Date(Number(time)).toLocaleString('ar-EG') : 'غير معروف';
     if(!await uiConfirm('هترجع للنسخة الاحتياطية السريعة من: '+timeStr+'\nمتأكد؟')) return;
     restoreDataJSON(backup, 'قبل الاسترجاع من النسخة السريعة');
@@ -4126,6 +4160,18 @@ function modeLabel(m){ return ({scratch:'من الصفر', aged:'من تعتيق
 // 🔒 كانت هنا قايمة عملاء حقيقية (أسماء وتليفونات) — اتشالت من الكود عشان المستودع علني.
 // العملاء بييجوا من بياناتك المتزامنة في السحابة أو من استيراد نسخة احتياطية.
 const SEED_CUSTOMERS = [];
+
+// 🆕 النسخة الجديدة: كل الأرقام صفر، ونظام «حساب لله» شغال من أول عملية.
+// الأرقام التعريفية ثابتة عشان لو جهازين بدأوا مع بعض الحسابات ما تتكررش في الدمج.
+const SPACE_START = '2026-01-01';
+function spaceDefaults(d){
+  const acc = (id, name, x) => Object.assign({ id, name, contribution:0, withdrawn:0, earned:0, moves:[] }, x);
+  d._space = SPACE;
+  d.shareholders.sectionA = [ acc('acc_owner', 'مازن', { _linkedTo:'owner' }), acc('acc_allah', 'العزيز') ];
+  d.shareholders.sectionB.investorRemoved = true; d.shareholders.sectionB.investor.active = false; d._investorRemoved_v27 = true;
+  d.shareholders.charity = { partnerId:'acc_allah', startDate:SPACE_START, fixedPct:10, past:[] };
+  return d;
+}
 
 function defaultData(){
   // 🔒 البيانات الافتراضية فاضية عن قصد: مفيش أي أرقام أو أسماء أو أسعار حقيقية جوه الكود.
@@ -4196,7 +4242,8 @@ function defaultData(){
     sectionB: { investor: { name:"المستثمر", contribution:0 }, owner: { name:"مازن" } }
   };
 
-  return { bottles, oils, materials, equipment, supplies, baliTypes, bali, baliMixes, baliBatches, standTypes, standBatches, readyPerfumes, customers, agingTypes, agingUnits, sales: [], shareholders, expenses: [], cashAdjustments: [], capitalData, debts: [], paymentEvents: [], plannedPurchases: [], woodBalance: 0, woodBalanceLog: [], stickerBalance: 0, stickerBalanceLog: [], _seedCustomersV1:true, _weightMigrated:true };
+  const _d = { bottles, oils, materials, equipment, supplies, baliTypes, bali, baliMixes, baliBatches, standTypes, standBatches, readyPerfumes, customers, agingTypes, agingUnits, sales: [], shareholders, expenses: [], cashAdjustments: [], capitalData, debts: [], paymentEvents: [], plannedPurchases: [], woodBalance: 0, woodBalanceLog: [], stickerBalance: 0, stickerBalanceLog: [], _seedCustomersV1:true, _weightMigrated:true };
+  return SPACE ? spaceDefaults(_d) : _d;
 }
 
 function migrate(d){
@@ -4296,7 +4343,7 @@ function migrate(d){
   // إضافة أي مستلزمات جديدة (مثل مكوّنات الاستندات) لمن لديه بيانات قديمة بدون حذف ما أضافه المستخدم
   Object.keys(def.supplies).forEach(name=>{ if(!d.supplies[name]) d.supplies[name] = def.supplies[name]; });
   if(!d.baliTypes) d.baliTypes = def.baliTypes;
-  if(!d.baliTypes["15 مل"]) d.baliTypes["15 مل"] = 12;
+  if(!d.baliTypes["15 مل"] && !(SPACE && d.baliTypes["15 مل"] === 0)) d.baliTypes["15 مل"] = 12;
   if(!d.bali) d.bali = def.bali;
   if(!d.baliMixes) d.baliMixes = [];
   if(!d.baliBatches) d.baliBatches = [];
@@ -4515,7 +4562,7 @@ function migrate(d){
 function loadData(){
   _checkLocalBaseAtLoad();   // 📱 v55
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = LS.getItem(STORAGE_KEY);
     if(raw){
       try{
         const d = migrate(JSON.parse(raw));
@@ -4556,7 +4603,7 @@ function loadData(){
 var LOCAL_META_KEY = 'tayyib_local_meta';
 var _INSTANCE_ID = Math.random().toString(36).slice(2, 10);
 var _instSeq = 0, _instReady = false, _myWriter = null, _myLastJSON = null;
-function _readLocalMeta(){ try{ return JSON.parse(localStorage.getItem(LOCAL_META_KEY) || 'null'); }catch(e){ return null; } }
+function _readLocalMeta(){ try{ return JSON.parse(LS.getItem(LOCAL_META_KEY) || 'null'); }catch(e){ return null; } }
 function _otherInstanceWrote(){
   if(!_instReady) return false;
   const m = _readLocalMeta();
@@ -4565,13 +4612,13 @@ function _otherInstanceWrote(){
 function _afterMainWrite(json){
   _myWriter = _INSTANCE_ID + ':' + (++_instSeq);
   _myLastJSON = json;
-  const br = localStorage.getItem('tayyib_sync_base_rev');
-  try{ localStorage.setItem(LOCAL_META_KEY, JSON.stringify({ w:_myWriter, r: br === null ? null : Number(br), t: Date.now() })); }catch(e){}
+  const br = LS.getItem('tayyib_sync_base_rev');
+  try{ LS.setItem(LOCAL_META_KEY, JSON.stringify({ w:_myWriter, r: br === null ? null : Number(br), t: Date.now() })); }catch(e){}
 }
 // نسخة تانية كتبت بعدنا؟ ندمج تعديلاتنا (لو فيه) مع اللي كتبته بدل ما ندوس عليه
 function _reconcileWithOtherInstance(json){
   if(!_otherInstanceWrote()) return json;
-  const other = localStorage.getItem(STORAGE_KEY);
+  const other = LS.getItem(STORAGE_KEY);
   if(!other || other === json) return json;
   try{
     const { merged, conflicts } = mergeThreeWay(_myLastJSON ? JSON.parse(_myLastJSON) : {}, JSON.parse(json), JSON.parse(other));
@@ -4588,7 +4635,7 @@ function _reconcileWithOtherInstance(json){
 function _instCatchUp(){
   if(!_otherInstanceWrote()) return true;
   try{ if(_uiBusy || isApplyingRemoteUpdate) return false; }catch(e){ return false; }   // نافذة مفتوحة → الدمج هيحصل وقت الحفظ
-  const other = localStorage.getItem(STORAGE_KEY);
+  const other = LS.getItem(STORAGE_KEY);
   if(!other) return true;
   const m = _readLocalMeta();
   try{
@@ -4601,10 +4648,10 @@ function _instCatchUp(){
 // وقت الفتح: لو البيانات المحفوظة اتكتبت على إصدار سحابة غير «القاعدة» → القاعدة ما يتوثقش فيها
 function _checkLocalBaseAtLoad(){
   try{
-    const m = _readLocalMeta(), br = localStorage.getItem('tayyib_sync_base_rev');
+    const m = _readLocalMeta(), br = LS.getItem('tayyib_sync_base_rev');
     if(!m || m.r == null || br === null || String(m.r) === br) return;
     console.warn('⚠️ البيانات على الجهاز مش متوافقة مع آخر مزامنة — هندمج مع السحابة بدل ما نرفع');
-    ['tayyib_sync_base', 'tayyib_sync_base_rev', 'tayyib_sync_base_code'].forEach(k => localStorage.removeItem(k));
+    ['tayyib_sync_base', 'tayyib_sync_base_rev', 'tayyib_sync_base_code'].forEach(k => LS.removeItem(k));
   }catch(e){}
 }
 
@@ -4612,9 +4659,9 @@ function _checkLocalBaseAtLoad(){
 let _saveFailWarned = false;
 function _writeMainLocal(json){
   json = _reconcileWithOtherInstance(json);   // 📱 v55
-  try { localStorage.setItem(STORAGE_KEY, json); _afterMainWrite(json); return true; }
+  try { LS.setItem(STORAGE_KEY, json); _afterMainWrite(json); return true; }
   catch(e){
-    try { localStorage.removeItem(BACKUP_KEY); localStorage.removeItem('tayyib_backup_slots'); localStorage.setItem(STORAGE_KEY, json); _afterMainWrite(json); return true; }
+    try { LS.removeItem(BACKUP_KEY); LS.removeItem('tayyib_backup_slots'); LS.setItem(STORAGE_KEY, json); _afterMainWrite(json); return true; }
     catch(e2){
       console.error("فشل الحفظ:", e2);
       if(!_saveFailWarned){
@@ -4633,6 +4680,10 @@ function saveData(d){ _writeMainLocal(JSON.stringify(d)); try { if(typeof schedu
 let DATA = loadData();
 _instReady = true; if(_myLastJSON === null) _myLastJSON = JSON.stringify(DATA);
 let saleMode = 'scratch';
+
+// 🆕 التنقل بين النسخة الأساسية والنسخة الجديدة
+function switchSpace(){ location.href = location.pathname + (SPACE ? '' : '?new=1'); }
+if(SPACE){ const _sb = document.querySelector('#menuSpaceBtn span'); if(_sb) _sb.textContent = 'ارجع للنسخة الأساسية'; }
 
 // ---------- tabs ----------
 document.querySelectorAll('.tabBtn').forEach(btn=>{
@@ -4682,7 +4733,7 @@ function showTab(name){
   return true;
 }
 function openGroup(g){
-  let m = {}; try{ m = JSON.parse(localStorage.getItem(GROUP_TABS_KEY) || '{}') || {}; }catch(e){}
+  let m = {}; try{ m = JSON.parse(LS.getItem(GROUP_TABS_KEY) || '{}') || {}; }catch(e){}
   const tabs = (NAV_GROUPS[g] || NAV_GROUPS.home).tabs;
   showTab(tabs.includes(m[g]) ? m[g] : tabs[0]);
 }
@@ -4701,9 +4752,9 @@ function syncNavState(){
 }
 function _rememberTab(tab){
   try{
-    localStorage.setItem(LAST_TAB_KEY, tab);
-    const m = JSON.parse(localStorage.getItem(GROUP_TABS_KEY) || '{}') || {};
-    m[TAB_GROUP[tab] || 'home'] = tab; localStorage.setItem(GROUP_TABS_KEY, JSON.stringify(m));
+    LS.setItem(LAST_TAB_KEY, tab);
+    const m = JSON.parse(LS.getItem(GROUP_TABS_KEY) || '{}') || {};
+    m[TAB_GROUP[tab] || 'home'] = tab; LS.setItem(GROUP_TABS_KEY, JSON.stringify(m));
   }catch(e){}
 }
 document.querySelectorAll('.tabBtn').forEach(btn => btn.addEventListener('click', () => {
@@ -4712,7 +4763,7 @@ document.querySelectorAll('.tabBtn').forEach(btn => btn.addEventListener('click'
 }));
 // التطبيق بيفتكر آخر تبويب
 function restoreLastTab(){
-  let t = null; try{ t = localStorage.getItem(LAST_TAB_KEY); }catch(e){}
+  let t = null; try{ t = LS.getItem(LAST_TAB_KEY); }catch(e){}
   if(t && t !== 'dashboard' && TAB_GROUP[t]) showTab(t); else syncNavState();
 }
 
@@ -4746,7 +4797,7 @@ function applyTheme(t){
 }
 function toggleTheme(){
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+  try{ LS.setItem(THEME_KEY, t); }catch(e){}
   applyTheme(t);
   if(currentTab() === 'analysis' && typeof renderAnalysisTab === 'function'){ try{ renderAnalysisTab(); }catch(e){} }
 }
@@ -5305,7 +5356,7 @@ function _saleCurrentChoices(){
 }
 // بيرجّع آخر اختيارات (نوع البيعة، المصدر، مقاس الزجاجة، التركيز)
 function _saleRestoreChoices(){
-  let v = null; try{ v = JSON.parse(localStorage.getItem(SALE_LAST_KEY) || 'null'); }catch(e){}
+  let v = null; try{ v = JSON.parse(LS.getItem(SALE_LAST_KEY) || 'null'); }catch(e){}
   if(!v) return;
   if(v.mode && v.mode !== saleMode && ['scratch','aged','bali','ready','stand'].includes(v.mode)){ try{ setSaleMode(v.mode); }catch(e){} }
   const setIf = (id, val) => {
@@ -5323,8 +5374,8 @@ function _saleSecByMark(mark){
 }
 // 📂 v46: السلة والعربون/الشحن بيفتكروا آخر حالة (مفتوح/مقفول) انت سبتهم عليها
 const SALE_SEC_KEY = 'tayyib_sale_sections';
-function _saleSecState(){ try{ return JSON.parse(localStorage.getItem(SALE_SEC_KEY) || '{}') || {}; }catch(e){ return {}; } }
-function _saleSecRemember(key, open){ try{ const st = _saleSecState(); st[key] = !!open; localStorage.setItem(SALE_SEC_KEY, JSON.stringify(st)); }catch(e){} }
+function _saleSecState(){ try{ return JSON.parse(LS.getItem(SALE_SEC_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function _saleSecRemember(key, open){ try{ const st = _saleSecState(); st[key] = !!open; LS.setItem(SALE_SEC_KEY, JSON.stringify(st)); }catch(e){} }
 // لو ما اختارتش قبل كده: مقفولين لحد ما تحتاجهم — ولو فيهم حاجة بيفضلوا مفتوحين في كل الأحوال
 function _saleCollapseOptional(){
   const cart = _saleSecByMark('⑤'), ship = _saleSecByMark('⑥'), st = _saleSecState();
@@ -5366,7 +5417,7 @@ function saleConfirmNow(){
   window.alert = m => { msgs.push(String(m == null ? '' : m)); };
   try{ confirmSale(); } finally{ window.alert = realAlert; }
   if(DATA.sales.length <= before){ msgs.forEach(m => window.alert(m)); saleLiveSchedule(); return; }
-  try{ localStorage.setItem(SALE_LAST_KEY, JSON.stringify(choices)); }catch(e){}
+  try{ LS.setItem(SALE_LAST_KEY, JSON.stringify(choices)); }catch(e){}
   _saleRestoreChoices();
   _saleCollapseOptional();
   const act = (!isSh && custId) ? { label:'＋ بيعة تانية لنفس العميل', fn:() => saleAgainFor(custId) } : null;
@@ -6602,8 +6653,8 @@ const DL_POST_KEY = 'tayyib_dl_post_closed';
 function _dlOpenNotConfirmed(s){ return s && !s.isShareholder && s.orderStatus !== 'ملغي' && !saleIsConfirmed(s) && DELIVERY_OPEN_STATUSES.includes(s.status); }
 function dlUnconfirmedSales(){ return (DATA.sales || []).filter(s => _dlOpenNotConfirmed(s) && s.orderStatus !== 'طلب التأجيل'); }
 function dlPostponedSales(){ return (DATA.sales || []).filter(s => _dlOpenNotConfirmed(s) && s.orderStatus === 'طلب التأجيل'); }
-function dlUnconfToggle(el){ try{ localStorage.setItem(DL_UNCONF_KEY, el.open ? '0' : '1'); }catch(e){} }
-function dlPostToggle(el){ try{ localStorage.setItem(DL_POST_KEY, el.open ? '0' : '1'); }catch(e){} }
+function dlUnconfToggle(el){ try{ LS.setItem(DL_UNCONF_KEY, el.open ? '0' : '1'); }catch(e){} }
+function dlPostToggle(el){ try{ LS.setItem(DL_POST_KEY, el.open ? '0' : '1'); }catch(e){} }
 async function dlConfirmFromDash(id){ await updateOrderStatus(id, 'تم التأكيد'); try{ renderDeliveryDeadlines(); }catch(e){} }
 // ❌ v56: إلغاء الطلب من «مواعيد التسليم» — نفس منطق الإلغاء الكامل (المكونات ترجع، الربح والسعر يبقوا صفر، العربون بيسأل عليه)
 async function dlCancelFromDash(id){
@@ -6730,7 +6781,7 @@ function dlUnconfirmedHtml(today){
   today = today || todayLocal();
   list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));   // الأقدم الأول
   const total = list.reduce((a, s) => a + (Number(s.salePrice) || 0), 0);
-  let closed = false; try{ closed = localStorage.getItem(DL_UNCONF_KEY) === '1'; }catch(e){}
+  let closed = false; try{ closed = LS.getItem(DL_UNCONF_KEY) === '1'; }catch(e){}
   return `<details class="dl-unconf" id="dlUnconfBox" ${closed ? '' : 'open'} ontoggle="dlUnconfToggle(this)">
     <summary>⏳ ${list.length === 1 ? 'طلب لسه ما اتأكدش' : `${list.length} طلبات لسه ما اتأكدتش`}
       <small>${list.length} مستني تأكيد · 💰 ${fmt(total)} جنيه</small></summary>
@@ -6750,7 +6801,7 @@ function dlPostponedHtml(today){
   });
   const nDue = list.filter(s => s.followUpDate && s.followUpDate <= today).length;
   const total = list.reduce((a, s) => a + (Number(s.salePrice) || 0), 0);
-  let closed = false; try{ closed = localStorage.getItem(DL_POST_KEY) === '1'; }catch(e){}
+  let closed = false; try{ closed = LS.getItem(DL_POST_KEY) === '1'; }catch(e){}
   return `<details class="dl-unconf dl-post" id="dlPostBox" ${closed ? '' : 'open'} ontoggle="dlPostToggle(this)">
     <summary>🔁 ${list.length === 1 ? 'طلب مؤجل' : `${list.length} طلبات مؤجلة`}
       <small>${[nDue ? `📞 ${nDue} لازم تكلّمه` : '', `💰 ${fmt(total)} جنيه`, 'مش محسوبة في الربح'].filter(Boolean).join(' · ')}</small></summary>
@@ -7681,7 +7732,7 @@ function onBaliStandCountChange(){
 // ════════ 🧮 v44: «استندات بالعدد» — تكتب عدد كل استند والباقي بيتحسب ════════
 // كل نوع استند = صنف بلي (عدد البلي = سعة الاستند × العدد) + إطار/تغليف من المستلزمات — وبيتسجلوا كلهم في بيعة واحدة
 const BALI_ENTRY_KEY = 'tayyib_bali_entry';
-let BALI_ENTRY = (() => { try{ return localStorage.getItem(BALI_ENTRY_KEY) === 'grid' ? 'grid' : 'normal'; }catch(e){ return 'normal'; } })();
+let BALI_ENTRY = (() => { try{ return LS.getItem(BALI_ENTRY_KEY) === 'grid' ? 'grid' : 'normal'; }catch(e){ return 'normal'; } })();
 function _bsgOn(){ return saleMode === 'bali' && BALI_ENTRY === 'grid'; }
 function _bsgSupplyAvail(def){
   const g = n => { if(!n) return Infinity; const sp = DATA.supplies[n]; return sp ? Math.max(0, Number(sp.count) || 0) : 0; };
@@ -7755,7 +7806,7 @@ function _bsgApplyMode(zero){
 function setBaliEntry(mode){
   const was = BALI_ENTRY;
   BALI_ENTRY = mode === 'grid' ? 'grid' : 'normal';
-  try{ localStorage.setItem(BALI_ENTRY_KEY, BALI_ENTRY); }catch(e){}
+  try{ LS.setItem(BALI_ENTRY_KEY, BALI_ENTRY); }catch(e){}
   if(was === 'grid' && BALI_ENTRY !== 'grid'){
     const sp = document.getElementById('salePrice'); if(sp) sp.value = '';
     const lbl = document.getElementById('salePriceLabel'); if(lbl) lbl.textContent = (typeof SALE_CART !== 'undefined' && SALE_CART.length) ? 'سعر بيع الصنف الحالي (جنيه)' : 'سعر البيع الإجمالي (جنيه)';
@@ -9955,6 +10006,7 @@ function renderShareholders(){
           ${rows ? `<tr><td><b>الإجمالي</b></td><td><b>${sfmt(_chRecvMonth)}</b> جنيه</td></tr>` : ''}
         </table>
         <p class="muted" style="font-size:max(var(--fs-min), 12px); margin-top:8px;">التنازل = نصيبه بالنظام القديم − نصيبه بالنظام الجديد، ومتسجّل لحظة كل توزيع. المصروفات بتقلله (الحساب بيشيل زي ما بياخد). وده غير نصيب حساب لله العادي كمساهم.</p>
+        ${SPACE && !sh.sectionA.some(p => p._linkedTo !== 'owner' && p.id !== _chP.id && (Number(p.contribution)||0) > 0) ? `<div class="space-note">⚠️ مفيش مساهمين برأس مال غير حساب لله ومازن. نصيب رأس المال (${fmt(_split.aPct - CHARITY_FIXED_PCT)}%) ${(Number(_chP.contribution)||0) > 0 ? 'بيروح كله لحساب لله' : 'مش بيتوزع على حد'} لحد ما تضيف مساهم برأس مال.</div>` : ''}
         ${active ? '<button class="btn secondary small" onclick="stopCharity()">⏸ إيقاف من النهارده</button>'
                  : '<button class="btn small" onclick="activateCharity()" style="background:var(--ok);">🤲 تفعيل تاني من النهارده</button>'}`;
     }
@@ -13755,10 +13807,10 @@ function exportData(){
   const blob = new Blob([JSON.stringify(DATA,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = 'نسخة_احتياطية_المخزون.json';
+  a.href = url; a.download = SPACE ? 'نسخة_احتياطية_النسخة_الجديدة.json' : 'نسخة_احتياطية_المخزون.json';
   a.click();
   URL.revokeObjectURL(url);
-  localStorage.setItem('tayyib_last_backup', String(Date.now()));
+  LS.setItem('tayyib_last_backup', String(Date.now()));
   checkBackupReminder();
 }
 async function importData(event){
@@ -13768,7 +13820,9 @@ async function importData(event){
   reader.onload = async e=>{
     try{
       const d = migrate(JSON.parse(e.target.result));
-      if(!await uiConfirm('استيراد الملف ده هيستبدل البيانات الحالية' + (syncCode ? ' على كل الأجهزة المتزامنة' : '') + '.\nهيتاخد نسخة احتياطية من الوضع الحالي الأول. تكمل؟')) return;
+      const _other = (d._space || '') !== SPACE;   // 🆕 ملف من النسخة التانية؟
+      if(SPACE) d._space = SPACE; else delete d._space;
+      if(!await uiConfirm((_other ? '⚠️ خلي بالك: الملف ده من ' + (SPACE ? 'النسخة الأساسية' : 'النسخة الجديدة') + '، وإنت فاتح ' + (SPACE ? 'النسخة الجديدة' : 'النسخة الأساسية') + '!\n\n' : '') + 'استيراد الملف ده هيستبدل البيانات الحالية' + (syncCode ? ' على كل الأجهزة المتزامنة' : '') + '.\nهيتاخد نسخة احتياطية من الوضع الحالي الأول. تكمل؟')) return;
       snapshotLocal('قبل استيراد ملف', JSON.stringify(DATA));   // v35.2
       DATA = d; _allowBigPush(); saveData(DATA);
       populateSelects(); renderInventory(); renderSalesLog(); renderAgingTab();
@@ -15324,7 +15378,7 @@ function _removeCashAdjustment_do(id){
 
 // ---------- تذكير النسخة الاحتياطية ----------
 function checkBackupReminder(){
-  const last = Number(localStorage.getItem('tayyib_last_backup')) || 0;
+  const last = Number(LS.getItem('tayyib_last_backup')) || 0;
   const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
   const due = days === null || days >= 7;
   document.querySelectorAll('[data-badge="backup"]').forEach(b => { b.hidden = !due; });
@@ -15351,7 +15405,7 @@ const FIREBASE_CONFIG = {
   measurementId: "G-WNKSFJ18WY"
 };
 let _fbDb = null;
-let syncCode = localStorage.getItem('tayyib_sync_code') || '';
+let syncCode = LS.getItem('tayyib_sync_code') || '';
 let syncUnsubscribe = null;
 let pushTimer = null;
 let isApplyingRemoteUpdate = false;
@@ -15431,35 +15485,35 @@ let _syncLastError = '';
 let _cloudHistoryDisabled = false;
 
 function getDeviceId(){
-  let id = localStorage.getItem('tayyib_device_id');
-  if(!id){ id = 'dev_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); localStorage.setItem('tayyib_device_id', id); }
+  let id = LS.getItem('tayyib_device_id');
+  if(!id){ id = 'dev_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); LS.setItem('tayyib_device_id', id); }
   return id;
 }
 function getDeviceName(){
-  let n = localStorage.getItem('tayyib_device_name');
+  let n = LS.getItem('tayyib_device_name');
   if(!n){ n = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? '📱 موبايل' : '💻 كمبيوتر'; }
   return n;
 }
 async function renameDevice(){
   const n = await uiPrompt('اسم الجهاز ده (بيظهر في المزامنة والنسخ الاحتياطية):', getDeviceName());
-  if(n && n.trim()){ localStorage.setItem('tayyib_device_name', n.trim()); renderSync(); }
+  if(n && n.trim()){ LS.setItem('tayyib_device_name', n.trim()); renderSync(); }
 }
 
 function getSyncBase(){
-  if(localStorage.getItem(SYNC_BASE_CODE_KEY) !== syncCode) return null;
-  const json = localStorage.getItem(SYNC_BASE_KEY);
+  if(LS.getItem(SYNC_BASE_CODE_KEY) !== syncCode) return null;
+  const json = LS.getItem(SYNC_BASE_KEY);
   if(json === null) return null;
-  return { json, rev: Number(localStorage.getItem(SYNC_BASE_REV_KEY))||0 };
+  return { json, rev: Number(LS.getItem(SYNC_BASE_REV_KEY))||0 };
 }
 function setSyncBase(json, rev){
   let ok = true;
   try{
-    localStorage.setItem(SYNC_BASE_KEY, json);
-    localStorage.setItem(SYNC_BASE_REV_KEY, String(rev||0));
-    localStorage.setItem(SYNC_BASE_CODE_KEY, syncCode);
+    LS.setItem(SYNC_BASE_KEY, json);
+    LS.setItem(SYNC_BASE_REV_KEY, String(rev||0));
+    LS.setItem(SYNC_BASE_CODE_KEY, syncCode);
   }catch(e){
     // المساحة مليانة: نشيل النسخة الاحتياطية القديمة المكررة ونحاول تاني
-    try{ localStorage.removeItem(BACKUP_KEY); localStorage.setItem(SYNC_BASE_KEY, json); localStorage.setItem(SYNC_BASE_REV_KEY, String(rev||0)); localStorage.setItem(SYNC_BASE_CODE_KEY, syncCode); }
+    try{ LS.removeItem(BACKUP_KEY); LS.setItem(SYNC_BASE_KEY, json); LS.setItem(SYNC_BASE_REV_KEY, String(rev||0)); LS.setItem(SYNC_BASE_CODE_KEY, syncCode); }
     catch(e2){ ok = false; console.warn('مش قادر أحفظ قاعدة المزامنة:', e2); }
   }
   lastSyncedJSON = json;
@@ -15467,7 +15521,7 @@ function setSyncBase(json, rev){
   if(ok){ try{ _writeMainLocal(JSON.stringify(DATA)); }catch(e){} }
 }
 function clearSyncBase(){
-  [SYNC_BASE_KEY, SYNC_BASE_REV_KEY, SYNC_BASE_CODE_KEY].forEach(k=>localStorage.removeItem(k));
+  [SYNC_BASE_KEY, SYNC_BASE_REV_KEY, SYNC_BASE_CODE_KEY].forEach(k=>LS.removeItem(k));
   lastSyncedJSON = '';
 }
 function hasLocalUnsyncedChanges(){
@@ -15557,7 +15611,9 @@ function fbInit(){
 // مجموعة منفصلة خاصة بتطبيق المخزون عشان متتلخبطش مع تطبيق الإنتاجية حتى لو نفس الرمز
 function syncDocRef(){
   const db = fbInit();
-  return (db && syncCode) ? db.collection('tayyib_sync').doc(syncCode) : null;
+  if(!db || !syncCode) return null;
+  if(!SPACE && syncCode === SPACE_DOC) return null;          // 🆕 الأساسية ما تكتبش في مكان الجديدة أبداً
+  return db.collection('tayyib_sync').doc(SPACE ? SPACE_DOC : syncCode);   // والجديدة ليها مكان واحد بس
 }
 
 function setSyncStatus(state, extra){
@@ -15881,12 +15937,13 @@ function showSyncToast(html){
 }
 
 function applySyncCode(){
+  if(SPACE) return;
   const inp = document.getElementById('syncCodeInput');
   const newCode = inp ? inp.value.trim() : '';
   if(!newCode){ alert('اكتب رمز المزامنة الأول.'); return; }
   if(newCode !== syncCode){ clearSyncBase(); }
   syncCode = newCode;
-  localStorage.setItem('tayyib_sync_code', syncCode);
+  LS.setItem('tayyib_sync_code', syncCode);
   startSyncListener();
   alert('تم تفعيل المزامنة بالرمز: '+syncCode+' ✅\nاكتب نفس الرمز بالظبط على الجهاز التاني.\n\nلو بيانات الجهاز مختلفة عن السحابة، هيسألك تعمل إيه قبل أي تغيير — ومفيش حاجة بتتمسح من غير نسخة احتياطية.');
 }
@@ -15894,7 +15951,7 @@ function applySyncCode(){
 function disconnectSync(){
   stopSyncListenerOnly();
   syncCode = '';
-  localStorage.removeItem('tayyib_sync_code');
+  LS.removeItem('tayyib_sync_code');
   clearSyncBase();
   setSyncStatus('off');
   alert('تم فصل المزامنة من الجهاز ده. البيانات المحفوظة محلياً زي ما هي.');
@@ -15935,13 +15992,13 @@ async function forcePullCloudToLocal(){
 // ──────── سجل نسخ في السحابة (احتياطي لو الجهازين حصلهم حاجة) ────────
 async function saveCloudHistory(ref, json, rev, reason, force){
   if(_cloudHistoryDisabled || !ref || !json) return;
-  const lastT = Number(localStorage.getItem('tayyib_cloud_hist_time'))||0;
+  const lastT = Number(LS.getItem('tayyib_cloud_hist_time'))||0;
   if(!force && Date.now() - lastT < 30*60*1000) return;   // نسخة كل نص ساعة على الأكثر
   try{
     const _id = String(Date.now());
     const payload = await cloudPayload(json, true);
     await ref.collection('history').doc(_id).set({ ...payload, rev: rev||0, time: Number(_id), deviceName: getDeviceName(), reason: reason||'نسخة دورية' });
-    localStorage.setItem('tayyib_cloud_hist_time', _id);
+    LS.setItem('tayyib_cloud_hist_time', _id);
     pruneCloudHistory(ref, _id);
   }catch(e){
     console.warn('سجل السحابة مش متاح (غالباً قواعد Firestore):', e);
@@ -16021,7 +16078,7 @@ window.addEventListener('online', ()=>{ if(syncCode){ if(!syncUnsubscribe) start
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && syncCode && hasLocalUnsyncedChanges()) schedulePush(); });
 setInterval(()=>{ if(syncCode && !_syncPushing && getSyncBase() && hasLocalUnsyncedChanges()) pushToCloud(); }, 60000);
 // 📱 v55: نافذة تانية للتطبيق على الجهاز ده حفظت حاجة → النافذة دي تاخدها على طول
-window.addEventListener('storage', e=>{ if(e.key === LOCAL_META_KEY || e.key === null) _instCatchUp(); });
+window.addEventListener('storage', e=>{ if(e.key === spaceKey(LOCAL_META_KEY) || e.key === null) _instCatchUp(); });
 window.addEventListener('pageshow', e=>{ if(e.persisted) _instCatchUp(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') _instCatchUp(); });
 
@@ -16093,7 +16150,7 @@ async function authLogout(){
   }
   stopSyncListenerOnly();
   _authAllowed = false; _fastOpened = false; _locked = false;
-  _clearAuthMarker(); try{ localStorage.removeItem(LOCK_KEY); }catch(e){}
+  _clearAuthMarker(); try{ LS.removeItem(LOCK_KEY); }catch(e){}
   authNotify();
   try{ await firebase.auth().signOut(); }catch(e){ console.warn(e); }
 }
@@ -16103,6 +16160,7 @@ const APP_LOCAL_KEYS = ['tayyib_inventory_app_v2','tayyib_inventory_app','tayyib
   'tayyib_backup_time','tayyib_last_backup','tayyib_slots_migrated','tayyib_sync_code','tayyib_sync_base','tayyib_sync_base_rev','tayyib_sync_base_code',
   'tayyib_cloud_hist_time','tayyib_device_id','tayyib_device_name','perfume-calc-tab','tayyib_auth_ok_v1','tayyib_lock_v1','tayyib_lock_minutes','tayyib_last_active',
   'tayyib_theme','tayyib_last_tab','tayyib_group_tabs','tayyib_sale_last','tayyib_local_meta'];
+function _otherSpaceOnDevice(){ try{ return !!localStorage.getItem(SPACE ? STORAGE_KEY : SPACE_PREFIX + STORAGE_KEY); }catch(e){ return false; } }
 async function authLogoutAndWipe(){
   let unsynced = false;
   try{ unsynced = !syncCode || !getSyncBase() || hasLocalUnsyncedChanges(); }catch(e){ unsynced = true; }
@@ -16110,10 +16168,10 @@ async function authLogoutAndWipe(){
     alert('مش هينفع تمسح دلوقتي: فيه بيانات على الجهاز ده لسه ما اترفعتش للسحابة (أو المزامنة مش شغالة).\n\nاستنى لحد ما تظهر «✅ متزامن» (أو اضغط «زامن دلوقتي»)، أو نزّل نسخة احتياطية الأول.');
     return;
   }
-  if(!await uiConfirm('🧹 هتخرج من حسابك وتتمسح كل بيانات التطبيق من الجهاز ده.\nبياناتك في السحابة سليمة وهترجع لما تدخل تاني.\n\nمتأكد؟')) return;
+  if(!await uiConfirm('🧹 هتخرج من حسابك وتتمسح كل بيانات التطبيق من الجهاز ده.\nبياناتك في السحابة سليمة وهترجع لما تدخل تاني.' + (_otherSpaceOnDevice() ? '\n\n⚠️ ده هيمسح ' + (SPACE ? 'النسخة الجديدة' : 'النسخة الأساسية') + ' بس. بيانات ' + (SPACE ? 'الأساسية' : 'الجديدة') + ' لسه على الجهاز: افتحها وامسحها من نفس المكان.' : '') + '\n\nمتأكد؟')) return;
   _wiping = true;   // ما نسجلش «آخر نشاط» تاني وإحنا خارجين
   stopSyncListenerOnly();
-  APP_LOCAL_KEYS.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+  APP_LOCAL_KEYS.forEach(k => { try{ LS.removeItem(k); }catch(e){} });
   try{ indexedDB.deleteDatabase(SNAP_DB_NAME); }catch(e){}
   try{ if(typeof firebase !== 'undefined' && firebase.auth) await firebase.auth().signOut(); }catch(e){}
   location.reload();
@@ -16172,6 +16230,7 @@ async function authCheckAccess(){
 // أول مرة: بنعتمد رمز الجهاز ده لو موجود، أو بندوّر على مستند البيانات في السحابة.
 const SYNC_CONFIG_ID = '_config';
 async function resolveSyncCode(){
+  if(SPACE) return SPACE_DOC;
   const col = fbInit().collection('tayyib_sync');
   const cfgSnap = await col.doc(SYNC_CONFIG_ID).get();
   const cfg = cfgSnap.exists ? (cfgSnap.data() || {}) : {};
@@ -16217,7 +16276,7 @@ async function authEnsureSync(){
     if(code && code !== syncCode){
       clearSyncBase();                 // مستند جديد → أول تواصل بياخد نسخة احتياطية ويسأل لو فيه اختلاف
       syncCode = code;
-      localStorage.setItem('tayyib_sync_code', syncCode);
+      LS.setItem('tayyib_sync_code', syncCode);
     }
     if(syncCode) startSyncListener();
     else setSyncStatus('pending', 'مفيش اتصال بالسحابة دلوقتي — المزامنة هتبدأ أول ما النت يرجع');
@@ -16239,13 +16298,13 @@ let _locked = false, _fastOpened = false, _wiping = false, _lastActive = Date.no
 // تحويل بايتات ↔ نص (base64) — للبصمة وللضغط
 function _bufToB64(buf){ const u = new Uint8Array(buf); let s = ''; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 function _b64ToBuf(b64){ const s = atob(b64); const u = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
-function _authMarker(){ try{ const m = JSON.parse(localStorage.getItem(AUTH_OK_KEY) || 'null'); return (m && m.uid) ? m : null; }catch(e){ return null; } }
-function _setAuthMarker(user){ try{ localStorage.setItem(AUTH_OK_KEY, JSON.stringify({ uid:user.uid, email:user.email || '', at:Date.now() })); }catch(e){} }
-function _clearAuthMarker(){ try{ localStorage.removeItem(AUTH_OK_KEY); }catch(e){} }
-function lockMinutes(){ const v = localStorage.getItem(LOCK_MIN_KEY); const n = v === null ? 30 : Number(v); return (isFinite(n) && n >= 0) ? n : 30; }
-function setLockMinutes(v){ try{ localStorage.setItem(LOCK_MIN_KEY, String(Number(v) || 0)); }catch(e){} _touchActive(true); renderAccountBox(); }
-function _touchActive(force){ if(_wiping) return; _lastActive = Date.now(); if(force || _lastActive - _lastActiveSaved > 20000){ _lastActiveSaved = _lastActive; try{ localStorage.setItem(LAST_ACTIVE_KEY, String(_lastActive)); }catch(e){} } }
-function _idleTooLong(){ const mins = lockMinutes(); if(!mins) return false; const last = Math.max(_lastActive || 0, Number(localStorage.getItem(LAST_ACTIVE_KEY)) || 0); return Date.now() - last > mins * 60000; }
+function _authMarker(){ try{ const m = JSON.parse(LS.getItem(AUTH_OK_KEY) || 'null'); return (m && m.uid) ? m : null; }catch(e){ return null; } }
+function _setAuthMarker(user){ try{ LS.setItem(AUTH_OK_KEY, JSON.stringify({ uid:user.uid, email:user.email || '', at:Date.now() })); }catch(e){} }
+function _clearAuthMarker(){ try{ LS.removeItem(AUTH_OK_KEY); }catch(e){} }
+function lockMinutes(){ const v = LS.getItem(LOCK_MIN_KEY); const n = v === null ? 30 : Number(v); return (isFinite(n) && n >= 0) ? n : 30; }
+function setLockMinutes(v){ try{ LS.setItem(LOCK_MIN_KEY, String(Number(v) || 0)); }catch(e){} _touchActive(true); renderAccountBox(); }
+function _touchActive(force){ if(_wiping) return; _lastActive = Date.now(); if(force || _lastActive - _lastActiveSaved > 20000){ _lastActiveSaved = _lastActive; try{ LS.setItem(LAST_ACTIVE_KEY, String(_lastActive)); }catch(e){} } }
+function _idleTooLong(){ const mins = lockMinutes(); if(!mins) return false; const last = Math.max(_lastActive || 0, Number(LS.getItem(LAST_ACTIVE_KEY)) || 0); return Date.now() - last > mins * 60000; }
 
 async function _pbkdf2(pw, saltBytes){
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
@@ -16256,9 +16315,9 @@ async function _lockStoreHash(pw, uid){
   if(!uid || !pw || !(window.crypto && crypto.subtle)) return;
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await _pbkdf2(pw, salt);
-  localStorage.setItem(LOCK_KEY, JSON.stringify({ uid, salt:_bufToB64(salt), hash, v:1 }));
+  LS.setItem(LOCK_KEY, JSON.stringify({ uid, salt:_bufToB64(salt), hash, v:1 }));
 }
-function _lockSaved(){ try{ return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); }catch(e){ return null; } }
+function _lockSaved(){ try{ return JSON.parse(LS.getItem(LOCK_KEY) || 'null'); }catch(e){ return null; } }
 
 function lockApp(reason, force){
   if(_locked) return;
@@ -16332,7 +16391,7 @@ function authInit(){
   if(_authStarted) return; _authStarted = true;
   const marker = _authMarker();
   const mins = lockMinutes();
-  const lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY)) || 0;
+  const lastActive = Number(LS.getItem(LAST_ACTIVE_KEY)) || 0;
   if(marker){
     // ⚡ جهاز معروف: افتح على طول ببيانات الجهاز (أو اقفل لو فات وقت طويل من غير استخدام)
     _fastOpened = true;
@@ -16449,8 +16508,8 @@ try {
   const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   let saved = {};
-  try{ saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){}
-  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(saved)); }catch(e){} };
+  try{ saved = JSON.parse(LS.getItem(KEY) || '{}') || {}; }catch(e){}
+  const save = () => { try{ LS.setItem(KEY, JSON.stringify(saved)); }catch(e){} };
 
   const titleOf = h2 => {
     let t = '';
@@ -16571,9 +16630,9 @@ try {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'navMiniBtn';
   b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>تصغير القايمة</span>';
   const apply = on => { document.body.classList.toggle('nav-mini', on); b.title = on ? 'كبّر القايمة' : 'صغّر القايمة'; b.setAttribute('aria-label', b.title); };
-  let on = false; try{ on = localStorage.getItem(K) === '1'; }catch(e){}
+  let on = false; try{ on = LS.getItem(K) === '1'; }catch(e){}
   apply(on);
-  b.addEventListener('click', () => { on = !on; apply(on); try{ localStorage.setItem(K, on ? '1' : '0'); }catch(e){} });
+  b.addEventListener('click', () => { on = !on; apply(on); try{ LS.setItem(K, on ? '1' : '0'); }catch(e){} });
   nav.insertBefore(b, nav.firstChild);
   nav.querySelectorAll('.tabBtn').forEach(t => { const sp = t.querySelector('span'); if(sp && !t.title) t.title = sp.textContent.trim(); });
 })();
@@ -16664,7 +16723,7 @@ function startCalcSync(){
   if(fb) return;
   const db = (typeof window.fbInit === 'function') ? window.fbInit() : null;
   if(!db){ setSyncStatus('error', 'مش قادر يوصل لقاعدة البيانات — اتأكد من النت'); return; }
-  const ref = db.collection('perfume_calc').doc('main-data');
+  const ref = db.collection('perfume_calc').doc(SPACE ? 'main-data' + SPACE_DOC : 'main-data');
   fb = { ref, unsub:null };
   setSyncStatus('', 'بيتصل بقاعدة البيانات...');
   fb.unsub = ref.onSnapshot((snap)=>{
@@ -17680,13 +17739,13 @@ function activateTab(name){
     b.setAttribute('aria-selected', on);
   });
   ROOT.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
-  try{ localStorage.setItem('perfume-calc-tab', name); }catch(e){}
+  try{ LS.setItem('perfume-calc-tab', name); }catch(e){}
 }
 ROOT.querySelectorAll('.tab-btn').forEach(b=>{
   b.addEventListener('click', ()=>{ activateTab(b.dataset.tab); HOST.scrollIntoView({behavior:'smooth', block:'start'}); });
 });
 try{
-  const saved = localStorage.getItem('perfume-calc-tab');
+  const saved = LS.getItem('perfume-calc-tab');
   if(saved && $('panel-' + saved)) activateTab(saved);
 }catch(e){}
 
@@ -17833,7 +17892,7 @@ function renderWa(){
 async function _waDo(fn){ if(_waBusy) return; _waBusy = true; try{ return await fn(); }catch(e){ uiToast(e.message, 'err'); }finally{ _waBusy = false; } }
 const _waOrder = id => _wa && _wa.orders.find(o => o.id === id);
 async function waSetup(){
-  const r = await uiDialog({ title:'🔗 رابط البوت', fields:[{ key:'u', type:'text', label:'رابط السيرفر من Cloudflare', value: waUrl(), placeholder:'https://….workers.dev', hint:'سيبه فاضي لو عايز تفصل البوت' }] }); if(!r) return;
+  const r = await uiDialog({ title:'🔗 رابط البوت', fields:[{ key:'u', type:'text', label:'رابط السيرفر من Cloudflare', value: waUrl(), placeholder:'https://….workers.dev', hint: SPACE ? '⚠️ لو ربطت نفس بوت النسخة الأساسية، الطلب الواحد ممكن يتسجل في النسختين' : 'سيبه فاضي لو عايز تفصل البوت' }] }); if(!r) return;
   const v = String(r.u || '').trim().replace(/\/+$/, '');
   if(v && !/^https:\/\/[a-z0-9.-]+$/i.test(v)){ uiToast('الرابط لازم يبدأ بـ https:// ومن غير حاجة بعد الدومين', 'err'); return; }
   DATA.waBotUrl = v; saveData(DATA); _wa = null; waLoad();
