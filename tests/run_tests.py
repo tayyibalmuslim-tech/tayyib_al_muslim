@@ -420,6 +420,53 @@ async def t_space(b):
     await ctx.close()
 
 
+async def t_card_search(b):
+    # 🔍 خانة بحث جوه كل كارت فيه قايمة
+    ctx, page, errs, info = await seeded(b)
+    go = lambda t: page.evaluate(f"showTab('{t}')")
+    miss = []
+    for t in await page.evaluate("[...document.querySelectorAll('.tabBtn')].map(b => b.dataset.tab)"):
+        await go(t); await page.wait_for_timeout(200)
+        miss += await page.evaluate("""t => ['sale','calc','debts'].includes(t) ? [] : [...document.querySelectorAll('#tab-' + t + ' .card.cc')].filter(c => { const n = [...c.querySelectorAll('tr')].filter(r => r.cells.length > 1 && r.querySelector('td')).length;
+          return n > 1 && !c.querySelector(':scope > .cs-box') && !c.querySelector('#customerSearch, #salesSearch'); }).map(c => t + ':' + c.querySelector('h2').textContent)""", t)
+    check('🔍 كل كارت فيه قايمة جواه خانة بحث', not miss, miss)
+    await go('inventory'); await page.wait_for_timeout(200)
+    BOX = "[...document.querySelectorAll('#tab-inventory .card')].find(c => c.querySelector('#oilsTable'))"
+    VIS = "[...document.querySelectorAll('#oilsTable tr')].filter(r => r.querySelector('td') && r.getClientRects().length).length"
+    SET = "q => { const i = " + BOX + ".querySelector('.cs-box input'); i.value = q; i.dispatchEvent(new Event('input')); }"
+    data = await page.evaluate("JSON.stringify(DATA)"); allv = await page.evaluate(VIS)
+    await page.evaluate(SET, 'تجربة ٢')
+    r = await page.evaluate("({ v:" + VIS + ", n:" + BOX + ".querySelector('.cs-n').textContent, other:document.querySelectorAll('#bottlesTable .cs-hide').length, heads:[...document.querySelectorAll('#oilsTable tr')].filter(r => !r.querySelector('td') && r.cells.length === 1 && r.getClientRects().length).length })")
+    check('🔍 البحث بيصفّي الكارت ده بس، بالأرقام العربي، وعناوين الفئات الفاضية بتختفي', r == {'v': 1, 'n': '1 من 4', 'other': 0, 'heads': 1}, r)
+    await page.evaluate("renderInventory()"); await page.wait_for_timeout(200)
+    check('🔍 بعد إعادة رسم الجدول البحث لسه شغال', await page.evaluate(VIS) == 1)
+    await page.evaluate(SET, 'مش موجود خالص')
+    check('🔍 مفيش نتيجة: رسالة واضحة', await page.evaluate(VIS) == 0 and 'مفيش نتيجة' in await page.evaluate(BOX + ".querySelector('.cs-n').textContent"))
+    await page.evaluate("showTab('cash'); showTab('inventory')"); await page.wait_for_timeout(200)
+    check('🔍 الانتقال لتبويب تاني بيمسح البحث ويرجّع كل الصفوف، والبيانات ما اتغيّرتش', await page.evaluate(VIS) == allv and await page.evaluate("!document.querySelector('.cs-hide')") and await page.evaluate("JSON.stringify(DATA)") == data)
+    # الرئيسية: طلب في قسم مقفول بيظهر في البحث، والقسم بيرجع مقفول
+    await page.evaluate("""() => { const mk = (n, o) => { const s = JSON.parse(JSON.stringify(DATA.sales[0])); return Object.assign(s, { id:n, customer:n, customerId:null, status:'تجهيز', orderStatus:o, date:todayLocal(), isShareholder:false }); };
+      DATA.sales.push(mk('منى سالم', 'لم يتم التأكيد'), mk('أحمد فؤاد', 'لم يتم التأكيد'), mk('كريم', 'تم التأكيد')); LS.setItem(DL_UNCONF_KEY, '1'); showTab('dashboard'); renderDashboard(); }"""); await page.wait_for_timeout(300)
+    r = await page.evaluate("""async () => { const c = document.getElementById('dashDeliveryCard'), i = c.querySelector('.cs-box input'), w = () => new Promise(r => setTimeout(r, 150)), vis = () => [...c.querySelectorAll('.dl-list > *')].filter(x => x.getClientRects().length).map(x => x.textContent).join('|');
+      const o = [document.getElementById('dlUnconfBox').open]; i.value = 'احمد'; i.dispatchEvent(new Event('input')); await w(); const t = vis(); o.push(document.getElementById('dlUnconfBox').open, t.includes('أحمد فؤاد'), t.includes('منى'), t.includes('كريم'));
+      i.value = ''; i.dispatchEvent(new Event('input')); await w(); o.push(document.getElementById('dlUnconfBox').open, LS.getItem(DL_UNCONF_KEY)); return o; }""")
+    check('🔍 مواعيد التسليم: بيلاقي الطلب في القسم المقفول (أ = ا) وبيرجّعه مقفول بعد البحث', r == [False, True, True, False, False, False, '1'], r)
+    check('🔍 من غير أخطاء', not errs, errs)
+    await ctx.close()
+    # 📱 الموبايل: الصفوف بتبقى كروت، ولازم تختفي برضه في كل الجداول
+    ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
+    bad = []
+    for t in ['dashboard', 'inventory', 'aging', 'purchases', 'cash', 'shareholders', 'analysis', 'sync']:
+        await page.evaluate(f"showTab('{t}')"); await page.wait_for_timeout(250)
+        bad += await page.evaluate('''t => { const out = []; document.querySelectorAll('#tab-' + t + ' .cs-box').forEach(x => { const c = x.parentElement, i = x.querySelector('input'); uiOpenCard(c); i.value = 'كلمة مش موجودة'; i.dispatchEvent(new Event('input'));
+          const v = [...c.querySelectorAll('.cs-hide')].filter(e => e.getClientRects().length).length, h = c.querySelectorAll('.cs-hide').length; if(v || !h) out.push([t, c.querySelector('h2').textContent, v, h]); }); return out; }''', t)
+    check('🔍 موبايل: الصفوف المخفية مختفية فعلاً في كل الكروت', not bad, bad)
+    await page.evaluate("showTab('inventory')"); await page.wait_for_timeout(250)
+    await page.evaluate(SET, 'تجربة 2')
+    check('🔍 موبايل: زيت واحد بس ظاهر، ومن غير زيادة عرض', await page.evaluate(VIS) == 1 and await page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1') and not errs, errs)
+    await ctx.close()
+
+
 async def t_ui(b):
     # 📱 موبايل 390: التنقل + آخر تبويب + الوضع الليلي + النوافذ + التراجع + ملاحظة البيعة
     ctx, page, errs, info = await seeded(b, ctx_opts={'viewport': {'width': 390, 'height': 844}})
@@ -2504,7 +2551,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_space, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_space, t_card_search, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
