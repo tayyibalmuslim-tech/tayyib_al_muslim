@@ -1546,6 +1546,15 @@ if(SPACE){
   html[data-space] header{background:#16545b !important;}   /* على الموبايل الاسم مخفي، فاللون هو العلامة */
   .space-note{background:var(--warn-soft); color:var(--warn); border:1px solid var(--warn-line); border-radius:10px; padding:10px 12px; margin:10px 0; line-height:1.8;}
 </style>
+<style>
+  /* 🔍 خانة البحث جوه الكروت */
+  .cs-box{display:flex; align-items:center; gap:10px; margin:0 0 12px;}
+  .cs-box input{flex:0 1 340px; min-width:0; width:100%; margin:0;}
+  .cs-box .cs-n{font-size:13px; color:var(--ink-3); white-space:nowrap;}
+  .cc-closed > .cs-box{display:none !important;}
+  html body .cs-hide.cs-hide.cs-hide.cs-hide.cs-hide{display:none !important;}   /* التكرار مقصود: لازم تغلب تنسيق الجداول اللي بتبقى كروت على الموبايل */
+  @media print{ .cs-box{display:none !important;} }
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add('auth-locked');</script>
@@ -16605,8 +16614,99 @@ try {
     });
   }
 
+  // ──────── 🔍 خانة بحث جوه كل كارت فيه قايمة ────────
+  // • بتخفي الصفوف اللي مش مطابقة بس (شكل)، فالحسابات والإجماليات والحفظ زي ما هم.
+  // • بتفضل شغالة لو الجدول اتعاد رسمه، وبتتمسح لوحدها لما تنتقل لتبويب تاني عشان صف مخفي ما يتنسيش.
+  // • الكروت اللي ليها بحث خاص (العملاء، الديون، سجل المبيعات، المحادثات) سايبينها زي ما هي.
+  const CS_ITEMS = '.dl-list > *, .fu-row, .mk-item, .wa-card, #analysisAdviceList > li';
+  const CS_OWN = '#customerSearch, #debtSearch, #salesSearch, #cpQ';
+  const csState = {}; let csFocus = null;
+  const csNorm = t => _normAr(String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/(\d),(?=\d{3})/g, '$1');
+  // الكلام اللي بيتبحث فيه: الظاهر + قيمة الخانات + الاختيار الحالي في القوائم (من غير كل الاختيارات ولا أسامي الزراير)
+  function csText(el){
+    let t = '';
+    el.childNodes.forEach(n => {
+      if(n.nodeType === 3) t += n.textContent;
+      else if(n.nodeType !== 1 || n.matches('button, script, style, svg, .contact-btns, .combo-input')) return;
+      else if(n.matches('select')) t += ' ' + ((n.selectedOptions[0] || {}).textContent || '') + ' ';
+      else if(n.matches('input, textarea')){ if(!/^(checkbox|radio|hidden|file)$/.test(n.type)) t += ' ' + n.value + ' '; }
+      else t += ' ' + csText(n) + ' ';
+    });
+    return t;
+  }
+  // كل عنصر = الصف ومعاه صفوف الملاحظات التابعة له، وكل مجموعة = عنوان الفئة وعناصرها
+  function csCollect(card){
+    const items = [], groups = [];
+    card.querySelectorAll('table').forEach(t => {
+      if(t.parentElement.closest('table')) return;
+      let cur = null, grp = null;
+      Array.from(t.rows).forEach(r => {
+        const c = r.cells; if(!c.length) return;
+        const wide = c.length === 1 && (c[0].colSpan || 1) > 1;
+        if(!r.querySelector(':scope > td')){ if(wide){ grp = { head:[r], items:[] }; groups.push(grp); cur = null; } else if(grp && !grp.items.length) grp.head.push(r); return; }
+        if(wide){ if(cur) cur.els.push(r); return; }
+        cur = { els:[r] }; items.push(cur); if(grp) grp.items.push(cur);
+      });
+    });
+    card.querySelectorAll(CS_ITEMS).forEach(el => { if(!el.closest('table') && !el.parentElement.closest('.wa-card, .mk-item')) items.push({ els:[el] }); });
+    card.querySelectorAll('details').forEach(d => { const its = items.filter(i => d.contains(i.els[0])); if(its.length && !d.closest('.wa-card, .mk-item, tr')) groups.push({ head:[d], items:its, details:d }); });
+    return { items, groups };
+  }
+  // رقم صغير (زي «2» أو «50») لازم يكون رقم كامل، عشان «زيت 2» ما يجيبش كل سعر فيه 2. والأرقام الطويلة (موبايل، مبلغ) أي جزء منها
+  const csHit = (tx, w) => /^\d{1,2}$/.test(w) ? new RegExp('(^|[^\\d.])' + w + '(?![\\d]|\\.\\d)').test(tx) : tx.includes(w);
+  const csHide = (el, on) => { if(el.classList.contains('cs-hide') !== on) el.classList.toggle('cs-hide', on); };
+  function csApply(card, got){
+    const box = card.querySelector(':scope > .cs-box'); if(!box) return;
+    const { items, groups } = got || csCollect(card);
+    const words = csNorm(box.querySelector('input').value).split(/\s+/).filter(Boolean);
+    let n = 0;
+    items.forEach(i => {
+      i.hit = !words.length || (tx => words.every(w => csHit(tx, w)))(csNorm(i.els.map(csText).join(' ')));
+      if(i.hit) n++;
+      i.els.forEach(el => csHide(el, !i.hit));
+    });
+    groups.forEach(g => {
+      const any = g.items.some(i => i.hit);
+      g.head.forEach(el => csHide(el, words.length > 0 && g.items.length > 0 && !any));
+      const d = g.details;   // قسم مقفول وفيه نتيجة → يتفتح أثناء البحث ويرجع مقفول بعده
+      if(d){ if(words.length && any && !d.open){ d.dataset.csOpened = '1'; d.open = true; } else if(!words.length && d.dataset.csOpened){ delete d.dataset.csOpened; d.open = false; } }
+    });
+    const msg = !words.length ? '' : n ? n + ' من ' + items.length : 'مفيش نتيجة في القايمة دي';
+    const m = box.querySelector('.cs-n'); if(m.textContent !== msg) m.textContent = msg;
+  }
+  function csInit(){
+    const tab = document.querySelector('main .tab.active'); if(!tab) return;
+    const tid = (tab.id || '').replace(/^tab-/, '');
+    if(NO_COLLAPSE_TABS.includes(tid)) return;
+    topCards(tab).forEach(card => {
+      if(card.querySelector(CS_OWN)) return;
+      const h2 = card.querySelector(':scope > h2'), key = tid + '|' + titleOf(h2).replace(/[\d(].*$/, '').trim();
+      let box = card.querySelector(':scope > .cs-box');
+      const got = csCollect(card), q = box ? box.querySelector('input').value : (csState[key] || '');
+      if(got.items.length < 2 && !q){ if(box) box.remove(); return; }   // مفيش حاجة تتدوّر
+      if(!box){
+        box = document.createElement('div'); box.className = 'cs-box';
+        box.innerHTML = '<input type="search" autocomplete="off" enterkeyhint="search" placeholder="🔍 ابحث هنا..."><span class="cs-n" role="status"></span>';
+        const inp = box.querySelector('input'); inp.value = q; inp.setAttribute('aria-label', 'بحث في: ' + titleOf(h2));
+        inp.addEventListener('input', () => { csState[key] = inp.value; csApply(card); });
+        inp.addEventListener('focus', () => { csFocus = key; });
+        inp.addEventListener('blur', () => { if(inp.isConnected) csFocus = null; });
+        inp.addEventListener('keydown', e => { if(e.key === 'Escape' && inp.value){ e.stopPropagation(); inp.value = ''; csState[key] = ''; csApply(card); } });
+        h2.insertAdjacentElement('afterend', box);
+        if(q && csFocus === key && document.activeElement === document.body) inp.focus();   // الكارت اتعاد رسمه وإنت بتكتب
+      }
+      if(q) csApply(card, got);
+    });
+  }
+  function csClear(){
+    Object.keys(csState).forEach(k => delete csState[k]); csFocus = null;
+    document.querySelectorAll('main .cs-box').forEach(b => { const i = b.querySelector('input'); if(i.value){ i.value = ''; csApply(b.parentElement); } });
+  }
+  document.querySelectorAll('.tabBtn').forEach(b => b.addEventListener('click', () => { try{ csClear(); csInit(); }catch(e){ console.warn(e); } }));
+
   function pass(){
     try{ initCards(); }catch(e){ console.warn(e); }
+    try{ csInit(); }catch(e){ console.warn(e); }
     try{ if(typeof collapseLongHelp === 'function') collapseLongHelp(); }catch(e){ console.warn(e); }
     try{ compactActions(); }catch(e){ console.warn(e); }
     try{ document.querySelectorAll('main .card.cc.cc-closed').forEach(updateSum); }catch(e){}
