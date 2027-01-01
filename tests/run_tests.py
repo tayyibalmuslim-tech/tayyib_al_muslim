@@ -2061,6 +2061,71 @@ async def t_calc_live(b):
     check('🧮 من غير أخطاء', not errs, errs)
     await ctx.close()
 
+async def t_calc_free(b):
+    """✍️ حاسبة التكلفة «حر»: كل رقم بيتكتب بالإيد، والفاضي من التطبيق، والمخزون ما بيتغيّرش"""
+    ctx, page, errs, info = await seeded(b)
+    r = await page.evaluate("""async () => {
+      const oil = Object.keys(DATA.oils).sort()[0];
+      DATA.oils[oil].pricePerGram = 4; DATA.materials.fixative.pricePerGram = 0.8; DATA.materials.sticker.pricePerUnit = 0.5; DATA.baliTypes['2.5 مل'] = 2.7;
+      const stType = Object.keys(DATA.standTypes)[0];
+      saveData(DATA); showTab('calc');
+      const inv = JSON.stringify([DATA.oils, DATA.materials, DATA.baliTypes, DATA.expenses, DATA.standTypes, DATA.supplies]);
+      const R = document.getElementById('calcHost').shadowRoot, $ = id => R.getElementById(id), wait = ms => new Promise(f => setTimeout(f, ms));
+      const pick = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change', { bubbles: true })); };
+      const type = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
+      const cards = id => $(id).innerText, cloud = () => JSON.stringify(window.__STORE['perfume_calc/main-data'] || null);
+      const out = {};
+      out.appFirst = $('ro-free').hidden && $('sp-free').hidden && $('stand-empty-cost').readOnly;
+      // سعر المثبت بس، والباقي من التطبيق
+      PC.setMode('ro', true);
+      pick('ro-oil', oil); pick('ro-size', '2.5 مل');
+      out.hint = $('ro-ov-fixPrice').placeholder;
+      type('ro-ov-fixPrice', 2); type('ro-ov-fixPct', 50); type('ro-ov-manufacturing', 1);
+      const g = 2.5 * 0.95, oG = g / 1.5, mix = p => (oG * p + (g - oG) * 2 + 0.525 + 1 + 2.7).toFixed(2);
+      out.e1 = mix(4); out.p1 = $('ro-preview').innerText;
+      PC.addRollOn();
+      DATA.oils[oil].pricePerGram = 6; DATA.materials.fixative.pricePerGram = 9; PC.refresh();
+      out.e2 = mix(6); out.c2 = cards('rollon-cards');
+      DATA.oils[oil].pricePerGram = 4; DATA.materials.fixative.pricePerGram = 0.8;
+      // التعديل بيرجّع المكتوب، والرجوع لـ«من التطبيق» بيشيله
+      PC.editItem('rollon', 0); out.back = [$('ro-free').hidden, $('ro-ov-fixPrice').value, $('ro-ov-sticker').value];
+      PC.setMode('ro', false); out.appMode = $('ro-preview').innerText !== out.p1; PC.setMode('ro', true); PC.cancelEdit('rollon');
+      // كله بالإيد من غير ولا حاجة من التطبيق
+      PC.addRollOn(); out.need = R.querySelectorAll('#ro-form .field.invalid').length;
+      type('ro-ov-fixPrice', -1); type('ro-ov-oilPrice', 3.5); type('ro-ov-size', 10); type('ro-ov-bottleCost', 5); PC.addRollOn();
+      out.neg = $('ro-ov-fixPrice').closest('.field').classList.contains('invalid');
+      type('ro-ov-fixPrice', 0.8); type('ro-ov-fixPct', 100); type('ro-ov-density', 1); type('ro-ov-sticker', 0); type('ro-ov-manufacturing', 0); type('ro-ov-extra', 2); $('ro-name').value = 'بلية حرة';
+      PC.addRollOn(); out.c3 = cards('rollon-cards');   // 5×3.5 + 5×0.8 + 5 + 2 = 28.50
+      // سبراي حر فيه مثبت: 10×3 + 5×1 + 35×0.8×0.5 + 10 = 59 (+ استيكر وتصنيع صفر)
+      PC.setMode('sp', true); type('sp-oilpct', 20);
+      for (const [k, x] of Object.entries({ oilPrice:3, alcPrice:0.5, fixPrice:1, fixPct:10, size:50, bottleCost:10, sticker:0, manufacturing:0, density:0.8 })) type('sp-ov-' + k, x);
+      $('sp-name').value = 'سبراي حر'; PC.addSpray(); out.sp = cards('spray-cards');
+      // استند حر: فارغ 30 + بلية بـ10 بدل 28.5 ×2 + قطعة حرة 7 = 57
+      PC.setMode('stand', true); $('stand-name').value = 'استند حر'; type('stand-empty-cost', 30);
+      let row = () => [...R.querySelectorAll('.piece-row')].pop();
+      const sel = v => { const s = row().querySelector('select'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+      const ty = (q, v) => { const e = row().querySelector(q); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
+      sel('ro-1'); ty('.qty input', 2); ty('.piece-free input', 10);
+      PC.addPieceRow(); sel('free'); ty('.piece-free input[type=text]', 'كيس "هدية"'); PC.addStand(); out.noCost = R.querySelectorAll('#stands-cards article').length;
+      ty('.piece-free input[type=number]', 7);
+      PC.addStand(); out.st = cards('stands-cards');
+      PC.editItem('stand', 0); out.stBack = [$('stand-empty-cost').value, [...R.querySelectorAll('.piece-free input')].map(x => x.value)]; PC.cancelEdit('stand');
+      PC.setMode('stand', false); pick('stand-type', stType); out.stApp = $('stand-empty-cost').readOnly && $('stand-empty-cost').value !== '';
+      await wait(900);
+      out.saved = cloud().includes('"fixPrice":2') && cloud().includes('"ovCost":7'); out.sync = $('sync-text').textContent;
+      PC.refresh(); out.stable = cards('stands-cards') === out.st && cards('rollon-cards').includes('28.50');
+      out.inv = JSON.stringify([DATA.oils, DATA.materials, DATA.baliTypes, DATA.expenses, DATA.standTypes, DATA.supplies]) === inv;
+      return out; }""")
+    check('✍️ البداية «من التطبيق»، والخانة الفاضية باين فيها رقم التطبيق', r['appFirst'] and r['hint'] == '0.8', r)
+    check('✍️ سعر جرام المثبت بالإيد بيثبت، وسعر الزيت الفاضي بيفضل يتحدّث من المخزون', r['e1'] in r['p1'] and r['e2'] in r['c2'], r)
+    check('✍️ التعديل بيرجّع المكتوب بس، و«من التطبيق» بيتجاهله', r['back'] == [False, '2', ''] and r['appMode'], r)
+    check('✍️ بلية كلها بالإيد من غير زيت ولا حجم من التطبيق، والناقص والسالب متعلّمين', r['need'] == 3 and r['neg'] and '28.50' in r['c3'], r)
+    check('✍️ سبراي حر بمثبت', '59.00' in r['sp'], r)
+    check('✍️ استند حر: الفارغ والقطعة بالإيد وقطعة من برّه الحاسبة', r['noCost'] == 0 and '57.00' in r['st'] and r['stBack'] == ['30', ['10', 'كيس "هدية"', '7']] and r['stApp'], r)
+    check('✍️ بيتحفظ في السحابة، والمخزون ما اتغيّرش', r['saved'] and r['stable'] and r['inv'], r)
+    check('✍️ من غير أخطاء', not errs, errs)
+    await ctx.close()
+
 async def t_two_windows(b):
     """📱 نسختين من التطبيق على نفس الجهاز (تبويب + أيقونة الشاشة الرئيسية): النسخة القديمة ماتدوسش على السحابة"""
     ctx, page, errs, info = await seeded(b)
@@ -2551,7 +2616,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_space, t_card_search, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_space, t_card_search, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_calc_free, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()

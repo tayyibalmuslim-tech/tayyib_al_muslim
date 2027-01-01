@@ -3528,6 +3528,15 @@ if(SPACE){
   .input-wrap input[readonly]{color:var(--muted, #666); cursor:default;}
   .live-src{font-size:12.5px; color:var(--muted, #666); background:var(--surface-2, rgba(0,0,0,.03)); border:1px dashed var(--border-strong); border-radius:var(--radius-sm); padding:8px 10px; margin:4px 0 10px; line-height:1.8;}
   .live-src b{color:inherit; font-weight:600;}
+  .mode-seg{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin:0 0 16px; background:var(--surface-2, rgba(0,0,0,.04)); border:1px solid var(--border); border-radius:var(--radius-sm);}
+  .mode-seg button{min-height:42px; border:0; border-radius:8px; background:transparent; color:var(--muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer;}
+  .mode-seg button.on{background:var(--accent); color:#fff;}
+  .mode-seg button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .free-box .field.typed .input-wrap{border-color:var(--accent);}
+  .free-badge{display:inline-block; padding:0 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:600;}
+  .piece-row:has(.piece-free){grid-template-areas:"sel qty del" "free free free" "cost cost cost";}
+  .piece-free{grid-area:free; display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .piece-free .only{grid-column:1 / -1;}
   .live-src .warn{color:var(--danger);}
   .suffix{
     display:flex; align-items:center; padding:0 11px;
@@ -3777,6 +3786,10 @@ if(SPACE){
           <h2 id="ro-form-title">إضافة بلية جديدة</h2>
           <button type="button" class="btn btn-ghost btn-sm" id="ro-cancel" hidden onclick="PC.cancelEdit('rollon')">إلغاء التعديل</button>
         </div>
+        <div class="mode-seg" id="ro-mode" role="group" aria-label="مصدر الأرقام">
+          <button type="button" class="on" data-m="app" aria-pressed="true" onclick="PC.setMode('ro', false)">🔗 من التطبيق</button>
+          <button type="button" data-m="free" aria-pressed="false" onclick="PC.setMode('ro', true)">✍️ حر</button>
+        </div>
 
         <fieldset>
           <legend>الأساسيات</legend>
@@ -3789,7 +3802,7 @@ if(SPACE){
               <span class="field-label">حجم البلية</span>
               <span class="input-wrap"><select id="ro-size"></select></span>
             </label>
-            <label class="field">
+            <label class="field" id="ro-fixpct-field">
               <span class="field-label">نسبة المثبت <em>(من قوة الزيت)</em></span>
               <span class="input-wrap"><input type="text" id="ro-fixpct" readonly tabindex="-1"><span class="suffix">%</span></span>
             </label>
@@ -3799,6 +3812,7 @@ if(SPACE){
             </label>
           </div>
         </fieldset>
+        <fieldset class="free-box" id="ro-free" hidden></fieldset>
         <div class="live-src" id="ro-live"></div>
 
         <div class="preview" id="ro-preview"></div>
@@ -3807,7 +3821,7 @@ if(SPACE){
 
         <details class="formula">
           <summary>إزاي التكلفة بتتحسب؟</summary>
-          <p>كل الأسعار بتتاخد من التطبيق وقت العرض، فأي تغيير في المخزون بيظهر هنا على طول.<br>
+          <p>«من التطبيق»: كل الأسعار من المخزون وقت العرض، فأي تغيير فيه بيظهر هنا على طول. «حر»: الرقم اللي تكتبه بيثبت، والخانة الفاضية بتفضل من التطبيق. الحاسبة مش بتغيّر المخزون.<br>
           وزن الخليط = الحجم × 0.95 جم<br>
           جرامات الزيت = وزن الخليط ÷ (1 + نسبة المثبت) — والمثبت = الباقي (نفس حساب «خلط المثبت مع الزيت»)<br>
           التكلفة = الزيت + المثبت + الاستيكر (+5% هالك) + التصنيع (آخر مصنعية اتسجلت) + عبوة البلية</p>
@@ -3835,6 +3849,10 @@ if(SPACE){
           <h2 id="sp-form-title">إضافة سبراي جديد</h2>
           <button type="button" class="btn btn-ghost btn-sm" id="sp-cancel" hidden onclick="PC.cancelEdit('spray')">إلغاء التعديل</button>
         </div>
+        <div class="mode-seg" id="sp-mode" role="group" aria-label="مصدر الأرقام">
+          <button type="button" class="on" data-m="app" aria-pressed="true" onclick="PC.setMode('sp', false)">🔗 من التطبيق</button>
+          <button type="button" data-m="free" aria-pressed="false" onclick="PC.setMode('sp', true)">✍️ حر</button>
+        </div>
 
         <fieldset>
           <legend>الأساسيات</legend>
@@ -3857,6 +3875,7 @@ if(SPACE){
             </label>
           </div>
         </fieldset>
+        <fieldset class="free-box" id="sp-free" hidden></fieldset>
         <div class="live-src" id="sp-live"></div>
 
         <div class="preview" id="sp-preview"></div>
@@ -3865,7 +3884,7 @@ if(SPACE){
 
         <details class="formula">
           <summary>إزاي التكلفة بتتحسب؟</summary>
-          <p>كل الأسعار بتتاخد من التطبيق وقت العرض (نفس حساب «العطور الجاهزة»).<br>
+          <p>«من التطبيق»: كل الأسعار من المخزون وقت العرض (نفس حساب «العطور الجاهزة»). «حر»: الرقم اللي تكتبه بيثبت، والخانة الفاضية بتفضل من التطبيق. الحاسبة مش بتغيّر المخزون.<br>
           جرامات الزيت = الحجم × نسبة الزيت ÷ 100<br>
           جرامات الكحول = (الحجم − جرامات الزيت) × 0.8 (معامل كثافة الكحول)<br>
           التكلفة = الزيت + الكحول + الاستيكر (+5% هالك) + التصنيع (آخر مصنعية اتسجلت) + الزجاجة</p>
@@ -3893,6 +3912,10 @@ if(SPACE){
           <h2 id="stand-form-title">إضافة استند جديد</h2>
           <button type="button" class="btn btn-ghost btn-sm" id="stand-cancel" hidden onclick="PC.cancelEdit('stand')">إلغاء التعديل</button>
         </div>
+        <div class="mode-seg" id="stand-mode" role="group" aria-label="مصدر الأرقام">
+          <button type="button" class="on" data-m="app" aria-pressed="true" onclick="PC.setMode('stand', false)">🔗 من التطبيق</button>
+          <button type="button" data-m="free" aria-pressed="false" onclick="PC.setMode('stand', true)">✍️ حر</button>
+        </div>
 
         <fieldset>
           <legend>الأساسيات</legend>
@@ -3912,6 +3935,7 @@ if(SPACE){
           </div>
         </fieldset>
 
+        <p class="help" id="stand-free-help" hidden>اكتب تكلفة الاستند الفارغ وتكلفة أي قطعة بإيدك. الخانة الفاضية بتاخد رقمها من التطبيق، ومن غير «نوع استند» لازم تكتب التكلفة.</p>
         <fieldset>
           <legend>القطع اللي جوه الاستند</legend>
           <div class="stack">
@@ -16956,35 +16980,156 @@ const PREFIX = {rollon:'ro', spray:'sp', stand:'stand'};
 const TITLES = {rollon:FORMS.rollon.title, spray:FORMS.spray.title, stand:'إضافة استند جديد'};
 const BTNS   = {rollon:FORMS.rollon.btn,   spray:FORMS.spray.btn,   stand:'حفظ الاستند'};
 
+// ✍️ الوضع الحر: كل رقم ينفع يتكتب بالإيد. اللي اتكتب بس بيتحفظ في ref.ov، والخانة الفاضية بتفضل من التطبيق
+const isNum = x => typeof x === 'number' && isFinite(x);
+const alcDensity = () => alcG(1);
+const FREE = {
+  rollon: [
+    {k:'fixPrice',      label:'سعر جرام المثبت',  unit:'ج',  app:() => fixPricePerG()},
+    {k:'fixPct',        label:'نسبة المثبت',      unit:'%',  app:v => fixPctOf(v.oil)},
+    {k:'oilPrice',      label:'سعر جرام الزيت',   unit:'ج',  app:v => v.oil ? oilPriceOf(v.oil) : null},
+    {k:'size',          label:'حجم البلية',       unit:'مل', app:v => v.size ? mlOf(v.size) : null, pos:true},
+    {k:'bottleCost',    label:'سعر البلية الفاضية', unit:'ج', app:v => v.size ? baliPriceOf(v.size) : null},
+    {k:'sticker',       label:'الاستيكر',         unit:'ج',  app:() => stickerUnit()},
+    {k:'manufacturing', label:'التصنيع',          unit:'ج',  app:() => lastMfgInfo().value},
+    {k:'density',       label:'وزن مل الخليط',    unit:'جم', app:() => gPerMl(), pos:true},
+    {k:'extra',         label:'مصاريف تانية',     unit:'ج',  app:() => 0}
+  ],
+  spray: [
+    {k:'oilPrice',      label:'سعر جرام الزيت',   unit:'ج',  app:v => v.oil ? oilPriceOf(v.oil) : null},
+    {k:'alcPrice',      label:'سعر جرام الكحول',  unit:'ج',  app:() => alcPricePerG()},
+    {k:'fixPrice',      label:'سعر جرام المثبت',  unit:'ج',  app:() => fixPricePerG()},
+    {k:'fixPct',        label:'نسبة المثبت من الحجم', unit:'%', app:() => 0, max:100},
+    {k:'size',          label:'حجم الزجاجة',      unit:'مل', app:v => v.bottle ? bottleMl(v.bottle) : null, pos:true},
+    {k:'bottleCost',    label:'سعر الزجاجة الفاضية', unit:'ج', app:v => v.bottle ? bottlePriceOf(v.bottle) : null},
+    {k:'sticker',       label:'الاستيكر',         unit:'ج',  app:() => stickerUnit()},
+    {k:'manufacturing', label:'التصنيع',          unit:'ج',  app:() => lastMfgInfo().value},
+    {k:'density',       label:'وزن مل الكحول',    unit:'جم', app:() => alcDensity(), pos:true},
+    {k:'extra',         label:'مصاريف تانية',     unit:'ج',  app:() => 0}
+  ]
+};
+// قيمة كل خانة: المكتوب بالإيد لو موجود، وإلا رقم التطبيق
+function freeVals(type, v){
+  const ov = (v.free && v.ov) || {}, out = {};
+  FREE[type].forEach(f => { out[f.k] = isNum(ov[f.k]) ? ov[f.k] : num(f.app(v)); });
+  return out;
+}
+function refBase(v){
+  const ref = { name:(v.name || '').trim(), oil: v.oil || '' };
+  if(v.free){ ref.free = true; ref.ov = {...(v.ov || {})}; }
+  return ref;
+}
+const missingOilOf = v => !(v.free && v.ov && isNum(v.ov.oilPrice)) && !oilExists(v.oil);
+const oilName = oil => oil ? oilLabel(oil) : 'زيت حر';
+
 function calcRollOn(v){
-  const oil = v.oil, sizeKey = v.size;
-  const size = mlOf(sizeKey);
-  const fixPct = fixPctOf(oil), r = fixPct / 100;
-  const totalG = size * gPerMl();
-  const oilGrams = totalG / (1 + r);
+  const oil = v.oil, sizeKey = v.size || '';
+  const {size, fixPct, density, oilPrice, fixPrice, sticker, manufacturing, bottleCost, extra} = freeVals('rollon', v);
+  const totalG = size * density;
+  const oilGrams = totalG / (1 + fixPct / 100);
   const fixGrams = totalG - oilGrams;
-  const oilPrice = oilPriceOf(oil), fixPrice = fixPricePerG();
   const oilCost = oilGrams * oilPrice, fixCost = fixGrams * fixPrice;
-  const sticker = stickerUnit(), manufacturing = lastMfgInfo().value, bottleCost = baliPriceOf(sizeKey);
-  const total = oilCost + fixCost + sticker + manufacturing + bottleCost;
-  const name = (v.name || '').trim() || `${oilLabel(oil)} — ${sizeKey}`;
-  return {ref:{oil, size:sizeKey, name:(v.name || '').trim()}, name, size, fixPct, oilPrice, fixPrice,
-          oilGrams, fixGrams, oilCost, fixCost, sticker, manufacturing, bottleCost, total, missingOil: !oilExists(oil)};
+  const total = oilCost + fixCost + sticker + manufacturing + bottleCost + extra;
+  const name = (v.name || '').trim() || `${oilName(oil)} — ${v.free ? size + ' مل (حر)' : sizeKey}`;
+  return {ref:{...refBase(v), size:sizeKey}, name, size, fixPct, oilPrice, fixPrice,
+          oilGrams, fixGrams, oilCost, fixCost, sticker, manufacturing, bottleCost, extra, total, missingOil: missingOilOf(v)};
 }
 
 function calcSpray(v){
-  const oil = v.oil, bottle = v.bottle, oilPct = num(v.oilPct);
-  const size = bottleMl(bottle);
+  const oil = v.oil, bottle = v.bottle || '', oilPct = num(v.oilPct);
+  const {size, fixPct, density, oilPrice, alcPrice, fixPrice, sticker, manufacturing, bottleCost, extra} = freeVals('spray', v);
   const oilGrams = size * oilPct / 100;
-  const alcGrams = alcG(Math.max(size - oilGrams, 0));
-  const oilPrice = oilPriceOf(oil), alcPrice = alcPricePerG();
-  const oilCost = oilGrams * oilPrice, alcCost = alcGrams * alcPrice;
-  const sticker = stickerUnit(), manufacturing = lastMfgInfo().value, bottleCost = bottlePriceOf(bottle);
-  const total = oilCost + alcCost + sticker + manufacturing + bottleCost;
-  const name = (v.name || '').trim() || `${oilLabel(oil)} — ${bottle}`;
-  return {ref:{oil, bottle, oilPct, name:(v.name || '').trim()}, name, size, oilPct, oilPrice, alcPrice,
-          oilGrams, alcGrams, oilCost, alcCost, sticker, manufacturing, bottleCost, total, missingOil: !oilExists(oil)};
+  const fixGrams = size * fixPct / 100;
+  const alcGrams = Math.max(size - oilGrams - fixGrams, 0) * density;
+  const oilCost = oilGrams * oilPrice, alcCost = alcGrams * alcPrice, fixCost = fixGrams * fixPrice;
+  const total = oilCost + alcCost + fixCost + sticker + manufacturing + bottleCost + extra;
+  const name = (v.name || '').trim() || `${oilName(oil)} — ${v.free ? size + ' مل (حر)' : bottle}`;
+  return {ref:{...refBase(v), bottle, oilPct}, name, size, oilPct, fixPct, oilPrice, alcPrice, fixPrice,
+          oilGrams, alcGrams, fixGrams, oilCost, alcCost, fixCost, sticker, manufacturing, bottleCost, extra, total, missingOil: missingOilOf(v)};
 }
+
+// ---- خانات الوضع الحر في الفورم ----
+const freeMode = {rollon:false, spray:false, stand:false};
+const freeId = (type, k) => `${FORMS[type].prefix}-ov-${k}`;
+function buildFreeBox(type){
+  $(FORMS[type].prefix + '-free').innerHTML = `
+    <legend>الأرقام <em>(الخانة الفاضية بتاخد رقم التطبيق اللي باين فيها)</em></legend>
+    <div class="grid-2">${FREE[type].map(f => `
+      <label class="field">
+        <span class="field-label">${f.label}</span>
+        <span class="input-wrap"><input type="number" inputmode="decimal" step="any" min="0" id="${freeId(type, f.k)}" autocomplete="off"><span class="suffix">${f.unit}</span></span>
+      </label>`).join('')}
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="PC.clearFree('${type}')">↺ رجّع كل الخانات لأرقام التطبيق</button>`;
+}
+function readFree(type){
+  const ov = {};
+  FREE[type].forEach(f => { const x = parseFloat($(freeId(type, f.k)).value); if(isNum(x)) ov[f.k] = x; });
+  return ov;
+}
+function writeFree(type, ov){
+  FREE[type].forEach(f => { const x = (ov || {})[f.k]; $(freeId(type, f.k)).value = isNum(x) ? x : ''; });
+}
+function refreshFreeHints(type, v){
+  FREE[type].forEach(f => {
+    const el = $(freeId(type, f.k)), x = f.app(v);
+    el.placeholder = x == null ? 'اكتب الرقم' : String(Math.round(x * 1000) / 1000);
+    el.closest('.field').classList.toggle('typed', el.value !== '');
+  });
+}
+function clearFree(type){
+  writeFree(type, {});
+  FREE[type].forEach(f => setFieldError($(freeId(type, f.k)).closest('.field'), null));
+  updatePreview(type);
+}
+function setMode(type, on){
+  const t = {ro:'rollon', sp:'spray'}[type] || type;
+  const p = PREFIX[t];
+  freeMode[t] = !!on;
+  $(p + '-mode').querySelectorAll('button').forEach(b => {
+    const sel = (b.dataset.m === 'free') === !!on;
+    b.classList.toggle('on', sel); b.setAttribute('aria-pressed', sel);
+  });
+  if(t === 'stand'){
+    const ec = $('stand-empty-cost');
+    ec.type = on ? 'number' : 'text'; ec.step = 'any'; ec.min = '0'; ec.inputMode = 'decimal';
+    ec.readOnly = !on; ec.tabIndex = on ? 0 : -1;
+    $('stand-free-help').hidden = !on;
+    ec.value = '';
+    setFieldError($('stand-type').closest('.field'), null);
+    setFieldError(ec.closest('.field'), null);
+    syncStandEmpty();
+    renderPieceOptions();
+    refreshAllTierPreviews();
+    return;
+  }
+  $(p + '-free').hidden = !on;
+  $(p + '-live').hidden = !!on;
+  if(t === 'rollon') $('ro-fixpct-field').hidden = !!on;
+  showErrors(FORMS[t].fields, {});
+  updatePreview(t);
+}
+function syncStandEmpty(){
+  const ec = $('stand-empty-cost'), t = $('stand-type').value;
+  const app = t ? fmt(standEmptyCost(t).cost) : '';
+  if(freeMode.stand) ec.placeholder = app || 'اكتب التكلفة';
+  else { ec.placeholder = ''; ec.value = app; }
+}
+function typedStandEmpty(){
+  const x = freeMode.stand ? parseFloat($('stand-empty-cost').value) : NaN;
+  return isNum(x) ? x : null;
+}
+function formStandEmpty(){ return typedStandEmpty() ?? standEmptyCost($('stand-type').value).cost; }
+// القطعة في فورم الاستند: منتج من الحاسبة، أو قطعة حرة باسمها وتكلفتها
+function resolvePiece(row, products){
+  const typed = freeMode.stand ? parseFloat(row.cost) : NaN;
+  if(row.productKey === 'free')
+    return freeMode.stand ? {name:(row.fname || '').trim() || 'قطعة حرة', size:0, type:'free', unitCost: isNum(typed) ? typed : 0, ovCost: isNum(typed) ? typed : 0} : null;
+  const m = products.find(p => p.key === row.productKey);
+  if(!m) return null;
+  return isNum(typed) ? {...m, unitCost:typed, ovCost:typed} : m;
+}
+const pieceKind = p => p.type === 'free' ? 'قطعة حرة' : `${p.type === 'rollon' ? 'بالي' : 'سبراي'} ${p.size}مل`;
 
 // المحفوظ القديم (أرقام مكتوبة بالإيد) → مرجع للتطبيق: «متوسط الزيوت» وأقرب حجم
 function nearestKey(keys, ml, mlFn){
@@ -17001,11 +17146,11 @@ function liveAll(){
   sprays  = sprays.map(it => calcSpray(refOf('spray', it)));
   const products = allProducts();
   stands = stands.map(s => {
-    const ec = s.standType ? standEmptyCost(s.standType).cost : num(s.emptyStandCost);
+    const ec = s.free && isNum(s.ovEmpty) ? s.ovEmpty : s.standType ? standEmptyCost(s.standType).cost : num(s.emptyStandCost);
     const pieces = (s.pieces || []).map(p => {
-      const m = findProduct(products, p);
-      const unitCost = m ? m.unitCost : num(p.unitCost);
-      return {...p, unitCost, lineTotal: unitCost * (num(p.qty) || 0), missing: !m};
+      const m = findProduct(products, p), typed = isNum(p.ovCost);
+      const unitCost = typed ? p.ovCost : m ? m.unitCost : num(p.unitCost);
+      return {...p, unitCost, lineTotal: unitCost * (num(p.qty) || 0), missing: !m && !typed};
     });
     const piecesCost = pieces.reduce((a, p) => a + p.lineTotal, 0);
     const totalCost = piecesCost + ec;
@@ -17045,17 +17190,40 @@ const SEGS = {
     {label:'مثبت',   sub:`${fmt(r.fixGrams)} جم`, cost:r.fixCost||0, color:'var(--c-fix)'},
     {label:'استيكر', cost:r.sticker||0,       color:'var(--c-sticker)'},
     {label:'تصنيع',  cost:r.manufacturing||0, color:'var(--c-mfg)'},
-    {label:'زجاجة',  cost:r.bottleCost||0,    color:'var(--c-bottle)'}
+    {label:'زجاجة',  cost:r.bottleCost||0,    color:'var(--c-bottle)'},
+    ...(r.extra > 0 ? [{label:'مصاريف تانية', cost:r.extra, color:'var(--faint)'}] : [])
   ],
   spray: s => [
     {label:'زيت',    sub:`${fmt(s.oilGrams)} جم`, cost:s.oilCost||0, color:'var(--c-oil)'},
     {label:'كحول',   sub:`${fmt(s.alcGrams)} جم`, cost:s.alcCost||0, color:'var(--c-alc)'},
+    ...(s.fixGrams > 0 ? [{label:'مثبت', sub:`${fmt(s.fixGrams)} جم`, cost:s.fixCost||0, color:'var(--c-fix)'}] : []),
     {label:'استيكر', cost:s.sticker||0,       color:'var(--c-sticker)'},
     {label:'تصنيع',  cost:s.manufacturing||0, color:'var(--c-mfg)'},
-    {label:'زجاجة',  cost:s.bottleCost||0,    color:'var(--c-bottle)'}
+    {label:'زجاجة',  cost:s.bottleCost||0,    color:'var(--c-bottle)'},
+    ...(s.extra > 0 ? [{label:'مصاريف تانية', cost:s.extra, color:'var(--faint)'}] : [])
   ]
 };
 const CALC = {rollon:calcRollOn, spray:calcSpray};
+
+// خانات الفورم كلها (الأساسية + الحرة) عشان علامات الغلط
+function allFields(type){
+  const f = {...FORMS[type].fields};
+  if(freeMode[type]) FREE[type].forEach(x => { f['ov_' + x.k] = freeId(type, x.k); });
+  return f;
+}
+function readProduct(type){
+  const v = readForm(FORMS[type].fields);
+  if(freeMode[type]){ v.free = true; v.ov = readFree(type); }
+  return v;
+}
+// المطلوب: في الحر ينفع تكتب الرقم بدل ما تختار من التطبيق
+function missingOf(type, v){
+  const out = FORMS[type].required.filter(k => typeof v[k] === 'string' ? !v[k] : isNaN(v[k]));
+  if(!v.free) return out;
+  const box = type === 'rollon' ? 'size' : 'bottle', has = k => isNum(v.ov[k]);
+  return out.flatMap(k => k === 'oil' ? (has('oilPrice') ? [] : ['ov_oilPrice'])
+    : k === box ? ['size', 'bottleCost'].filter(x => !has(x)).map(x => 'ov_' + x) : [k]);
+}
 
 function readForm(fields){
   const v = {};
@@ -17070,11 +17238,19 @@ function readForm(fields){
 function validateProduct(type, v){
   const cfg = FORMS[type];
   const e = {};
-  cfg.required.forEach(k=>{
-    if(typeof v[k] === 'string' ? !v[k] : isNaN(v[k])) e[k] = 'مطلوب';
-  });
+  missingOf(type, v).forEach(k => { e[k] = 'مطلوب'; });
   const pk = cfg.pctKey;
   if(pk && !e[pk] && (v[pk] <= 0 || v[pk] > 100)) e[pk] = 'من 1 لـ 100';
+  if(v.free){
+    FREE[type].forEach(f => {
+      const x = v.ov[f.k];
+      if(!isNum(x)) return;
+      if(x < 0) e['ov_' + f.k] = 'ماينفعش رقم سالب';
+      else if(f.pos && x === 0) e['ov_' + f.k] = 'لازم أكبر من صفر';
+      else if(f.max && x > f.max) e['ov_' + f.k] = `أقصى حاجة ${f.max}`;
+    });
+    if(pk && num(v[pk]) + num(v.ov.fixPct) > 100 && !e.ov_fixPct) e.ov_fixPct = 'الزيت + المثبت أكتر من 100%';
+  }
   return e;
 }
 
@@ -17103,10 +17279,11 @@ function breakdownHTML(segs, total){
 function updatePreview(type){
   const cfg = FORMS[type];
   const el = $(cfg.prefix + '-preview');
-  const v = readForm(cfg.fields);
+  const v = readProduct(type);
+  refreshFreeHints(type, v);
   if(type === 'rollon') $('ro-fixpct').value = v.oil ? fmt(fixPctOf(v.oil)) : '';
   $(cfg.prefix + '-live').innerHTML = liveSrcHtml(type, v);
-  const missing = cfg.required.filter(k => typeof v[k] === 'string' ? !v[k] : isNaN(v[k]));
+  const missing = missingOf(type, v);
   if(missing.length){
     el.innerHTML = `<div class="pv-empty">التكلفة هتظهر هنا وانت بتختار · فاضل ${countWord(missing.length)}</div>`;
     return;
@@ -17115,7 +17292,7 @@ function updatePreview(type){
   const issues = Object.entries(errs).filter(([k, m]) => k !== 'name' && m !== 'مطلوب');
   if(issues.length){
     el.innerHTML = `<div class="pv-warn">⚠ في قيمة مش منطقية — راجع الحقول المعلّمة</div>`;
-    showErrors(cfg.fields, Object.fromEntries(issues));
+    showErrors(allFields(type), Object.fromEntries(issues));
     return;
   }
   const e = CALC[type]({...v, name:v.name || ''});
@@ -17140,13 +17317,14 @@ function focusForm(formId, inputId){
 
 function submitProduct(type){
   const cfg = FORMS[type];
-  const v = readForm(cfg.fields);
+  const v = readProduct(type);
   const errs = validateProduct(type, v);
-  showErrors(cfg.fields, errs);
+  const fields = allFields(type);
+  showErrors(fields, errs);
   const bad = Object.keys(errs);
   if(bad.length){
     showToast('كمّل أو صحّح الحقول المعلّمة بالأحمر', {type:'error'});
-    $(cfg.fields[bad[0]]).focus();
+    $(fields[bad[0]]).focus();
     return;
   }
   const entry = CALC[type](v);
@@ -17157,7 +17335,8 @@ function submitProduct(type){
 
   editing[type] = null;
   Object.values(cfg.fields).forEach(id => $(id).value = '');
-  showErrors(cfg.fields, {});
+  writeFree(type, {});
+  showErrors(allFields(type), {});
   setFormMode(type, null);
   updatePreview(type);
   afterChange(type);
@@ -17172,9 +17351,11 @@ function editProduct(type, i){
   fillSelects();
   const vals = refOf(type, it);
   Object.entries(cfg.fields).forEach(([k, id]) => { $(id).value = (vals[k] ?? ''); });
+  writeFree(type, vals.ov);
+  setMode(type, !!vals.free);
   editing[type] = i;
   setFormMode(type, it.name);
-  showErrors(cfg.fields, {});
+  showErrors(allFields(type), {});
   updatePreview(type);
   renderList(type);
   focusForm(cfg.prefix + '-form', cfg.fields.oil);
@@ -17190,7 +17371,8 @@ function cancelEdit(type){
   }
   const cfg = FORMS[type];
   Object.values(cfg.fields).forEach(id => $(id).value = '');
-  showErrors(cfg.fields, {});
+  writeFree(type, {});
+  showErrors(allFields(type), {});
   setFormMode(type, null);
   updatePreview(type);
   renderList(type);
@@ -17254,7 +17436,8 @@ function renderList(type){
 function productCard(type, it, i){
   const cfg = FORMS[type];
   const meta = (type === 'rollon' ? `${it.size} مل · مثبت ${fmt(it.fixPct)}%` : `${it.size} مل · زيت ${fmt(it.oilPct)}%`) +
-    (it.missingOil ? ' · <span style="color:var(--danger)">⚠ الزيت مش موجود في المخزون</span>' : (it.ref && it.ref.oil !== AVG_OIL ? ` · ${escapeHtml(it.ref.oil)}` : ' · متوسط الزيوت'));
+    (it.missingOil ? ' · <span style="color:var(--danger)">⚠ الزيت مش موجود في المخزون</span>' : (it.ref && it.ref.oil !== AVG_OIL ? ` · ${escapeHtml(oilName(it.ref.oil))}` : ' · متوسط الزيوت')) +
+    (it.ref && it.ref.free ? ` · <span class="free-badge">✍️ حر${Object.keys(it.ref.ov || {}).length ? ` · ${Object.keys(it.ref.ov).length} بإيدك` : ''}</span>` : '');
   return `
     <article class="card item-card ${editing[type] === i ? 'is-editing' : ''}">
       <div class="item-head">
@@ -17283,7 +17466,7 @@ const findProduct = (products, p) => products.find(pr => pr.name === p.name && p
 
 function addPieceRow(){
   pieceRowId++;
-  newStandPieces.push({id:pieceRowId, productKey:'', qty:1});
+  newStandPieces.push({id:pieceRowId, productKey:'', qty:1, cost:'', fname:''});
   renderPieceOptions();
 }
 function removePieceRow(id){
@@ -17294,6 +17477,7 @@ function removePieceRow(id){
 function updatePieceRow(id, field, value){
   const row = newStandPieces.find(p => p.id === id);
   if(row) row[field] = field === 'qty' ? (parseInt(value) || 1) : value;
+  if(row && field === 'productKey' && freeMode.stand){ row.cost = ''; renderPieceOptions(); refreshAllTierPreviews(); return; }   // خانات القطعة بتتغيّر حسب الاختيار
   onPiecesChanged();
 }
 function stepPiece(id, d){
@@ -17313,7 +17497,7 @@ function onPiecesChanged(){
 function renderPieceOptions(){
   const wrap = $('new-stand-pieces');
   const products = allProducts();
-  if(products.length === 0){
+  if(products.length === 0 && !freeMode.stand){
     wrap.innerHTML = '<div class="inline-empty">ضيف بلية أو سبراي الأول من التبويبات التانية عشان تقدر تختارهم هنا.</div>';
     $('btn-add-piece').hidden = true;
     updateStandSummary();
@@ -17322,7 +17506,7 @@ function renderPieceOptions(){
   $('btn-add-piece').hidden = false;
   if(newStandPieces.length === 0){
     pieceRowId++;
-    newStandPieces.push({id:pieceRowId, productKey:'', qty:1});
+    newStandPieces.push({id:pieceRowId, productKey:'', qty:1, cost:'', fname:''});
   }
   wrap.innerHTML = newStandPieces.map(row=>{
     const options = products.map(p => `<option value="${p.key}" ${row.productKey === p.key ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('');
@@ -17331,6 +17515,7 @@ function renderPieceOptions(){
         <select onchange="PC.updatePieceRow(${row.id}, 'productKey', this.value)">
           <option value="">اختار منتج...</option>
           ${options}
+          ${freeMode.stand ? `<option value="free" ${row.productKey === 'free' ? 'selected' : ''}>✍️ قطعة حرة (اكتب اسمها وتكلفتها)</option>` : ''}
         </select>
         <div class="qty">
           <button type="button" onclick="PC.stepPiece(${row.id}, 1)" aria-label="زيادة">+</button>
@@ -17338,6 +17523,10 @@ function renderPieceOptions(){
           <button type="button" onclick="PC.stepPiece(${row.id}, -1)" aria-label="نقص">−</button>
         </div>
         <button type="button" class="icon-btn" onclick="PC.removePieceRow(${row.id})" aria-label="حذف القطعة">✕</button>
+        ${freeMode.stand && row.productKey ? `<div class="piece-free">
+          ${row.productKey === 'free' ? `<span class="input-wrap"><input type="text" value="${escapeHtml(row.fname || '').replace(/"/g, '&quot;')}" placeholder="اسم القطعة" aria-label="اسم القطعة" oninput="PC.updatePieceRow(${row.id}, 'fname', this.value)"></span>` : ''}
+          <span class="input-wrap ${row.productKey === 'free' ? '' : 'only'}"><input type="number" inputmode="decimal" step="any" min="0" value="${row.cost ?? ''}" placeholder="${row.productKey === 'free' ? 'تكلفة القطعة' : 'تكلفة القطعة — فاضية: ' + fmt((products.find(p => p.key === row.productKey) || {}).unitCost)}" aria-label="تكلفة القطعة" oninput="PC.updatePieceRow(${row.id}, 'cost', this.value)"><span class="suffix">ج</span></span>
+        </div>` : ''}
         <div class="piece-cost num" id="piece-cost-${row.id}"></div>
       </div>`;
   }).join('');
@@ -17350,7 +17539,7 @@ function updatePieceCosts(){
   newStandPieces.forEach(row=>{
     const el = $('piece-cost-' + row.id);
     if(!el) return;
-    const prod = products.find(p => p.key === row.productKey);
+    const prod = resolvePiece(row, products);
     const qty = parseInt(row.qty) || 1;
     el.innerHTML = prod
       ? `${fmt(prod.unitCost)} ج للقطعة × ${qty} قطعة = <b>${fmt(prod.unitCost * qty)} ج</b>`
@@ -17359,11 +17548,11 @@ function updatePieceCosts(){
 }
 
 function currentStandParts(){
-  const emptyStandCost = standEmptyCost($('stand-type').value).cost;
+  const emptyStandCost = formStandEmpty();
   const products = allProducts();
   let piecesCost = 0, count = 0;
   newStandPieces.forEach(p=>{
-    const prod = products.find(pr => pr.key === p.productKey);
+    const prod = resolvePiece(p, products);
     if(!prod) return;
     const qty = parseInt(p.qty) || 0;
     piecesCost += prod.unitCost * qty;
@@ -17470,6 +17659,8 @@ function resetStandForm(){
   $('stand-name').value = '';
   $('stand-type').value = '';
   $('stand-empty-cost').value = '';
+  syncStandEmpty();
+  setFieldError($('stand-empty-cost').closest('.field'), null);
   setFieldError($('stand-name').closest('.field'), null);
   newStandPieces = [];
   newStandTiers = [];
@@ -17482,7 +17673,7 @@ function resetStandForm(){
 function addStand(){
   const name = $('stand-name').value.trim();
   const standType = $('stand-type').value;
-  const emptyStandCost = standEmptyCost(standType).cost;
+  const emptyStandCost = formStandEmpty(), ovEmpty = typedStandEmpty(), free = freeMode.stand;
   const products = allProducts();
 
   if(!name){
@@ -17491,13 +17682,27 @@ function addStand(){
     $('stand-name').focus();
     return;
   }
-  if(!standType){
+  if(free && ((ovEmpty !== null && ovEmpty < 0) || newStandPieces.some(p => parseFloat(p.cost) < 0))){
+    showToast('ماينفعش تكلفة بالسالب', {type:'error'});
+    return;
+  }
+  if(free && newStandPieces.some(p => p.productKey === 'free' && !isNum(parseFloat(p.cost)))){
+    showToast('اكتب تكلفة القطعة الحرة', {type:'error'});
+    return;
+  }
+  if(free && !standType && ovEmpty === null){
+    setFieldError($('stand-empty-cost').closest('.field'), 'مطلوب');
+    showToast('اختار نوع الاستند أو اكتب تكلفة الفارغ', {type:'error'});
+    $('stand-empty-cost').focus();
+    return;
+  }
+  if(!standType && !free){
     setFieldError($('stand-type').closest('.field'), 'مطلوب');
     showToast('اختار نوع الاستند عشان تكلفته تيجي من المخزون', {type:'error'});
     $('stand-type').focus();
     return;
   }
-  const validPieces = newStandPieces.filter(p => p.productKey && products.find(pr => pr.key === p.productKey));
+  const validPieces = newStandPieces.filter(p => resolvePiece(p, products));
   if(validPieces.length === 0){
     const el = $('new-stand-pieces');
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -17506,9 +17711,9 @@ function addStand(){
   }
 
   const piecesDetail = validPieces.map(p=>{
-    const prod = products.find(pr => pr.key === p.productKey);
+    const prod = resolvePiece(p, products);
     const qty = parseInt(p.qty) || 1;
-    return {name:prod.name, size:prod.size, type:prod.type, qty, unitCost:prod.unitCost, lineTotal:prod.unitCost * qty};
+    return {name:prod.name, size:prod.size, type:prod.type, qty, unitCost:prod.unitCost, lineTotal:prod.unitCost * qty, ...(isNum(prod.ovCost) ? {ovCost:prod.ovCost} : {})};
   });
   const totalPieces = piecesDetail.reduce((s, p) => s + p.qty, 0);
   const piecesCost = piecesDetail.reduce((s, p) => s + p.lineTotal, 0);
@@ -17518,7 +17723,7 @@ function addStand(){
   const dropped = newStandTiers.filter(t => filled(t) && !(t.qty && t.price)).length;
   const priceTiers = newStandTiers.filter(t => t.qty && t.price).map(t => tierCalc(t, totalCost));
 
-  const entry = {name, standType, pieces:piecesDetail, totalPieces, emptyStandCost, piecesCost, totalCost, priceTiers};
+  const entry = {name, standType, pieces:piecesDetail, totalPieces, emptyStandCost, piecesCost, totalCost, priceTiers, ...(free ? {free:true, ovEmpty} : {})};
   const wasEditing = editing.stand !== null;
   if(wasEditing) stands[editing.stand] = entry;
   else stands.push(entry);
@@ -17540,7 +17745,8 @@ function editStand(i){
   $('stand-name').value = s.name;
   fillSelects();
   $('stand-type').value = s.standType || '';
-  $('stand-empty-cost').value = s.standType ? fmt(standEmptyCost(s.standType).cost) : '';
+  setMode('stand', !!s.free);
+  if(s.free && isNum(s.ovEmpty)) $('stand-empty-cost').value = s.ovEmpty;
   setFieldError($('stand-name').closest('.field'), null);
 
   const products = allProducts();
@@ -17548,9 +17754,10 @@ function editStand(i){
   pieceRowId = 0; tierRowId = 0;
   newStandPieces = (s.pieces || []).map(p=>{
     const match = findProduct(products, p);
-    if(!match) unmatched++;
+    const isFree = p.type === 'free';
+    if(!match && !isFree) unmatched++;
     pieceRowId++;
-    return {id:pieceRowId, productKey: match ? match.key : '', qty:p.qty};
+    return {id:pieceRowId, productKey: isFree ? 'free' : match ? match.key : '', qty:p.qty, cost: isNum(p.ovCost) ? p.ovCost : '', fname: isFree ? p.name : ''};
   });
   newStandTiers = (s.priceTiers || []).map(t=>{
     tierRowId++;
@@ -17570,7 +17777,7 @@ function editStand(i){
 function standStaleInfo(s){
   if(true){   // v53: التكلفة بقت بتتحسب من التطبيق على طول — التنبيه بس للقطع المش موجودة أو الاستند من غير نوع
     const missing = (s.pieces || []).filter(p => p.missing).length;
-    return { changed:false, missing, noType: !s.standType, newTotal: s.totalCost };
+    return { changed:false, missing, noType: !s.standType && !s.free, newTotal: s.totalCost };
   }
   const products = allProducts();
   let changed = false, missing = 0, newPieces = 0;
@@ -17632,10 +17839,10 @@ function tierView(t){
 function standCard(s, i){
   const st = standStaleInfo(s);
   const lines =
-    `<li><span>الاستند الفارغ${s.standType ? ' — ' + escapeHtml(s.standType) : ' (الخشب)'}</span><span class="num">${fmt(s.emptyStandCost)} ج</span></li>` +
+    `<li><span>الاستند الفارغ${s.standType ? ' — ' + escapeHtml(s.standType) : ' (الخشب)'}${isNum(s.ovEmpty) ? ' <span class="q">· ✍️ بإيدك</span>' : ''}</span><span class="num">${fmt(s.emptyStandCost)} ج</span></li>` +
     (s.pieces || []).map(p => `
       <li>
-        <span>${escapeHtml(p.name)} <span class="q num">· ${p.type === 'rollon' ? 'بالي' : 'سبراي'} ${p.size}مل × ${p.qty}</span></span>
+        <span>${escapeHtml(p.name)} <span class="q num">· ${pieceKind(p)} × ${p.qty}${isNum(p.ovCost) ? ' · ✍️ بإيدك' : ''}</span></span>
         <span class="num">${fmt(p.lineTotal)} ج</span>
       </li>`).join('');
 
@@ -17657,7 +17864,7 @@ function standCard(s, i){
       <div class="item-head">
         <div>
           <h3>${escapeHtml(s.name)}</h3>
-          <div class="meta num">${s.totalPieces || 0} قطعة</div>
+          <div class="meta num">${s.totalPieces || 0} قطعة${s.free ? ' · <span class="free-badge">✍️ حر</span>' : ''}</div>
         </div>
         <div class="item-total num"><b>${fmt(s.totalCost)}</b><small>ج للاستند</small></div>
       </div>
@@ -17725,6 +17932,7 @@ function buildExportText(){
       lines.push(`   استيكر: ${fmt(r.sticker)} ج`);
       lines.push(`   تكلفة تصنيع: ${fmt(r.manufacturing)} ج`);
       lines.push(`   تكلفة زجاجة البلية: ${fmt(r.bottleCost)} ج`);
+      if(r.extra > 0) lines.push(`   مصاريف تانية: ${fmt(r.extra)} ج`);
       lines.push(`   الإجمالي لكل بلية: ${fmt(r.total)} ج`);
       lines.push('');
     });
@@ -17738,10 +17946,12 @@ function buildExportText(){
       lines.push(`${i + 1}. نوع الزجاجة: ${s.name}`);
       lines.push(`   حجم الزجاجة: ${s.size} مل | نسبة الزيت: ${s.oilPct}%`);
       lines.push(`   زيت: ${fmt(s.oilGrams)} جم = ${fmt(s.oilCost)} ج`);
-      lines.push(`   كحول (بعد معامل الكثافة 0.8): ${fmt(s.alcGrams)} جم = ${fmt(s.alcCost)} ج`);
+      lines.push(`   كحول (بعد معامل الكثافة): ${fmt(s.alcGrams)} جم = ${fmt(s.alcCost)} ج`);
+      if(s.fixGrams > 0) lines.push(`   مثبت: ${fmt(s.fixGrams)} جم = ${fmt(s.fixCost)} ج`);
       lines.push(`   استيكر: ${fmt(s.sticker)} ج`);
       lines.push(`   تكلفة تصنيع: ${fmt(s.manufacturing)} ج`);
       lines.push(`   سعر زجاجة السبراي: ${fmt(s.bottleCost)} ج`);
+      if(s.extra > 0) lines.push(`   مصاريف تانية: ${fmt(s.extra)} ج`);
       lines.push(`   الإجمالي لكل زجاجة: ${fmt(s.total)} ج`);
       lines.push('');
     });
@@ -17750,7 +17960,7 @@ function buildExportText(){
   lines.push('--- 3) الاستندات ---');
   lines.push(...buildStandsLines());
   lines.push('===================================');
-  lines.push('ملحوظة: معامل كثافة الكحول المستخدم = 0.8');
+  lines.push('ملحوظة: معامل كثافة الكحول = 0.8، إلا لو اتكتب غيره في الوضع الحر');
   lines.push('===================================');
   return lines.join('\n');
 }
@@ -17765,7 +17975,7 @@ function buildStandsLines(){
     lines.push(`${i + 1}. ${st.name}`);
     lines.push(`   تكلفة الاستند الفارغ (الخشب): ${fmt(st.emptyStandCost)} ج`);
     (st.pieces || []).forEach(p=>{
-      lines.push(`   - ${p.name} (${p.type === 'rollon' ? 'بالي' : 'سبراي'} ${p.size}مل) × ${p.qty} = ${fmt(p.lineTotal)} ج (سعر القطعة ${fmt(p.unitCost)} ج)`);
+      lines.push(`   - ${p.name} (${pieceKind(p)}) × ${p.qty} = ${fmt(p.lineTotal)} ج (سعر القطعة ${fmt(p.unitCost)} ج)`);
     });
     lines.push(`   عدد القطع الكلي: ${st.totalPieces || 0}`);
     lines.push(`   تكلفة الاستند الواحد الكلي (خشب + قطع): ${fmt(st.totalCost)} ج`);
@@ -17851,6 +18061,7 @@ try{
 
 ['rollon', 'spray'].forEach(type=>{
   const cfg = FORMS[type];
+  buildFreeBox(type);
   const form = $(cfg.prefix + '-form');
   form.addEventListener('input', e=>{
     setFieldError(e.target.closest('.field'), null);
@@ -17871,7 +18082,11 @@ $('stand-form').addEventListener('keydown', e=>{
 $('stand-name').addEventListener('input', ()=> setFieldError($('stand-name').closest('.field'), null));
 $('stand-type').addEventListener('change', ()=>{
   setFieldError($('stand-type').closest('.field'), null);
-  $('stand-empty-cost').value = $('stand-type').value ? fmt(standEmptyCost($('stand-type').value).cost) : '';
+  syncStandEmpty();
+  updateStandSummary(); refreshAllTierPreviews();
+});
+$('stand-empty-cost').addEventListener('input', ()=>{
+  setFieldError($('stand-empty-cost').closest('.field'), null);
   updateStandSummary(); refreshAllTierPreviews();
 });
 
@@ -17893,7 +18108,7 @@ window.PC = {
   addRollOn: ()=> submitProduct('rollon'),
   addSpray:  ()=> submitProduct('spray'),
   editItem:  (t, i)=> t === 'stand' ? editStand(i) : editProduct(t, i),
-  cancelEdit, deleteItem,
+  cancelEdit, deleteItem, setMode, clearFree,
   addPieceRow, removePieceRow, updatePieceRow, stepPiece,
   addTierRow, removeTierRow, updateTierRow, refreshAllTierPreviews,
   addStand, refreshStandCosts,
