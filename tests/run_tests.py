@@ -107,7 +107,7 @@ def check(name, cond, detail=''):
 GATE = "getComputedStyle(document.getElementById('authGate')).display !== 'none'"
 def view(v): return f"(!!document.getElementById('{v}') && getComputedStyle(document.getElementById('{v}')).display !== 'none' && {GATE})"
 
-async def open_app(browser, store=None, init='', mode='allowed', ctx_opts=None, before_goto=None):
+async def open_app(browser, store=None, init='', mode='allowed', ctx_opts=None, before_goto=None, query=''):
     ctx = await browser.new_context(**(ctx_opts or {}))
     page = await ctx.new_page()
     errors = []
@@ -123,7 +123,7 @@ async def open_app(browser, store=None, init='', mode='allowed', ctx_opts=None, 
     # window.__uiAuto: النوافذ (تأكيد / إدخال) بترد لوحدها في الاختبار — زي ما المتصفح كان بيرد على الحوارات القديمة
     await page.add_init_script(f"window.__MODE = {json.dumps(mode)}; window.__STORE = {json.dumps(store or {})}; window.__uiAuto = {{answer: '1'}};" + NO_CHARTS + init)
     if before_goto: await before_goto(page)
-    await page.goto(APP.as_uri())
+    await page.goto(APP.as_uri() + query)
     await page.wait_for_timeout(900)
     return ctx, page, errors
 
@@ -374,6 +374,49 @@ async def t_wipe(b):
     check('🧹 «خروج ومسح الجهاز»: بيانات التطبيق اتمسحت', r['sales'] == 0 and not any(k.startswith('tayyib') and k not in ('tayyib_inventory_app_v2', 'tayyib_local_meta') for k in r['keys']), r)
     check('🧹 مفاتيح التطبيقات التانية على نفس الموقع ما اتلمستش', 'other_app_key' in r['keys'], r)
     check('🧹 رجع لشاشة الدخول، والسحابة لسه فيها البيانات', await page.evaluate(view('authLogin')) and await page.evaluate("'tayyib_sync/X' in window.__STORE"))
+    await ctx.close()
+
+
+async def t_space(b):
+    # 🆕 النسخة الجديدة (?new=1): كل حاجة صفر، نفس الأنظمة، ومنفصلة تماماً عن الأساسية
+    ctx, page, errs, info = await seeded(b)
+    MAIN = "({ ls: localStorage.getItem('tayyib_inventory_app_v2'), cloud: JSON.stringify(window.__STORE['tayyib_sync/X'].jsonz), calc: JSON.stringify(window.__STORE['perfume_calc/main-data'] || null) })"
+    await page.evaluate("window.__STORE['perfume_calc/main-data'] = { rollOns:[{ name:'أصلي', oil:'زيت تجربة 1', size:'6 مل' }], sprays:[], stands:[] }")
+    before = await page.evaluate(MAIN)
+    check('🆕 الأساسية: من غير علامة «نسخة جديدة»', await page.evaluate("getComputedStyle(document.querySelector('.space-tag')).display === 'none' && !DATA._space"))
+    await page.evaluate('switchSpace()'); await page.wait_for_timeout(2500)
+    r = await page.evaluate("""() => { const nums = []; const walk = (o, k) => { if(typeof o === 'number'){ if(o) nums.push(k + '=' + o); } else if(o && typeof o === 'object') Object.entries(o).forEach(([a, v]) => walk(v, k + '.' + a)); };
+      ['bottles','oils','materials','equipment','supplies','baliTypes','bali','agingTypes','shareholders','capitalData','woodBalance','stickerBalance'].forEach(k => walk(DATA[k], k));
+      return { url:location.search, title:document.title, tag:getComputedStyle(document.querySelector('.space-tag')).display, man:document.querySelector('link[rel=manifest]').getAttribute('href'), gate:getComputedStyle(document.getElementById('authGate')).display,
+        nums, lists:['sales','customers','expenses','cashAdjustments','debts','paymentEvents','plannedPurchases','baliMixes','baliBatches','standBatches','readyPerfumes','agingUnits','adCampaigns'].map(k => (DATA[k] || []).length),
+        cap:computeTotalCapital(), acc:DATA.shareholders.sectionA.map(p => p.name), stands:Object.keys(DATA.standTypes).length, ch:!!charityActiveFor(todayLocal()), cloud:Object.keys(window.__STORE), code:syncCode, calc:document.getElementById('calcHost').shadowRoot.textContent.includes('أصلي') }; }""")
+    check('🆕 بتفتح بنفس الدخول، وعنوانها وأيقونتها مختلفين', r['url'] == '?new=1' and 'نسخة جديدة' in r['title'] and r['tag'] != 'none' and r['man'] == 'manifest-new.webmanifest' and r['gate'] == 'none', r)
+    check('🆕 كل الأرقام صفر، ومفيش أي عمليات أو عملاء', r['nums'] == ['shareholders.charity.fixedPct=10'] and not any(r['lists']) and r['cap'] == 0, (r['nums'], r['lists'], r['cap']))
+    check('🆕 الأنظمة موجودة: أنواع الاستندات، وحساب لله مفعّل', r['stands'] == 5 and r['ch'] and r['acc'] == ['مازن', 'العزيز'], r)
+    check('🆕 مستند منفصل في السحابة، والحاسبة فاضية', 'tayyib_sync/_space_new' in r['cloud'] and not r['calc'], r)
+    await page.evaluate("() => { for(const t of document.querySelectorAll('.tabBtn')) t.click(); }")
+    a = await page.evaluate("""() => { const P = n => DATA.shareholders.sectionA.find(p => p.name === n), e = () => [P('العزيز').earned, DATA.shareholders.sectionB.owner.earned, (P('شريك') || {}).earned || 0];
+      document.getElementById('newPartnerName').value = 'شريك'; document.getElementById('newPartnerContribution').value = '1000'; addPartnerA();
+      DATA.cashAdjustments.push({ id:'c1', date:todayLocal(), amount:1000, type:'in', description:'x' });
+      const sp = computeSectionSplit(); distributeProfit(1000, todayLocal(), 'sale', 't1'); const out = { sp, e:e() }; reverseDistribution('sale', 't1'); out.back = e(); saveData(DATA); return out; }""")
+    b2 = a['sp']['bPct'] * 10
+    check('🆕 التوزيع بنفس القاعدة: 10% + نص القسم الثاني لله، والباقي للشريك، والمجموع = الربح', abs(a['e'][0] - (100 + b2 / 2)) < .01 and abs(a['e'][1] - b2 / 2) < .01 and abs(sum(a['e']) - 1000) < .01 and all(abs(x) < 1e-6 for x in a['back']), a)
+    await page.wait_for_timeout(2500)
+    after = await page.evaluate(MAIN); doc = await page.evaluate("window.__STORE['tayyib_sync/_space_new']")
+    check('🆕 شغل النسخة الجديدة ما غيّرش ولا حرف في الأساسية (الجهاز والسحابة والحاسبة)', after['ls'] == before['ls'] and after['cloud'] == before['cloud'] and 'أصلي' in after['calc'], [before[k] == after[k] for k in ('ls', 'cloud', 'calc')])
+    await page.reload(); await page.wait_for_timeout(1500)
+    check('🆕 بعد إعادة الفتح بياناتها محفوظة والمقاسات لسه صفر', await page.evaluate("DATA.shareholders.sectionA.length === 3 && DATA.shareholders.sectionA.filter(p => p._linkedTo === 'owner').length === 1 && DATA.baliTypes['15 مل'] === 0 && DATA._space === 'new'"))
+    await page.evaluate('switchSpace()'); await page.wait_for_timeout(1800)
+    check('🆕 الرجوع للأساسية: كل بياناتها زي ما هي', await page.evaluate("DATA.sales.length") == info['sales'] and not await page.evaluate("DATA._space || DATA.shareholders.sectionA.some(p => p.name === 'شريك')"))
+    check('🆕 الأساسية مستحيل تكتب في مكان الجديدة', await page.evaluate("(() => { const c = syncCode; syncCode = SPACE_DOC; const r = syncDocRef(); syncCode = c; return r === null; })()"))
+    await page.evaluate("authLogoutAndWipe()"); await page.wait_for_timeout(1500)
+    check('🆕 مسح الأساسية من الجهاز ما بيرجّعش بيانات الجديدة مكانها', await page.evaluate("DATA.sales.length === 0 && !DATA._space && !DATA.shareholders.sectionA.some(p => p.name === 'شريك') && !!localStorage.getItem('tayyib@new:tayyib_inventory_app_v2')"))
+    check('🆕 من غير أخطاء', not errs, errs)
+    await ctx.close()
+    # جهاز تاني بيفتح النسخة الجديدة لأول مرة: بياخد بيانات السحابة من غير أسئلة ولا حسابات مكررة
+    ctx, page, errs = await open_app(b, store={'tayyib_sync/_config': {'activeCode': 'X'}, 'tayyib_sync/_space_new': doc}, query='?new=1')
+    await login(page); await page.wait_for_timeout(1800)
+    check('🆕 جهاز تاني بياخد بيانات النسخة الجديدة من السحابة', await page.evaluate("DATA.shareholders.sectionA.map(p => p.name).join() === 'مازن,العزيز,شريك' && DATA.cashAdjustments.length === 1 && !('tayyib_sync/X' in window.__STORE)") and not errs, errs)
     await ctx.close()
 
 
@@ -2461,7 +2504,7 @@ async def main():
     print(f'🧪 بيختبر: {APP}\n')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--allow-file-access-from-files'])
-        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
+        for t in (t_auth, t_seed_and_tabs, t_chats, t_market, t_money, t_ship, t_fast_open, t_compression, t_dates, t_danger, t_lock, t_wipe, t_space, t_ui, t_chrome, t_sale, t_link, t_readable, t_compact, t_purch_cust, t_street, t_deposit_pending, t_sticker_supplier, t_bali_no_sticker, t_planned_merge, t_delivery, t_mix_recipe, t_sale_ads, t_bali_stand_grid, t_confirm_delivery, t_sale_sections_remember, t_customer_address, t_dash_unconfirmed, t_cancel_postponed, t_month_net, t_profit_on_delivery, t_dl_copy, t_dl_profit, t_unconfirmed_out, t_dl_finish, t_customer_followup, t_ship_by_gov, t_bali_mix_auto, t_oil_strength, t_oil_stickers, t_calc_live, t_two_windows, t_mass_delete_guard, t_wa_inbox, t_ship_co, t_ads_meta, t_orders_import):
             try: await t(b)
             except Exception as e: check(f'{t.__name__}: اتوقف بخطأ', False, repr(e)[:300])
         await b.close()
