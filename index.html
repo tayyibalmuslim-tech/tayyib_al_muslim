@@ -1072,6 +1072,11 @@ if(SPACE){
   .cp-r{display:flex; justify-content:space-between; align-items:center; gap:8px;} .cp-r>b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; min-width:0;} .cp-r time{font-size:12.5px; color:var(--ink-3); white-space:nowrap;}
   .ch-p .ch-l{display:block; color:var(--ink-3); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
   .cp-tag{flex:none; font-size:12px; font-weight:700; border-radius:999px; padding:2px 9px; background:var(--c-acc); color:#fff;} html[data-theme="dark"] .cp-tag{color:#06251a;}
+  .lead-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;}
+  .lead-pill{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:650;line-height:1.55;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);}
+  .lead-pill.low{background:#fee2e2;color:#991b1b;border-color:#fecaca;} .lead-pill.mid{background:#fef3c7;color:#92400e;border-color:#fde68a;} .lead-pill.high{background:#dcfce7;color:#166534;border-color:#bbf7d0;} .lead-pill.cat{background:#ede9fe;color:#5b21b6;border-color:#ddd6fe;} .lead-pill.stage{background:#dbeafe;color:#1e40af;border-color:#bfdbfe;}
+  .lead-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 8px 4px;flex:none;} .lead-filters label{min-width:0;font-size:12px;color:var(--ink-3);} .lead-filters label:last-child{grid-column:1/-1;} .lead-filters select{width:100%;min-width:0;font-size:13px;padding:5px;min-height:34px;} .lead-count{font-size:12px;padding:4px 8px;color:var(--ink-3);flex:none;display:flex;flex-wrap:wrap;gap:5px;align-items:center;} .lead-reason{font-size:12px;color:var(--c-ink2);display:block;padding:3px 0;}
+  [data-lead-detail]{background:var(--c-bar);padding:4px 10px;flex:none;border-bottom:1px solid var(--c-line);display:flex;gap:5px;flex-wrap:wrap;align-items:center;} [data-lead-detail] .lead-reason{flex:1;min-width:120px;} [data-lead-detail] .lead-tags{margin:0;}
   .cp-tag.off{background:var(--line); color:var(--ink);} html[data-theme="dark"] .cp-tag.off{color:var(--ink);}
   .wv-pv{flex:none; min-height:36px; padding:4px 12px; border:1px solid var(--c-line); border-radius:999px; background:none; color:var(--c-ink); font:inherit; font-size:13px; cursor:pointer;} .wv-pv[aria-pressed="true"]{background:var(--c-ink); color:var(--c-bar);} .wv-pn{padding:7px 12px; background:var(--c-pill); color:var(--c-ink2); font-size:13px; text-align:center; border-bottom:1px solid var(--c-line);}
   .wv-un{margin:4px 0 2px; font-size:13px; line-height:1.6; color:var(--c-ink2); overflow-wrap:anywhere;} .wv-un summary{cursor:pointer; min-height:28px;}
@@ -6941,6 +6946,7 @@ function dlLogHtml(s, noShipLine){
 function _dlRefresh(){
   try{ if(typeof renderSalesLog === 'function') renderSalesLog(); }catch(e){ console.warn(e); }
   try{ if(typeof renderDashboard === 'function') renderDashboard(); else renderDeliveryDeadlines(); }catch(e){ console.warn(e); }
+  try{ if(document.getElementById('cpList')) renderPeople(); else _cpLeadRefresh(); }catch(e){}
 }
 async function saleSetDeliveryDays(id){
   const s = DATA.sales.find(x => x.id === id); if(!s) return;
@@ -18146,7 +18152,7 @@ async function waLoad(quiet){
   if(!waUrl()){ _wa = null; renderWa(); return; }
   try{ _wa = await waCall('/api/inbox'); _waErr = ''; await waReconcile(); }
   catch(e){ _waErr = e.message === 'Failed to fetch' ? 'مفيش اتصال بسيرفر البوت' : e.message; if(!quiet) uiToast(_waErr, 'err'); }
-  renderWa();
+  renderWa(); try{ if(document.getElementById('cpList')) renderPeople(); }catch(e){}
 }
 function _waCard(o){
   const d = o.data, sale = waSaleOf(o.id), sp = _waSprays(sale).length, left = o.total - (o.received == null ? o.deposit : o.received), r = o.receipt, b = (a, t, c) => `<button type="button" class="btn small ${c || 'secondary'}" onclick="${a}">${t}</button>`;
@@ -18312,6 +18318,7 @@ async function waChat(p, name, side){
   const old = document.getElementById('waView'), box = document.querySelector('.cp-2'), wasFull = !!box && box.classList.contains('full'); if(old) old._close ? old._close() : old.remove();
   const inAt = l.filter(m => m.dir === 'in').map(m => +m.at || 0), markAt = Math.max(shown, ...(inAt.length ? inAt : l.map(m => +m.at || 0)));   // العلامة على اللي شفته بس، مش على رسالة وصلت بعد ما الشات اتفتح
   const inList = _cp.list.find(x => x.phone === p); if(inList && inAt.length && markAt > inList.last_at){ inList.last_at = markAt; _cpSync(p); }   // الشات فيه رسالة أحدث من القايمة
+  const leadContact=inList||{phone:p,name,private:!!priv,last_at:markAt}; if(!Object.prototype.hasOwnProperty.call(leadContact,'lead') && !priv){ const lead=leadClassify(l,leadContact); _cpLeadCache.set(p,{at:Number(leadContact.last_at),lead}); }
   const w = document.createElement('div'), E = _uiEsc, urls = [], ids = l.some(m => m.id), wa = `https://wa.me/${String(p).replace(/\D/g, '')}`, at = {}; l.forEach((m, i) => { if(m.id) at[m.id] = i; });
   const pane = side && _wvWide.matches ? document.getElementById('cpMain') : null;
   w.id = 'waView'; w.dataset.phone = p; if(pane){ w.className = 'dock'; w.setAttribute('role', 'region'); } else { w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); } w.setAttribute('aria-label', 'شات العميل'); let day = '', prev = '';
@@ -18327,6 +18334,7 @@ async function waChat(p, name, side){
   w.innerHTML = `<div class="wv-bar"><button type="button" class="wv-ic" data-x aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="wv-bk">رجوع</span></button>${_wvAv(name)}<div class="wv-who"><b>${E(name || 'عميل')}</b><span dir="ltr" style="text-align:right">${E(p)}</span></div>${priv === null ? '' : `<button type="button" class="wv-pv" data-pv aria-pressed="${priv}" aria-label="شخصي" title="رقم شخصي">🚫<span> شخصي</span></button>`}${side ? `<span class="wv-nav"><button type="button" class="wv-ic" data-go2="-1" aria-label="الشات اللي فوقه" title="الشات اللي فوقه">${_wvArrow('M12 19V5M6 11l6-6 6 6')}</button><button type="button" class="wv-ic" data-go2="1" aria-label="الشات اللي تحته" title="الشات اللي تحته">${_wvArrow('M12 5v14M6 13l6 6 6-6')}</button></span>` : ''}<button type="button" class="wv-ic" data-dn2 aria-pressed="${_cpDone(p, markAt)}" aria-label="خلصت مع العميل" title="خلصت معاه. العلامة بتتشال لما يبعت رسالة جديدة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l5 5L20 7"/></svg></button><button type="button" class="wv-ic" data-fs aria-label="وسّع المربع كله" title="وسّع المربع كله"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>${ids ? '<button type="button" class="wv-ic" data-dl aria-label="تصدير المحادثة">⬇️</button>' : ''}</div>${priv ? '<div class="wv-pn">🚫 رقم شخصي: البوت مش بيرد عليه ومش بيسجّل كلامه</div>' : ''}
     <div class="wv-list" tabindex="0"><div class="wv-in">${full ? '' : '<div class="wv-day">⚠️ البوت على Cloudflare نسخة قديمة. الصق worker.js الجديد عشان الترحيب والصور والصوت يظهروا</div>'}${more ? '<div class="wv-day">دي آخر 400 رسالة بس</div>' : ''}${l.map(row).join('')}${fl ? `<div class="wv-day st">${fl}</div>` : ''}</div></div>
     <button type="button" class="wv-dn" data-dn hidden aria-label="انزل لآخر الشات">⬇</button><div class="wv-ft"><a href="${wa}" target="_blank" rel="noopener">رد عليه من واتساب</a></div>`;
+  w._leadContact=leadContact; const leadEl=document.createElement('div'); leadEl.dataset.leadDetail=''; w.querySelector('.wv-list').before(leadEl); 
   const b = w.querySelector('.wv-list'); let seen = null, zoom = null;
   const unzoom = () => { if(!zoom) return; zoom.remove(); zoom = null; }, close = () => { unzoom(); if(seen) seen.disconnect(); urls.forEach(u => URL.revokeObjectURL(u)); w.remove(); document.removeEventListener('keydown', key); _wvWide.removeEventListener('change', fit); if(pane){ _cpMark(''); boxFull(false); } if(back && back.focus) back.focus({ preventScroll:true }); };
   const isFull = () => !!pane && box.classList.contains('full');
@@ -18337,7 +18345,7 @@ async function waChat(p, name, side){
   const setFull = on => { const low = b.scrollHeight - b.scrollTop - b.clientHeight < 60, top = b.scrollTop; boxFull(on); b.scrollTop = low ? b.scrollHeight : top; _cpShow(p); w.querySelector('[data-fs]').focus({ preventScroll:true }); };
   const fit = () => { if(pane && !_wvWide.matches && w.classList.contains('dock')){ boxFull(false); w.classList.remove('dock'); w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); document.body.appendChild(w); down(); } };   // الموبايل اتلف بالطول
   const key = e => { if(e.key !== 'Escape' || document.querySelector('.ui-overlay') || (w.classList.contains('dock') && !w.getClientRects().length)) return; if(zoom) unzoom(); else if(isFull()) setFull(false); else close(); }; w._close = close; w._back = back;
-  if(pane) pane.prepend(w); else document.body.appendChild(w); document.addEventListener('keydown', key); _wvWide.addEventListener('change', fit); w.querySelector('[data-x]').onclick = () => isFull() ? setFull(false) : close(); w.querySelector('[data-fs]').onclick = () => setFull(!isFull());
+  if(pane) pane.prepend(w); else document.body.appendChild(w); _cpLeadRefresh(); if(side) renderPeople(); document.addEventListener('keydown', key); _wvWide.addEventListener('change', fit); w.querySelector('[data-x]').onclick = () => isFull() ? setFull(false) : close(); w.querySelector('[data-fs]').onclick = () => setFull(!isFull());
   w._nav = () => w.querySelectorAll('[data-go2]').forEach(x => { x.disabled = !_cpHas(p, +x.dataset.go2); }); w.querySelectorAll('[data-go2]').forEach(x => { x.onclick = () => cpGo(p, +x.dataset.go2); }); w._nav();
   const dk = w.querySelector('[data-dn2]'); dk.onclick = () => { const on = dk.getAttribute('aria-pressed') !== 'true'; cpDone(p, on, markAt); }; w._mark = () => dk.setAttribute('aria-pressed', String(_cpDone(p, markAt)));
   if(ids) w.querySelector('[data-dl]').onclick = () => chDownload(p);
@@ -18648,14 +18656,176 @@ function _chLists(){
 }
 // 💬 كل العملاء: بحث وفتح الشات. القايمة لوحدها عشان الكتابة في البحث ما تتقطعش مع تحديث التحليل
 let _cp = { q:'', list:[], next:null, err:'', busy:false }, _cpSeq = 0, _cpTimer = 0;
+// Customer lead classification — deterministic, read-only, no AI calls.
+// Inputs are current conversation messages and optional existing structured contact fields.
+function leadClassify(rows, contact = {}, now = Date.now()) {
+  const norm = v => String(v || '').normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,x=>String(x.charCodeAt(0)-1632)).replace(/[۰-۹]/g,x=>String(x.charCodeAt(0)-1776)).replace(/\s+/g,' ').trim();
+  const clean = rows.filter(m => m && !['hello','revoked','reaction','system'].includes(m.type)).slice().sort((a,b)=>Number(a.at)-Number(b.at));
+  const inbound = clean.filter(m=>m.dir==='in');
+  if (contact.private || !inbound.length) return null;
+  let start = +inbound[0].at;
+  for(let i=1;i<inbound.length;i++) if(+inbound[i].at - +inbound[i-1].at > 3*864e5) start=+inbound[i].at;
+  const session=clean.filter(m=>+m.at>=start), ins=session.filter(m=>m.dir==='in'), last=+ins[ins.length-1].at;
+  const categories=[
+    ['هدايا',/هد(يه|ايا)|توزيعات|رمضان|هديه للاصحاب|مناسبه/],
+    ['جملة',/جمله|موزع|تاجر جمله|اوزع علي (المحلات|محلات)|توزيع (علي|للمحلات)/],
+    ['محلات',/للمحل|لمحلي|عندي محل|عندي صيدليه|عندي مكتبه|عندي عطاره|عندي بقاله|عندي سوبر ماركت|محل(ي| عندي)|صيدلي[ه]?|عطار|بقال[ه]?|سوبر ماركت|بيع بالتجزئه|عندي مكان بيع/],
+    ['فردي',/استخدام شخصي|لنفس[يي]|لنفسي|استعمال شخصي|لي شخصيا|للبيت|عايزها لنفسي/]
+  ];
+  const groupTests=[
+    ['price',/سعر|اسعار|بكام|كام جنيه|تكلفه|غالي|خصم|عرض/],
+    ['size',/حجم|مقاس|ابعاد|مل(li)?\b|وسط|كبير|اكسترا|صغير|خشب|خامه|سعه/],
+    ['shipping',/شحن|توصيل|استلام|يوصل|محافظ|بريد|مده|كام يوم/],
+    ['scents',/روايح|روائح|ريحه|عطر|مسك|رجالي|حريمي|تركيز|ثبات|فوحان|كحول|تشكيل/],
+    ['profit',/مكسب|ارباح|ربح|ابيع|يتباع|سعر البيع/],
+    ['payment',/عربون|دفع|تحويل|فودافون|مقدم|كاش/],
+    ['guarantee',/ضمان|استرجاع|مرتجع|معاينه|استبدال/],
+    ['quantity',/عدد|كميه|كام بليه|كام استند|فيه كام|عدد البلي|اختار/],
+    ['location',/مكانكم|عنوانكم|فين المحل|فين مكان|عندكم فرع/]
+  ];
+  const topicGroups={prices:'price',more_price:'price',price_objection:'price',sizes:'size',too_small:'size',shipping:'shipping',ship_objection:'shipping',ship_worry:'shipping',delivery:'shipping',scents:'scents',specific_scent:'scents',fear_unsold:'profit',pay_info:'payment',deposit_refusal:'payment'};
+  const quotes=session.filter(m=>m.dir==='out' && m.st!=='failed' && (/مكتوبين في الصوره|\b(?:450|750|1900|2900)\s*(?:جنيه|ج(?:\s|$))|(?:السعر|الاجمالي|الحساب)\s*[:* ]*\d/.test(norm(m.body).replace(/\*/g,''))));
+  const firstPrice=quotes[0]; const seenPrice=quotes.some(m=>m.st==='read'), deliveredPrice=quotes.some(m=>m.st==='delivered'||m.st==='read');
+  let category='', stage='فضول', unknownQuestions=0, orderIntent=false, sentDetails=false, deposit=false, review=false, explicitStop=false;
+  const groups=new Set(), texts=new Set(); let firstPriceRequest=false;
+  for (const m of ins) {
+    const t=norm(m.body).replace(/^[\s*]+|[\s*]+$/g,'');
+    if(!t || /^(?:السلام عليكم(?: ورحمه الله وبركاته)?|وعليكم السلام|ازيك|اهلا|مرحبا|صباح الخير|مساء الخير|تمام|شكرا|متشكر|ماشي|تسلم|جزاك الله خيرا|حاضر|اوكي|👍|❤️|[.؟? ]+)(?: يا فندم)?[.!؟? ]*$/.test(t) || texts.has(t)) continue;
+    if(/^(?:(?:حابب|حابه|عايز|عايزه|اريد) اسال عن|ممكن تفاصيل|عايز اعرف تفاصيل|تفاصيل|مزيد من المعلومات)[؟? .]*$/.test(t)) continue;
+    texts.add(t);
+    const cat=categories.find(([_,r])=>r.test(t)); if(cat) category=cat[0];
+    if (m.topic==='ramadan') category='هدايا'; if(m.topic==='personal') category='فردي';
+    if(/مش مهتم|مش عايز|الغ[يي] الطلب|وقف الرسايل|متبعتش/.test(t)||['stop','not_interested','cancel'].includes(m.topic)) explicitStop=true;
+    const gs=groupTests.filter(([_,r])=>r.test(t)).map(([k])=>k);
+    if(topicGroups[m.topic]&&!gs.includes(topicGroups[m.topic])) gs.push(topicGroups[m.topic]);
+    const barePrice=gs.length===1&&gs[0]==='price';
+    // First introductory price question is not an additional question.
+    if(barePrice&&!firstPriceRequest&&(!firstPrice||+m.at<=+firstPrice.at)){firstPriceRequest=true;continue;}
+    gs.forEach(k=>groups.add(k));
+    if (!gs.length && /\?|؟|هل |ينفع|ممكن|ازاي|ايه|ليه/.test(t)) unknownQuestions++;
+    // Explicit commitment, not a hypothetical pricing question.
+    if((/^(?:عايز|عايزه|هاخد|هطلب|اطلب|احجز|ابعتلي|هاتلي|عاوز|محتاج)\s*(?:\d+|واحد|اتنين|تلاته|ثلاثه|خمسه|استند|ستاند|العرض)/.test(t)&&!/(كام|بكام|سعر|ينفع|لو|؟|\?)/.test(t))||/^(?:اكد|أكد|نفذ|سجل|احجز) (?:الطلب|العرض)/.test(t)) orderIntent=true;
+    if(/(?:الاسم|اسمي)\s*[:：]|(?:العنوان|عنواني)\s*[:：]|(?:رقم الهاتف|رقم الموبايل|رقمي)\s*[:：]|\b01[0125]\d{8}\b/.test(t)) sentDetails=true;
+    if(/(?:حولت|بعت العربون|تم التحويل|دفعت|بعت الفلوس)/.test(t)) review=true;
+  }
+  const cdata=contact.data||{}, currentContact=!!contact.state && (start===+inbound[0].at || (contact.last_at && +contact.last_at-last<864e5 && contact.state!=='done'));
+  if(currentContact&&cdata.items?.length) orderIntent=true;
+  if(currentContact&&orderIntent&&(cdata.address||cdata.name||cdata.phone||cdata.governorate)) sentDetails=true;
+  if(!category && currentContact && contact.kind==='ramadan') category='هدايا';
+  if(!category && currentContact && contact.kind==='personal' && /استخدام شخصي/.test(String(contact.category))) category='فردي';
+  for(const m of session.filter(m=>m.dir==='out'&&m.st!=='failed')){
+    const t=norm(m.body);
+    if(/(?:العربون المطلوب|مطلوب عربون|حول.*عربون|عربون.*(?:فودافون|رقم|تحويل)|ابعت.*العربون)/.test(t)) deposit=true;
+  }
+  if(currentContact && contact.state==='await_deposit') deposit=true;
+  if(currentContact && (contact.state==='review'||String(contact.needs_human||'').startsWith('🧾'))) review=true;
+  const questions=groups.size + unknownQuestions;
+  if(questions) stage='استفسار';
+  if(orderIntent) stage='طلب';
+  if(sentDetails) stage='بعت بيانات';
+  if(deposit) stage='طلب العربون';
+  if(review && (deposit||orderIntent||sentDetails)) stage='تأكيد';
+  const advanced=['طلب','بعت بيانات','طلب العربون','تأكيد'].includes(stage);
+  const inactive=now-last>=12*3600e3;
+  let level='', reason='';
+  if(advanced||questions>=2){level='مرتفع'; reason=advanced?'وصل لمرحلة متقدمة':'اهتم بأكتر من سؤال أو موضوع';}
+  else if(questions===1){level='متوسط';reason='سؤال إضافي واحد';}
+  else if(firstPrice){level='ضعيف';reason=seenPrice?'قرأ السعر ومفيش متابعة':deliveredPrice?'السعر وصل ومفيش متابعة':'السعر اتبعت والقراءة غير معروفة';}
+  else reason='مفيش دليل كفاية على الاهتمام';
+  return {level,category,stage,reason,active:!inactive,start,last,questions,stop:explicitStop};
+}
+// Customer lifecycle labels, purely derived from conversation + existing sales.
+const CP_LEVELS=['ضعيف','متوسط','مرتفع','قيد التقييم'];
+const CP_CATEGORIES=['فردي','هدايا','جملة','محلات','غير محدد'];
+const CP_STAGES=['فضول','استفسار','طلب','بعت بيانات','طلب العربون','تأكيد','تم التأكيد','تجهيز','تسليم','شحن','تحصيل','منتهي','ملغي','مرتجع'];
+const _cpFilters={level:'',category:'',stage:''}, _cpLeadCache=new Map();
+let _cpEvaluating=false;
+function _cpLead(c){
+  if(!c || c.private) return null;
+  const cached=_cpLeadCache.get(c.phone), lead=c.lead || (cached && cached.at===Number(c.last_at) ? cached.lead : null);
+  // Prefer exact WhatsApp order identity (ID + creation date), not customer name or recipient phone.
+  const candidates=[...((_wa && _wa.orders)||[]).filter(o=>o.phone===c.phone),...(c.lead_order?[c.lead_order]:[])];
+  const o=candidates.sort((a,b)=>Number(b.created_at)-Number(a.created_at)||Number(b.id)-Number(a.id))[0];
+  const s=o?(DATA.sales||[]).find(x=>Number(x.waId)===Number(o.id)&&Number(x.waAt)===Number(o.created_at)&&x.orderStatus!=='ملغي'):null;
+  // A fresh shopping conversation after a closed order must not be shown as the old order's stage.
+  const newCycle=!!(lead && o && lead.start>Number(o.created_at)+3*864e5 && (s?.status==='منتهي'||!s&&['cancelled','returned'].includes(o.status)));
+  let stage=lead?.stage||'', reason=lead?.reason||'لسه مفيش تقييم للمحادثة', level=lead?.level||'', category=lead?.category||'غير محدد', saleId=null, orderId=null;
+  if(o&&!newCycle){
+    orderId=o.id;
+    if(o.status==='cancelled') stage='ملغي';
+    else if(o.status==='returned') stage='مرتجع';
+    else if(o.status==='review') stage='تأكيد';
+    else if(o.status==='awaiting') stage='طلب العربون';
+    else if(o.status==='confirmed'){
+      stage='تم التأكيد';
+      if(s&&saleIsConfirmed(s)){
+        saleId=s.id;
+        if(s.status==='منتهي'||s.status==='تحصيل') stage=s.status;
+        else if(['تجهيز','تسليم'].includes(s.status)){
+          // A tracking number alone is created at confirmation; actual handover must be recorded.
+          stage=s.courier?.date?'شحن':s.status;
+        }
+      }
+    }
+    if(['confirmed','review','awaiting'].includes(o.status)){level='مرتفع';reason='مرحلة مثبتة من الطلب #'+o.id;}
+  }
+  if(!stage&&!level)return null;
+  if(level!=='مرتفع' && lead && Date.now()-lead.last<12*3600e3) {level='قيد التقييم';reason='المحادثة لسه حديثة؛ '+reason;}
+  return {level:level||'قيد التقييم',category,stage:stage||'فضول',reason,saleId,orderId,stop:!!lead?.stop};
+}
+function _cpLeadBadges(c,detail=false){
+  const x=_cpLead(c), E=_uiEsc;
+  if(!x)return c?.private?'':'<span class="lead-tags"><span class="lead-pill">التقييم غير متاح</span></span>';
+  const tone={ضعيف:'low',متوسط:'mid',مرتفع:'high'}[x.level]||'wait';
+  return '<span class="lead-tags" title="'+E(x.reason)+'"><span class="lead-pill '+tone+'">'+E(x.level)+'</span><span class="lead-pill cat">'+E(x.category)+'</span><span class="lead-pill stage">'+E(x.stage)+'</span>'+ (x.stop?'<span class="lead-pill low">رفض / توقف</span>':'')+'</span>'+
+    (detail?'<span class="lead-reason">'+E(x.reason)+(x.orderId!=null?' · طلب #'+E(String(x.orderId)):'')+'</span>':'');
+}
+function _cpLeadMatches(c){
+  const x=_cpLead(c); return Object.entries(_cpFilters).every(([k,v])=>!v||(x&&x[k]===v));
+}
+function _cpFilter(key,value){
+  if(!Object.prototype.hasOwnProperty.call(_cpFilters,key)) return;
+  _cpFilters[key]=value; renderPeople();
+}
+function _cpLeadRefresh(){
+  const w=document.getElementById('waView'), c=w&&(_cp.list.find(z=>z.phone===w.dataset.phone)||w._leadContact);
+  const el=w?.querySelector('[data-lead-detail]');
+  if(c&&el){
+    el.innerHTML=_cpLeadBadges(c,true);
+    const x=_cpLead(c);
+    if(x?.saleId!=null){ const b=document.createElement('button');b.type='button';b.className='btn small secondary';b.textContent='افتح الطلب';b.onclick=()=>{const id=x.saleId;if(w._close)w._close();openSaleEdit(id);};el.appendChild(b); }
+  }
+}
+async function cpEvaluate(){
+  if(_cpEvaluating||!waUrl())return;
+  const pending=_cp.list.filter(c=>!c.private&&!Object.prototype.hasOwnProperty.call(c,'lead')&&!(_cpLeadCache.get(c.phone)?.at===Number(c.last_at)));
+  if(!pending.length)return;
+  _cpEvaluating=true;renderPeople();
+  let errors=0, next=0; const scope=waUrl();
+  const run=async()=>{while(next<pending.length&&waUrl()===scope){
+    const c=pending[next++];try{const x=await waCall('/api/chats/view',{phone:String(c.phone)});if(waUrl()!==scope)return;if(x.private)continue; const lead=leadClassify(x.list||[],c);_cpLeadCache.set(c.phone,{at:Number(c.last_at),lead});}catch(e){errors++;}
+  }};
+  try{await Promise.all([run(),run(),run()]);}finally{_cpEvaluating=false;renderPeople();_cpLeadRefresh();if(errors)uiToast('تعذر تقييم '+errors+' محادثة. حاول مرة تانية.','warn');}
+}
+function _cpFilterHtml(){
+  const E=_uiEsc, select=(key,label,vals)=>'<label><span>'+label+'</span><select aria-label="'+label+'" onchange="_cpFilter(\''+key+'\',this.value)"><option value="">الكل</option>'+vals.map(v=>'<option value="'+E(v)+'"'+(_cpFilters[key]===v?' selected':'')+'>'+E(v)+'</option>').join('')+'</select></label>';
+  return '<div class="lead-filters">'+select('level','الاهتمام',CP_LEVELS)+select('category','الفئة',CP_CATEGORIES)+select('stage','المرحلة',CP_STAGES)+'</div><div class="lead-count" id="cpLeadCount" aria-live="polite"></div>';
+}
+function _cpLeadCount(){
+  const e=document.getElementById('cpLeadCount');if(!e)return;
+  const n=_cp.list.filter(_cpLeadMatches).length, pending=_cp.list.filter(c=>!c.private&&!Object.prototype.hasOwnProperty.call(c,'lead')&&!(_cpLeadCache.get(c.phone)?.at===Number(c.last_at))).length;
+  e.innerHTML='<span>'+n+' من '+_cp.list.length+' عميل محمّل'+(_cp.next?' · حمّل المزيد للبحث في بقية العملاء':'')+'</span>'+(pending?' <button type="button" class="btn small secondary" onclick="cpEvaluate()"'+(_cpEvaluating?' disabled':'')+'>'+(_cpEvaluating?'بيقيّم…':'قيّم '+pending+' من المحادثات')+'</button>':'');
+}
+
 /** زي قوايم الشات: الساعة لو النهارده، وامبارح، وبعدها التاريخ */
 function _cpWhen(t){ if(!t) return ''; const d = new Date(t), n = new Date(), k = x => x.toDateString(); if(k(d) === k(n)) return _wvHm(t); n.setDate(n.getDate() - 1); return k(d) === k(n) ? 'امبارح' : d.toLocaleDateString('ar-EG-u-nu-latn', { day:'numeric', month:'numeric', year:'2-digit' }); }
 function renderPeople(){
   const box = document.getElementById('chPeople'); if(!box) return; if(!waUrl()){ box.innerHTML = ''; return; }
-  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><div class="cp-2"><div class="cp-side"><input type="search" id="cpQ" placeholder="🔍 دوّر باسم أو رقم أو كلمة" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)"><div id="cpList" aria-live="polite"></div></div><div class="cp-main" id="cpMain"><div class="cp-empty">👉 اختار عميل من القايمة<br>والشات بتاعه يظهر هنا</div></div></div></div>`;
+  if(!box.querySelector('#cpList')) box.innerHTML = `<div class="card"><h2>💬 شات كل عميل</h2><div class="cp-2"><div class="cp-side"><input type="search" id="cpQ" placeholder="🔍 دوّر باسم أو رقم أو كلمة" aria-label="بحث في المحادثات" oninput="cpSearch(this.value)">${_cpFilterHtml()}<div id="cpList" aria-live="polite"></div></div><div class="cp-main" id="cpMain"><div class="cp-empty">👉 اختار عميل من القايمة<br>والشات بتاعه يظهر هنا</div></div></div></div>`;
   const E = _uiEsc, fc = document.activeElement, was = fc && fc.closest && fc.closest('#cpList') ? (fc.dataset.p ? ['p', fc.dataset.p] : fc.dataset.ck ? ['ck', fc.dataset.ck] : null) : null;
-  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { const [d, ...r] = String(c.last || '|').split('|'); const ok = _cpDone(c.phone, c.last_at); return `<div class="ch-w${ok ? ' done' : ''}"><label class="cp-ck" title="خلصت معاه. العلامة بتتشال لما يبعت رسالة جديدة"><input type="checkbox" data-ck="${E(c.phone)}"${ok ? ' checked' : ''} aria-label="خلصت مع ${E(c.name || c.phone)}" onchange="cpTick(${i}, this.checked)"></label><button type="button" class="ch-p" data-p="${E(c.phone)}"${c.phone === _cpNow() ? ' aria-current="true"' : ''} onclick="cpOpen(${i})">${_wvAv(c.name)}<span class="cp-b"><span class="cp-r"><b>${c.name ? E(c.name) : `<span dir="ltr">${E(c.phone)}</span>`}</b><time>${E(_cpWhen(c.last_at))}</time></span><span class="cp-r"><span class="ch-l">${d === 'in' ? '' : '✓ '}${E(r.join('|').replace(/\s+/g, ' '))}</span>${c.private ? '<span class="cp-tag off">🚫 شخصي</span>' : c.needs_human ? '<span class="cp-tag">محتاجك</span>' : ''}</span><span class="ch-l" style="font-size:12.5px">${c.name ? `<span dir="ltr">${E(c.phone)}</span> · ` : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span></span></button></div>`; }).join('')
+  document.getElementById('cpList').innerHTML = (_cp.err ? `<p style="color:var(--bad)">⚠️ ${E(_cp.err)}</p>` : '') + _cp.list.map((c, i) => { if(!_cpLeadMatches(c)) return ''; const [d, ...r] = String(c.last || '|').split('|'); const ok = _cpDone(c.phone, c.last_at); return `<div class="ch-w${ok ? ' done' : ''}"><label class="cp-ck" title="خلصت معاه. العلامة بتتشال لما يبعت رسالة جديدة"><input type="checkbox" data-ck="${E(c.phone)}"${ok ? ' checked' : ''} aria-label="خلصت مع ${E(c.name || c.phone)}" onchange="cpTick(${i}, this.checked)"></label><button type="button" class="ch-p" data-p="${E(c.phone)}"${c.phone === _cpNow() ? ' aria-current="true"' : ''} onclick="cpOpen(${i})">${_wvAv(c.name)}<span class="cp-b"><span class="cp-r"><b>${c.name ? E(c.name) : `<span dir="ltr">${E(c.phone)}</span>`}</b><time>${E(_cpWhen(c.last_at))}</time></span><span class="cp-r"><span class="ch-l">${d === 'in' ? '' : '✓ '}${E(r.join('|').replace(/\s+/g, ' '))}</span>${c.private ? '<span class="cp-tag off">🚫 شخصي</span>' : c.needs_human ? '<span class="cp-tag">محتاجك</span>' : ''}</span><span class="ch-l" style="font-size:12.5px">${c.name ? `<span dir="ltr">${E(c.phone)}</span> · ` : ''}${E(c.category || '')} · ${_waInt(c.n)} رسالة${c.notes ? ` · ✏️ ${_waInt(c.notes)}` : ''}</span>${_cpLeadBadges(c)}</span></button></div>`; }).join('')
     + (_cp.busy ? '<p class="muted">بيحمّل…</p>' : _cp.next ? '<div class="wa-btns"><button type="button" class="btn small secondary" onclick="cpLoad(true)">⬇️ عملاء أكتر</button></div>' : !_cp.list.length && !_cp.err ? `<p class="muted">${_cp.q ? 'مفيش نتيجة للبحث ده.' : 'لسه مفيش محادثات متسجلة.'}</p>` : '');
+  _cpLeadCount(); _cpLeadRefresh();
   const wv = document.getElementById('waView'); if(wv && wv._nav) wv._nav();
   if(was){ const x = [...document.querySelectorAll('#cpList [data-' + was[0] + ']')].find(z => z.dataset[was[0]] === was[1]); if(x) x.focus({ preventScroll:true }); }
 }
@@ -18677,7 +18847,7 @@ async function cpFresh(){
   const t = document.getElementById('tab-chats'); if(document.hidden || !t || !t.classList.contains('active') || !waUrl() || _cp.busy || _cp.q || _cp.err || !_cp.list.length) return; const me = _cpSeq;
   try{
     const x = await _chCall('/api/chats/people', { q:'', before:null }); if(me !== _cpSeq || _cp.q) return; const got = new Set(x.list.map(c => c.phone)), list = x.list.concat(_cp.list.filter(c => !got.has(c.phone)));
-    if(JSON.stringify(list) === JSON.stringify(_cp.list)) return; if(_cp.list.length <= x.list.length) _cp.next = x.next; _cp.list = list; renderPeople();
+    if(JSON.stringify(list) === JSON.stringify(_cp.list)){ renderPeople(); return; } if(_cp.list.length <= x.list.length) _cp.next = x.next; _cp.list = list; renderPeople();
   }catch(e){}   // النت قطع: القايمة القديمة تفضل زي ما هي
 }
 setInterval(cpFresh, 60000); document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(cpFresh, 1200); });
@@ -18694,14 +18864,16 @@ async function cpOpen(i){ const c = _cp.list[i]; if(!c) return; if(_wvWide.match
 /** ⬆️⬇️ التنقل بين الشاتات بترتيب القايمة (وبنتيجة البحث لو في بحث). آخر القايمة بيحمّل عملاء أكتر لوحده */
 let _cpTo = null, _cpGoSeq = 0;
 const _cpIdx = p => _cp.list.findIndex(x => x.phone === p);
-const _cpHas = (p, d) => { const i = _cpIdx(p); return d < 0 ? i > 0 : i + 1 < _cp.list.length || (!!_cp.next && !_cp.busy); };
+const _cpHas = (p, d) => { const i = _cpIdx(p); return d < 0 ? _cp.list.slice(0,Math.max(0,i)).some(_cpLeadMatches) : _cp.list.slice(i+1).some(_cpLeadMatches) || (!!_cp.next && !_cp.busy); };
 function _cpShow(p){ const x = [...document.querySelectorAll('#cpList .ch-p')].find(b => b.dataset.p === p), l = document.getElementById('cpList'); if(!x || !l || !_wvWide.matches) return; const a = x.getBoundingClientRect(), b = l.getBoundingClientRect(); if(a.top < b.top) l.scrollTop -= b.top - a.top; else if(a.bottom > b.bottom) l.scrollTop += a.bottom - b.bottom; }
 async function cpGo(p, d){
   const me = ++_cpGoSeq; let cur = _cpTo || p;   // ضغطات ورا بعض قبل ما الشات يحمّل: بنكمّل من آخر واحد اتطلب
   try{
     for(;;){
-      if(d > 0 && _cpIdx(cur) + 1 >= _cp.list.length && _cp.next && !_cp.busy){ await cpLoad(true); if(me !== _cpGoSeq) return; }
-      const i = _cpIdx(cur) + d, c = i < 0 ? null : _cp.list[i]; if(!c) return; _cpTo = cur = c.phone; if(_wvWide.matches) _cpShow(cur);
+      let i = _cpIdx(cur) + d;
+      while(i>=0 && i<_cp.list.length && !_cpLeadMatches(_cp.list[i])) i+=d;
+      if(d>0 && i>=_cp.list.length && _cp.next && !_cp.busy){ const before=_cp.next; await cpLoad(true); if(me!==_cpGoSeq || _cp.err || _cp.next===before) return; continue; }
+      const c = i < 0 ? null : _cp.list[i]; if(!c) return; _cpTo = cur = c.phone; if(_wvWide.matches) _cpShow(cur);
       const r = await cpOpen(i); if(me !== _cpGoSeq) return; if(r !== 'empty') break;   // عميل من غير رسايل: عدّيه
     }
   }finally{ if(me === _cpGoSeq) _cpTo = null; }
